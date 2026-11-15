@@ -203,20 +203,12 @@ class SettingsDialog(wx.Dialog):
         self.reader_view.SetSelection({"book": 0, "page": 1, "panel": 2}.get(
             self.settings["reader_view"], 0))
 
-        self.ask_instructions = wx.CheckBox(
+        self.show_reading_options = wx.CheckBox(
             general_panel,
-            label="As&k for AI instructions before processing a book")
-        self.ask_instructions.SetValue(bool(
-            self.settings.get("ask_instructions_before_processing", True)))
-        general_sizer.Add(self.ask_instructions, 0, wx.ALL, 6)
-
-        self.ask_character_bank = wx.CheckBox(
-            general_panel,
-            label="&Ask to add characters to the series bank after "
-                  "processing")
-        self.ask_character_bank.SetValue(bool(
-            self.settings.get("ask_character_bank_after_processing", True)))
-        general_sizer.Add(self.ask_character_bank, 0, wx.ALL, 6)
+            label="Sho&w reading options before processing a book")
+        self.show_reading_options.SetValue(bool(
+            self.settings.get("show_reading_options", True)))
+        general_sizer.Add(self.show_reading_options, 0, wx.ALL, 6)
 
         self.panel_labels = wx.CheckBox(
             general_panel,
@@ -654,6 +646,8 @@ class SettingsDialog(wx.Dialog):
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_CANCEL)
             return
+        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
+            return
         if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return  # Tab moves between controls; arrows do not
         event.Skip()
@@ -721,10 +715,8 @@ class SettingsDialog(wx.Dialog):
             ["book", "page", "panel"][self.reader_view.GetSelection()])
         self.settings["show_panel_labels"] = self.panel_labels.GetValue()
         self.settings["detailed_log"] = self.detailed_log.GetValue()
-        self.settings["ask_character_bank_after_processing"] = (
-            self.ask_character_bank.GetValue())
-        self.settings["ask_instructions_before_processing"] = (
-            self.ask_instructions.GetValue())
+        self.settings["show_reading_options"] = (
+            self.show_reading_options.GetValue())
         self.settings["converted_pages_one_page"] = (
             self.one_page_converted.GetValue())
         self.settings["check_updates_on_start"] = self.check_updates.GetValue()

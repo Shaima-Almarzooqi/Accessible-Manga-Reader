@@ -92,6 +92,8 @@ class AskDialog(wx.Dialog):
         buttons.Add(close_button, 0)
         sizer.Add(buttons, 0, wx.ALL, 6)
 
+        self.SetAffirmativeId(wx.ID_OK)
+        self.SetEscapeId(wx.ID_CANCEL)
         self.SetSizer(sizer)
         self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
         self.question.SetFocus()
@@ -134,6 +136,8 @@ class AskDialog(wx.Dialog):
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self._abandon_request()
             self.EndModal(wx.ID_CANCEL)
+            return
+        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
             return
         if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return

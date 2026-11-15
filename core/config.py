@@ -40,12 +40,11 @@ DEFAULT_SETTINGS = {
     # A user's own extra instructions, one set per comic type, applied to
     # every book read as that type. Kept separate from a book's own
     # per-book instructions.
-    # Show the AI-instructions dialog before processing a book. Off
-    # starts processing immediately; instructions stay reachable from
-    # the Book menu.
-    "ask_instructions_before_processing": True,
-    "ask_character_bank_after_processing": True,
     "detailed_log": False,
+    # One window before processing holds the script style, the series,
+    # the character bank and the AI instructions. Turned off, a book is
+    # read with whatever it already carries.
+    "show_reading_options": True,
     "custom_prompts": {
         "manga": "",
         "manhwa": "",

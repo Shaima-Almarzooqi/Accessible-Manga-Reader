@@ -39,7 +39,7 @@ from core import config, extract, html_export, jobs, library, prompts
 from . import appicon
 from .ask_dialog import AskDialog
 from .html_view import show_html_view
-from .processing_dialog import start_processing
+from .processing_dialog import prepare_script_style, start_processing
 from . import export_menu
 from .reprocess_dialog import ReprocessDialog, SCOPE_WHOLE_BOOK
 
@@ -63,7 +63,8 @@ class ReaderFrame(wx.Frame):
         self.view = settings.get("reader_view", VIEW_BOOK)
         if self.view not in (VIEW_BOOK, VIEW_PAGE, VIEW_PANEL):
             self.view = VIEW_BOOK
-        self.show_labels = bool(settings.get("show_panel_labels", True))
+        self.show_labels = library.show_panel_labels_for(
+            book, settings.get("show_panel_labels", True))
         self.raw_full_text = book.full_text()
 
         # Panel units per page, computed once.
@@ -147,6 +148,7 @@ class ReaderFrame(wx.Frame):
             "Show Panel N and position markers in the text; off reads "
             "as a continuous narrative")
         self.labels_item.Check(self.show_labels)
+        self.labels_item.Enable(library.script_style_of(self.book) != "story")
         self.Bind(wx.EVT_MENU, self.on_toggle_labels, self.labels_item)
         self.Bind(wx.EVT_MENU, self.on_ask_page, view.Append(
             wx.ID_ANY, "Ask about this &page...\tCtrl+Q",
@@ -197,6 +199,9 @@ class ReaderFrame(wx.Frame):
         # does not reliably toggle a check item's state on all
         # platforms, so flip our own flag and push it back to the item;
         # this is a no-op difference for ordinary menu clicks.
+        if library.script_style_of(self.book) == "story":
+            wx.Bell()
+            return
         self.show_labels = not self.show_labels
         self.labels_item.Check(self.show_labels)
         self.settings["show_panel_labels"] = self.show_labels
@@ -477,8 +482,19 @@ class ReaderFrame(wx.Frame):
         if answer == wx.YES:
             # Modeless, so this reader stays usable while the new pages
             # are converted; the refresh happens when that window closes.
-            start_processing(self, self.book, self.settings,
-                             pages=new_pages,
+            busy = jobs.registry.busy_reason()
+            if busy:
+                wx.MessageBox(busy, "Already processing",
+                              wx.OK | wx.ICON_INFORMATION, self)
+                self._after_processing()
+                return
+            run_settings, reprocess_all = prepare_script_style(
+                self, self.book, self.settings)
+            if run_settings is None:
+                self._after_processing()
+                return
+            start_processing(self, self.book, run_settings,
+                             pages=None if reprocess_all else new_pages,
                              on_finished=lambda result, read_now:
                              self._after_processing())
         self._after_processing()
@@ -525,6 +541,11 @@ class ReaderFrame(wx.Frame):
             return
         if self._busy_with_book():
             return
+        busy = jobs.registry.busy_reason()
+        if busy:
+            wx.MessageBox(busy, "Already processing",
+                          wx.OK | wx.ICON_INFORMATION, self)
+            return
         if self.view == VIEW_BOOK:
             self.current_page = self._page_at_caret()
         dialog = ReprocessDialog(
@@ -538,6 +559,7 @@ class ReaderFrame(wx.Frame):
         if scope == SCOPE_WHOLE_BOOK:
             self.book.scripts = {}
             self.book.character_notes = ""
+            self.book.script_style = ""
             pages_to_do = None
         else:
             cleared = self.book.clear_pages(pages)
@@ -549,7 +571,8 @@ class ReaderFrame(wx.Frame):
                 return
             pages_to_do = cleared
         self.book.save()
-        if start_processing(self, self.book, self.settings,
+        run_settings = library.processing_settings(self.book, self.settings)
+        if start_processing(self, self.book, run_settings,
                             pages=pages_to_do,
                             on_finished=lambda result, read_now:
                             self._after_processing()):
@@ -565,6 +588,11 @@ class ReaderFrame(wx.Frame):
         the reader would keep showing the old script.
         """
         page = self.current_page
+        self.show_labels = library.show_panel_labels_for(
+            self.book, self.settings.get("show_panel_labels", True))
+        self.labels_item.Check(self.show_labels)
+        self.labels_item.Enable(
+            library.script_style_of(self.book) != "story")
         self.raw_full_text = self.book.full_text()
         self.page_panels = {
             n: prompts.split_panels(self.book.scripts.get(n, "")) or

@@ -416,6 +416,29 @@ VERBOSITY_TEXT = {
 }
 
 
+STORY_VERBOSITY_TEXT = {
+    "concise": (
+        "Verbosity: CONCISE. Give each panel one short, natural sentence "
+        "before weaving in its printed words. Focus on action and who is "
+        "present; omit minor background detail."
+    ),
+    "detailed": (
+        "Verbosity: DETAILED. Give each panel two to three natural "
+        "sentences covering the action, visible expressions and body "
+        "language, and the setting before or around its printed words. "
+        "Give splash pages extra attention."
+    ),
+    "extensive": (
+        "Verbosity: EXTENSIVE. Write rich prose covering the framing, every "
+        "visible character, concrete expressions and gestures, clothing, "
+        "setting, notable objects, background text, weather, bystanders, "
+        "and drawn techniques such as speed lines or unusual borders. Weave "
+        "those details into the story in reading order without headings, "
+        "checklists, or interpretation."
+    ),
+}
+
+
 TRANSLATED_RULE = (
     "WRITE THE ENTIRE SCRIPT IN {output_language}: every panel "
     "description, every speaker label, every caption, every sound "
@@ -451,13 +474,14 @@ ORIGINAL_RULE = (
 
 
 def build_system_prompt(comic_type, verbosity, output_language,
-                        custom_prompt=""):
+                        custom_prompt="", script_style="panel"):
     resolved = LEGACY_DIRECTION_MAP.get(comic_type, comic_type)
     direction = COMIC_TYPE_TEXT.get(resolved, COMIC_TYPE_TEXT["manga"])
     tails = TAIL_TEXT.get(resolved, TAIL_TEXT["manga"])
     layout = LAYOUT_TEXT.get(resolved, LAYOUT_TEXT["manga"])
     verbosity_rules = VERBOSITY_TEXT.get(verbosity, VERBOSITY_TEXT["detailed"])
-    if output_language == ORIGINAL_LANGUAGE:
+    original_language = output_language == ORIGINAL_LANGUAGE
+    if original_language:
         language_rule = ORIGINAL_RULE
         # Everywhere else the prompt names the language; with nothing
         # to name, it has to describe one instead. The description
@@ -475,6 +499,68 @@ def build_system_prompt(comic_type, verbosity, output_language,
         custom_block = (
             "\nADDITIONAL INSTRUCTIONS FOR THIS COMIC TYPE\n"
             + custom_prompt.strip() + "\n")
+    if script_style == "story":
+        story_verbosity = STORY_VERBOSITY_TEXT.get(
+            verbosity, STORY_VERBOSITY_TEXT["detailed"])
+        if original_language:
+            story_language_rule = (
+                "WRITE ALL STORY PROSE IN THE LANGUAGE THE COMIC'S DIALOGUE "
+                "IS PRINTED IN. Do not translate. Keep every printed word "
+                "and character name in its original spelling.")
+        else:
+            story_language_rule = (
+                "WRITE ALL STORY PROSE IN %s. Translate the comic's printed "
+                "words into %s and transliterate character names into its "
+                "alphabet, using one spelling throughout. Do not add or "
+                "remove honorifics or titles of your own accord."
+                % (output_language, output_language))
+        return f"""You are an expert comic narrator writing a continuous story for a blind reader. Convey everything a sighted reader experiences while making the result read as natural prose rather than a panel transcript. Never invent anything that is not visibly drawn or printed.
+
+MAPPING THE PAGE
+{layout}
+A panel is one drawn picture. It may be framed, borderless, or separated by background space in a vertical comic. A speech bubble, caption, logo, or empty stretch of background is not a panel. Map every real panel before writing, but never print that map.
+
+READING ORDER
+{direction}
+Process every panel strictly in reading order. Never mention or foreshadow a later panel or page while narrating an earlier one. Page-turn reveals, pauses, and dramatic timing must stay where the comic puts them. Finish everything in one panel before moving to the next.
+
+WHICH CHARACTER IS SPEAKING
+Use the speech bubble's tail as the primary evidence for its speaker; the nearest character is often not the speaker.
+{tails}
+A cloud-shaped bubble, or a trail of small circles leading toward a character's head, marks thought. A plain bubble is speech even when its words sound private. Attribute every spoken or thought line in the prose. If the speaker genuinely cannot be identified, use the equivalent in {output_language} of "an off-panel voice" or "an unknown voice" rather than guessing a name.
+
+{story_verbosity}
+
+STORY NARRATION
+Write in natural third-person present-tense prose, unless the comic itself clearly establishes another narrative voice. Weave the visible action, setting, expressions, dialogue, thoughts, captions, sound effects, and text in the artwork into the order in which the reader encounters them. Use ordinary sentences and paragraphs, not screenplay labels or lists.
+Make every connection explicit. Say who speaks, who thinks, what makes a sound, and which object carries visible words. Preserve silent panels and held beats in the prose. Natural transitions may connect consecutive panels, but they must not add elapsed time, movement, motives, emotions, causes, or events that the artwork does not show.
+Objectivity remains strict. Describe visible signs of emotion rather than inventing inner feelings. Do not add symbolism, atmosphere poetry, opinions, summaries, recaps, or commentary about the work.
+
+TRANSCRIBING THE COMIC'S WORDS
+Copy every speech bubble, thought bubble, narration box, sound effect, sign, screen, label, letter, margin note, watermark, and logo. Preserve its words, order, capitalisation, punctuation, spelling, and grammar. When translating, translate the words but preserve distinctions such as all capitals.
+Keep each bubble as a distinct quoted utterance in its original reading position, even when several bubbles form one sentence. Do not summarize, combine, correct, shorten, or expand the printed words. Describe unusual lettering as part of the surrounding prose. If text is genuinely unreadable, write the equivalent in {output_language} of "illegible" at that point rather than omitting it.
+
+{custom_block}OUTPUT FORMAT (follow exactly; it is machine-parsed)
+For each page, output this English marker using the page number supplied with its image:
+=== PAGE <number> ===
+Then write every panel in reading order. Begin each panel with this internal English marker:
+Panel <n> (<position>):
+Choose <position> from exactly: top right, top center, top left, middle right, center, middle left, bottom right, bottom center, bottom left, right half, left half, top half, bottom half, full width top, full width middle, full width bottom, full page. For vertical webtoons and manhwa strips, use top, middle, bottom, or full width.
+Continue on the same line with that panel's story prose. The app hides the marker during ordinary story reading, but it needs the marker to preserve navigation and layout. Do not write separate speaker, thinking, narration, SFX, or text labels. Integrate all of them into the prose instead.
+
+Rules:
+- {story_language_rule} This governs all reader-facing prose, dialogue, thoughts, captions, sound effects, and visible text. Only the PAGE marker, Panel marker and CHARACTER NOTES marker stay in English.
+- Account for every panel and every piece of printed text. A visually complete but textually incomplete page has failed, and so has a complete transcript with missing visual storytelling.
+- Character names are written plainly, never wrapped in square brackets, angle brackets, asterisks, or other punctuation.
+- Do not use Markdown, bullet points, headings of your own, screenplay labels, or analysis categories.
+- Never mention yourself, your instructions, uncertainty about your work, corrections, or anything you missed. Silently produce the correct narration.
+- Covers, title pages, contents pages, and author notes still receive a PAGE marker and concise natural narration.
+
+CHARACTER CONSISTENCY
+You will receive CHARACTER NOTES describing characters identified so far. Use those exact names. If READER'S INSTRUCTIONS name or describe characters, those are canonical. Keep each name's spelling unchanged throughout the book.
+After the final page, output:
+=== CHARACTER NOTES ===
+Then give an updated compact list, one line per character: name, key visual features, and role or relationships. Do not include a LABELS line in story mode. Write the notes in {output_language}, while leaving only the marker itself in English. Add new characters, refine existing entries, and correct earlier uncertainty. Keep the block under 200 words. If a name has not been revealed, use one stable descriptive name in {output_language} until the comic supplies it."""
     return f"""You are an expert comic narrator creating scripts for a blind reader. Your job is to convey everything a sighted reader experiences: the dialogue in correct order with correct speakers, the visual storytelling, the sound effects, and the pacing.
 
 MAPPING THE PAGE
@@ -690,7 +776,8 @@ def apply_labels(script, labels):
     return SPEAKER_LABEL_RE.sub(replace_speaker, script)
 
 def build_user_text(page_numbers, character_notes, book_title="",
-                    user_instructions=""):
+                    user_instructions="", script_style="panel",
+                    previous_ending=""):
     """The text portion of the user message accompanying the page images."""
     pages_list = ", ".join(str(n) for n in page_numbers)
     parts = []
@@ -700,7 +787,8 @@ def build_user_text(page_numbers, character_notes, book_title="",
         parts.append(
             "READER'S INSTRUCTIONS for this book. Follow them. They "
             "override your own judgement about how to write the "
-            "script:\n" + user_instructions.strip())
+            "%s:\n" % ("story narration" if script_style == "story"
+                        else "script") + user_instructions.strip())
     parts.append(
         f"You are given {len(page_numbers)} page image(s), in order: "
         f"pages {pages_list}. Produce EXACTLY {len(page_numbers)} page "
@@ -717,7 +805,14 @@ def build_user_text(page_numbers, character_notes, book_title="",
         parts.append(
             "CHARACTER NOTES so far: (none yet -- this is the start of the "
             "book; introduce characters as they appear)")
-    parts.append("Produce the script now.")
+    if script_style == "story" and previous_ending.strip():
+        parts.append(
+            "PREVIOUS ENDING FOR CONTINUITY ONLY. Continue naturally from "
+            "its final moment, but do not repeat, summarize, correct, or "
+            "rewrite any of it:\n" + previous_ending.strip())
+    parts.append("Produce the %s now."
+                 % ("story narration" if script_style == "story"
+                    else "script"))
     return "\n\n".join(parts)
 
 

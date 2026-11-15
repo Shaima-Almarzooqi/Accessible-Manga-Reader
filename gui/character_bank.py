@@ -65,10 +65,20 @@ class PicturesDialog(wx.Dialog):
             button.Bind(wx.EVT_BUTTON, handler)
             sizer.Add(button, 0, wx.LEFT | wx.TOP, 8)
 
-        buttons = self.CreateStdDialogButtonSizer(wx.OK)
+        buttons = wx.StdDialogButtonSizer()
+        close_button = wx.Button(panel, wx.ID_OK)
+        buttons.AddButton(close_button)
+        buttons.Realize()
         sizer.Add(buttons, 0, wx.ALL | wx.ALIGN_RIGHT, 10)
         panel.SetSizer(sizer)
         sizer.SetSizeHints(self)
+        close_button.SetDefault()
+        self.SetAffirmativeId(wx.ID_OK)
+        # Close is the only way out, so Escape presses it rather than
+        # looking for a Cancel that does not exist.
+        self.SetEscapeId(wx.ID_OK)
+        close_button.Bind(
+            wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_OK))
         self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         self._show(0)
 
@@ -162,6 +172,8 @@ class PicturesDialog(wx.Dialog):
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_OK)
             return
+        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
+            return
         if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return
         event.Skip()
@@ -194,12 +206,22 @@ class CharactersDialog(wx.Dialog):
             button.Bind(wx.EVT_BUTTON, handler)
             sizer.Add(button, 0, wx.LEFT | wx.TOP, 8)
 
-        buttons = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
+        buttons = wx.StdDialogButtonSizer()
+        ok_button = wx.Button(panel, wx.ID_OK)
+        cancel_button = wx.Button(panel, wx.ID_CANCEL)
+        buttons.AddButton(ok_button)
+        buttons.AddButton(cancel_button)
+        buttons.Realize()
         sizer.Add(buttons, 0, wx.ALL | wx.ALIGN_RIGHT, 10)
         panel.SetSizer(sizer)
         sizer.SetSizeHints(self)
+        ok_button.SetDefault()
+        self.SetAffirmativeId(wx.ID_OK)
+        self.SetEscapeId(wx.ID_CANCEL)
         self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
-        self.Bind(wx.EVT_BUTTON, self.on_ok, id=wx.ID_OK)
+        ok_button.Bind(wx.EVT_BUTTON, self.on_ok)
+        cancel_button.Bind(
+            wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_CANCEL))
         self._show(0)
 
     def _show(self, select=None):
@@ -312,76 +334,11 @@ class CharactersDialog(wx.Dialog):
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_CANCEL)
             return
-        if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
-            return
-        event.Skip()
-
-
-class SaveToBankDialog(wx.Dialog):
-    """Offered when a book finishes: keep its characters for the series.
-
-    One dialog does both confirmations the reader owes -- which series
-    this book belongs to, and whether its characters are worth
-    keeping -- because two separate prompts after a long run would be
-    two interruptions for one decision.
-    """
-
-    def __init__(self, parent, book, suggested, found):
-        super().__init__(parent, title="Character bank")
-        self.book = book
-        self.found = found
-        self.series_name = suggested
-
-        panel = wx.Panel(self)
-        sizer = wx.BoxSizer(wx.VERTICAL)
-
-        sizer.Add(wx.StaticText(
-            panel,
-            label="Keep these characters for every book in this series:"),
-            0, wx.ALL, 8)
-
-        row = wx.BoxSizer(wx.HORIZONTAL)
-        row.Add(wx.StaticText(panel, label="&Series:"), 0,
-                wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 8)
-        self.name = wx.TextCtrl(panel, value=suggested, size=(280, -1))
-        row.Add(self.name, 1, wx.EXPAND)
-        sizer.Add(row, 0, wx.EXPAND | wx.ALL, 8)
-
-        sizer.Add(wx.StaticText(panel, label="&Characters:"), 0,
-                  wx.LEFT | wx.TOP, 8)
-        self.characters = wx.ListBox(
-            panel, size=(400, 140), style=wx.LB_SINGLE,
-            choices=["%s: %s" % (name, description) if description
-                     else name for name, description in found])
-        sizer.Add(self.characters, 1, wx.EXPAND | wx.ALL, 8)
-
-        buttons = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
-        sizer.Add(buttons, 0, wx.ALL | wx.ALIGN_RIGHT, 10)
-        panel.SetSizer(sizer)
-        sizer.SetSizeHints(self)
-        self.Bind(wx.EVT_BUTTON, self.on_ok, id=wx.ID_OK)
-        self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
-        self.name.SetFocus()
-
-    def on_ok(self, event):
-        name = self.name.GetValue().strip()
-        if not name:
-            wx.MessageBox("Enter a series name.", "Character bank",
-                          wx.OK | wx.ICON_INFORMATION, self)
-            self.name.SetFocus()
-            return
-        self.series_name = name
-        self.EndModal(wx.ID_OK)
-
-    def on_char_hook(self, event):
-        if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_CANCEL)
+        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
             return
         if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return
         event.Skip()
-
-
 class ChooseSeriesDialog(wx.Dialog):
     """Which series a book belongs to: one already saved, or a new one.
 
@@ -419,11 +376,23 @@ class ChooseSeriesDialog(wx.Dialog):
             self.typed.SetValue(suggested)
             self.typed.SetFocus()
 
-        buttons = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
+        # Create the buttons on the same panel as the sizer that owns them.
+        # CreateStdDialogButtonSizer would parent them to the dialog instead;
+        # on Windows that left these two visible but unable to activate from
+        # the keyboard when this dialog was opened from a context menu.
+        buttons = wx.StdDialogButtonSizer()
+        self.ok_button = wx.Button(panel, wx.ID_OK)
+        self.cancel_button = wx.Button(panel, wx.ID_CANCEL)
+        buttons.AddButton(self.ok_button)
+        buttons.AddButton(self.cancel_button)
+        buttons.Realize()
         sizer.Add(buttons, 0, wx.ALL | wx.ALIGN_RIGHT, 10)
         panel.SetSizer(sizer)
         sizer.SetSizeHints(self)
-        self.Bind(wx.EVT_BUTTON, self.on_ok, id=wx.ID_OK)
+        self.SetAffirmativeId(wx.ID_OK)
+        self.SetEscapeId(wx.ID_CANCEL)
+        self.ok_button.Bind(wx.EVT_BUTTON, self.on_ok)
+        self.cancel_button.Bind(wx.EVT_BUTTON, self.on_cancel)
         self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
 
     def on_ok(self, event):
@@ -441,11 +410,23 @@ class ChooseSeriesDialog(wx.Dialog):
             return
         self.EndModal(wx.ID_OK)
 
+    def on_cancel(self, event):
+        self.EndModal(wx.ID_CANCEL)
+
     def on_char_hook(self, event):
-        if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_CANCEL)
+        code = event.GetKeyCode()
+        focus = wx.Window.FindFocus()
+        if code == wx.WXK_ESCAPE:
+            self.on_cancel(event)
             return
-        if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
+        if keyhelp.activate_focused_button(event, focus):
+            return
+        if code in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER):
+            # Enter from the list or the name box accepts the dialog;
+            # neither has its own use for the key.
+            self.on_ok(event)
+            return
+        if keyhelp.consume_arrow_navigation(event, focus):
             return
         event.Skip()
 
@@ -486,11 +467,21 @@ class BooksDialog(wx.Dialog):
             if series.same_series(getattr(book, "series", ""), series_name):
                 self.list.Check(index)
 
-        buttons = self.CreateStdDialogButtonSizer(wx.OK | wx.CANCEL)
+        buttons = wx.StdDialogButtonSizer()
+        ok_button = wx.Button(panel, wx.ID_OK)
+        cancel_button = wx.Button(panel, wx.ID_CANCEL)
+        buttons.AddButton(ok_button)
+        buttons.AddButton(cancel_button)
+        buttons.Realize()
         sizer.Add(buttons, 0, wx.ALL | wx.ALIGN_RIGHT, 10)
         panel.SetSizer(sizer)
         sizer.SetSizeHints(self)
-        self.Bind(wx.EVT_BUTTON, self.on_ok, id=wx.ID_OK)
+        ok_button.SetDefault()
+        self.SetAffirmativeId(wx.ID_OK)
+        self.SetEscapeId(wx.ID_CANCEL)
+        ok_button.Bind(wx.EVT_BUTTON, self.on_ok)
+        cancel_button.Bind(
+            wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_CANCEL))
         self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         self.list.SetFocus()
 
@@ -519,41 +510,12 @@ class BooksDialog(wx.Dialog):
         self.EndModal(wx.ID_OK)
 
     def on_char_hook(self, event):
+        focus = wx.Window.FindFocus()
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_CANCEL)
             return
+        if keyhelp.activate_focused_button(event, focus):
+            return
+        if keyhelp.consume_arrow_navigation(event, focus):
+            return
         event.Skip()
-
-
-def offer_to_save(parent, book):
-    """Ask whether this book's characters should join its series bank.
-
-    Returns True when something was saved. Silent when the book
-    learned no characters, since an empty offer is just an
-    interruption.
-    """
-    found = series.notes_from_text(book.character_notes)
-    if not found:
-        return False
-    suggested = series.suggested_series_name(book)
-    dialog = SaveToBankDialog(parent, book, suggested, found)
-    try:
-        if dialog.ShowModal() != wx.ID_OK:
-            return False
-        name = dialog.series_name
-    finally:
-        dialog.Destroy()
-
-    record = series.load_series(name)
-    record["name"] = name
-    series.merge_notes(record, book.character_notes)
-    try:
-        series.save_series(record)
-    except (OSError, ValueError) as error:
-        wx.MessageBox("Could not save: %s" % error, "Character bank",
-                      wx.OK | wx.ICON_ERROR, parent)
-        return False
-    if getattr(book, "series", "") != name:
-        book.series = name
-        book.save()
-    return True

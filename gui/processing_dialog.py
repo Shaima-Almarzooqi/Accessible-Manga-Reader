@@ -27,10 +27,27 @@ import threading
 
 import wx
 
-from core import jobs, processor, prompts
+from core import jobs, library, processor, prompts
 
 from . import appicon
 from . import keys as keyhelp
+
+
+STYLE_NAMES = {
+    "panel": "panel-by-panel description",
+    "story": "continuous story narration",
+}
+
+
+def prepare_script_style(parent, book, settings):
+    """The settings one run uses, with this book's own style in them.
+
+    The style belongs to the book, so there is nothing to reconcile
+    with a global preference here; the reading options window settles
+    it, and converts a book that is already partly read. This keeps
+    every caller on one path to the resolved settings.
+    """
+    return library.processing_settings(book, settings), False
 
 
 def start_processing(parent, book, settings, pages=None, on_finished=None):
@@ -191,7 +208,9 @@ class ProcessingWindow(wx.Frame):
             return
         for number in numbers:
             script = self.book.scripts.get(number, "")
-            if not self.settings.get("show_panel_labels", True):
+            if not library.show_panel_labels_for(
+                    self.book,
+                    self.settings.get("show_panel_labels", True)):
                 script = prompts.strip_panel_labels(script)
             self._converted[number] = "Page %d of %d\n%s" % (
                 number, self.book.page_count, script)

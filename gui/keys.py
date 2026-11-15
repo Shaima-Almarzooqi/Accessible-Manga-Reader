@@ -41,6 +41,39 @@ ARROW_USING_CONTROLS = (
 COMPOSITE_ARROW_CONTROLS = (wx.RadioBox,)
 
 
+ACTIVATE_KEYS = frozenset({wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER,
+                           wx.WXK_SPACE})
+
+
+def activate_focused_button(event, focus):
+    """Press the button the reader is actually on. True when handled.
+
+    A dialog's Enter goes to its default button, which is right until
+    the reader has tabbed to a different one and presses Enter there --
+    then the wrong thing happens, or nothing does. Space has its own
+    trap: a button whose sizer belongs to a panel while the button
+    itself was parented to the dialog draws correctly and never
+    receives it. Routing both keys to the focused button here means
+    every dialog behaves the same whatever its layout.
+    """
+    if event.GetKeyCode() not in ACTIVATE_KEYS:
+        return False
+    if not isinstance(focus, wx.Button) or not focus.IsEnabled():
+        return False
+    clicked = wx.CommandEvent(wx.EVT_BUTTON.typeId, focus.GetId())
+    clicked.SetEventObject(focus)
+    # Posted to the button first: a handler bound directly to it is
+    # what most of these dialogs use, and an unhandled event carries
+    # on to the dialog by itself.
+    if not focus.ProcessEvent(clicked):
+        parent = focus.GetParent()
+        while parent is not None and not isinstance(parent, wx.Dialog):
+            parent = parent.GetParent()
+        if parent is not None:
+            parent.ProcessEvent(clicked)
+    return True
+
+
 def _needs_arrows(focus):
     """True when the focused window, or a composite control containing
     it, uses arrow keys itself."""

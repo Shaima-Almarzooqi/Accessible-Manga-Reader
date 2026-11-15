@@ -30,6 +30,10 @@ class Book:
         self.page_count = 0
         self.scripts = {}  # int page number -> script text
         self.character_notes = ""
+        # Empty until processing begins. Books saved before script styles
+        # existed are treated as panel scripts when they already contain
+        # processed pages.
+        self.script_style = ""
         # The output language this book was processed in. Exports
         # use it rather than the current setting, which may have
         # changed since, so a book is never labelled as a language
@@ -41,6 +45,9 @@ class Book:
         # instead of learning the cast again from nothing. Empty until
         # the reader confirms it.
         self.series = ""
+        # Whether this book's run sends and updates its series bank.
+        # Settled in the reading options window before processing.
+        self.use_character_bank = True
         self.last_position = 0  # caret offset in full-book view
         self.last_page = 1
         self.last_panel = 0
@@ -86,9 +93,11 @@ class Book:
             "page_count": self.page_count,
             "scripts": {str(k): v for k, v in self.scripts.items()},
             "character_notes": self.character_notes,
+            "script_style": self.script_style,
             "output_language": self.output_language,
             "user_instructions": self.user_instructions,
             "series": self.series,
+            "use_character_bank": self.use_character_bank,
             "last_position": self.last_position,
             "last_page": self.last_page,
             "last_panel": self.last_panel,
@@ -117,9 +126,14 @@ class Book:
             book.page_count = int(data.get("page_count", 0))
             book.scripts = {int(k): v for k, v in data.get("scripts", {}).items()}
             book.character_notes = data.get("character_notes", "")
+            book.script_style = data.get("script_style", "")
+            if book.script_style not in ("panel", "story"):
+                book.script_style = "panel" if book.scripts else ""
             book.output_language = data.get("output_language", "")
             book.user_instructions = data.get("user_instructions", "")
             book.series = data.get("series", "")
+            book.use_character_bank = bool(
+                data.get("use_character_bank", True))
             book.source_kind = data.get("source_kind", "book")
             book.last_position = int(data.get("last_position", 0))
             book.last_page = int(data.get("last_page", 1))
@@ -155,6 +169,12 @@ class Book:
             return False
         return any(name.lower().endswith(".jpg")
                    for name in os.listdir(pages_dir))
+
+    def has_all_page_images(self):
+        """Whether every page needed for a whole-book reprocess exists."""
+        return (self.page_count > 0
+                and all(os.path.exists(self.page_image_path(number))
+                        for number in range(1, self.page_count + 1)))
 
     def page_images_size(self):
         """Total size in bytes of the stored page images."""
@@ -218,6 +238,39 @@ class Book:
             lines.append(script if script else "(This page has not been processed yet.)")
             lines.append("")
         return "\n".join(lines)
+
+
+def script_style_of(book):
+    """The style already used by a book, or "" before its first page.
+
+    A book written before the setting existed is necessarily an ordinary
+    panel script. Keeping that inference here gives every caller the same
+    migration rule without rewriting old book.json files merely to read
+    them.
+    """
+    style = getattr(book, "script_style", "")
+    if style in ("panel", "story"):
+        return style
+    return "panel" if getattr(book, "scripts", {}) else ""
+
+
+def processing_settings(book, settings):
+    """A private settings copy that cannot mix styles within one book.
+
+    Existing pages decide the style of a resumed or range run, and a
+    book with none takes whatever the reading options window settled
+    for it. Panel scripts are the fallback: a book saved before styles
+    existed, or one whose window was never opened, reads the way the
+    app always read.
+    """
+    resolved = dict(settings or {})
+    resolved["script_style"] = script_style_of(book) or "panel"
+    return resolved
+
+
+def show_panel_labels_for(book, requested=True):
+    """Whether structural panel markers belong in reader-facing text."""
+    return bool(requested) and script_style_of(book) != "story"
 
 
 def list_books():

@@ -181,6 +181,8 @@ class AudioOptionsDialog(wx.Dialog):
         panel.SetSizer(sizer)
         outer = wx.BoxSizer(wx.VERTICAL)
         outer.Add(panel, 1, wx.EXPAND)
+        self.SetAffirmativeId(wx.ID_OK)
+        self.SetEscapeId(wx.ID_CANCEL)
         self.SetSizerAndFit(outer)
         self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
         self.Bind(wx.EVT_CLOSE, self.on_cancel_dialog)
@@ -606,6 +608,8 @@ class AudioOptionsDialog(wx.Dialog):
         if (_is_button_activation_key(code)
                 and self._play_button_has_focus()):
             self.on_play(event)
+            return
+        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
             return
         if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return

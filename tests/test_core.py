@@ -13,6 +13,7 @@ field before fixing it.
 import io
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -224,6 +225,7 @@ class TestLibrary(WorkspaceTestCase):
         book = self._book_with_pages(3)
         book.scripts[1] = "Panel 1: something happens."
         book.character_notes = "Hero: red scarf."
+        book.script_style = "story"
         book.last_position = 42
         book.save()
 
@@ -232,8 +234,19 @@ class TestLibrary(WorkspaceTestCase):
         self.assertEqual(loaded.title, "Test Volume")
         self.assertEqual(loaded.scripts[1], "Panel 1: something happens.")
         self.assertEqual(loaded.character_notes, "Hero: red scarf.")
+        self.assertEqual(loaded.script_style, "story")
         self.assertEqual(loaded.last_position, 42)
         self.assertEqual(loaded.page_count, 3)
+
+    def test_an_old_processed_book_is_a_panel_script(self):
+        book = self._book_with_pages(1)
+        with open(book.meta_path, "w", encoding="utf-8") as handle:
+            json.dump({"page_count": 1,
+                       "scripts": {"1": "Panel 1: A door opens."}},
+                      handle)
+        loaded = library.Book.load(self.workspace)
+        self.assertEqual(loaded.script_style, "panel")
+        self.assertEqual(library.script_style_of(loaded), "panel")
 
     def test_resume_logic(self):
         book = self._book_with_pages(5)
@@ -254,6 +267,13 @@ class TestLibrary(WorkspaceTestCase):
         self.assertNotIn("===", text)
         self.assertIn("dawn over the city", text)
         self.assertIn("not been processed yet", text)
+
+    def test_whole_book_reprocessing_needs_every_page_image(self):
+        book = self._book_with_pages(2)
+        self.assertTrue(book.has_all_page_images())
+        os.remove(book.page_image_path(2))
+        self.assertTrue(book.has_page_images())
+        self.assertFalse(book.has_all_page_images())
 
     def test_unicode_scripts_survive_round_trip(self):
         # Non-ASCII scripts must survive the JSON round trip.
@@ -315,6 +335,39 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
         # And it was persisted to disk, not just memory.
         loaded = library.Book.load(self.workspace)
         self.assertIn(3, loaded.scripts)
+
+    def test_story_style_reaches_the_prompt_and_the_saved_book(self):
+        from core import api_client
+        seen_prompts = []
+
+        class FakeClient:
+            def request_scripts(self, system_prompt, content,
+                                cancel_check=None):
+                seen_prompts.append(system_prompt)
+                return ("=== PAGE 1 ===\n"
+                        "Panel 1 (center): A figure opens a door.\n\n"
+                        "=== CHARACTER NOTES ===\n"
+                        "Figure: a person in a plain coat.")
+
+        original = api_client.create_client
+        api_client.create_client = lambda settings: FakeClient()
+        try:
+            book = self._book_with_pages(1)
+            # The style is the book's own, settled before the run.
+            book.script_style = "story"
+            book.save()
+            settings = dict(config.DEFAULT_SETTINGS)
+            settings.update({"gemini_api_keys": ["test"],
+                             "request_delay_seconds": 0})
+            result = processor.process_book(book, settings)
+        finally:
+            api_client.create_client = original
+
+        self.assertEqual(result.pages_done, 1)
+        self.assertEqual(book.script_style, "story")
+        self.assertIn("continuous story", seen_prompts[0])
+        self.assertEqual(library.Book.load(self.workspace).script_style,
+                         "story")
 
 
 class TestConfig(unittest.TestCase):
@@ -1303,6 +1356,32 @@ class TestProgressPercent(WorkspaceTestCase):
         self.assertIn("batch 1 of 2", joined)
 
 
+class TestCharacterBankProgress(unittest.TestCase):
+    def test_processing_says_when_no_bank_is_assigned(self):
+        book = types.SimpleNamespace(series="")
+        message = processor.character_bank_status(book, None)
+        self.assertIn("not used for this run", message)
+        self.assertIn("before processing", message)
+
+    def test_processing_says_when_an_assigned_bank_is_empty(self):
+        book = types.SimpleNamespace(series="Sample Series")
+        message = processor.character_bank_status(book, None)
+        self.assertIn("Sample Series is assigned", message)
+        self.assertIn("no saved characters yet", message)
+
+    def test_processing_reports_what_the_bank_supplies(self):
+        book = types.SimpleNamespace(series="Sample Series")
+        bank = {"name": "Sample Series", "characters": [
+            {"name": "Figure", "pictures": []},
+            {"name": "Companion", "pictures": []},
+        ]}
+        message = processor.character_bank_status(
+            book, bank, reference_count=1)
+        self.assertIn("using Sample Series", message)
+        self.assertIn("2 saved characters", message)
+        self.assertIn("1 reference picture", message)
+
+
 
 
 class TestProcessorTokenBudget(WorkspaceTestCase):
@@ -1371,44 +1450,83 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
         self.assertEqual(captured["max_tokens"], 8000)
 
 
-class TestCancelDiscardsInFlight(WorkspaceTestCase):
-    def test_batch_arriving_after_cancel_is_not_saved(self):
-        from core import api_client
-        import threading
-        cancel = threading.Event()
+class TestAnAnswerThatArrivesAfterACancel(WorkspaceTestCase):
+    """Pages paid for are not thrown away.
 
-        class FakeClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
-                # Simulate: the user cancels while this request is in
-                # flight; the response still arrives afterwards.
-                cancel.set()
-                return "=== PAGE 1 ===\nPanel 1 (top right): late reply."
+    A cancelled run used to discard the reply already in flight, so a
+    reader who stopped a run lost a whole batch they had been charged
+    for. The reply is kept -- except where something has been written
+    since, which is the case the old discard was guarding.
+    """
 
+    def _book(self):
         book = library.Book(self.workspace)
         book.title = "Cancel Book"
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
-        make_test_image().save(
-            os.path.join(pages_dir, "0001.jpg"), "JPEG")
+        make_test_image().save(os.path.join(pages_dir, "0001.jpg"), "JPEG")
         book.detect_page_count()
+        book.save()
+        return book
 
+    def _run(self, client):
+        from core import api_client
         original = api_client.create_client
-        api_client.create_client = lambda settings: FakeClient()
+        api_client.create_client = lambda settings: client
         try:
             settings = dict(config.DEFAULT_SETTINGS)
             settings.update({"gemini_api_keys": ["k"],
                              "request_delay_seconds": 0})
-            result = processor.process_book(
-                book, settings, cancel_check=cancel.is_set)
+            return processor.process_book(
+                self.book, settings, cancel_check=self.cancel.is_set)
         finally:
             api_client.create_client = original
 
+    def setUp(self):
+        super().setUp()
+        import threading
+        self.cancel = threading.Event()
+        self.book = self._book()
+
+    def test_the_late_answer_is_saved(self):
+        cancel = self.cancel
+
+        class FakeClient:
+            def request_scripts(self, system_prompt, content,
+                                cancel_check=None):
+                # The reader cancels while this request is in flight;
+                # the reply still arrives afterwards.
+                cancel.set()
+                return "=== PAGE 1 ===\nPanel 1 (top right): late reply."
+
+        result = self._run(FakeClient())
         self.assertTrue(result.cancelled)
-        self.assertEqual(book.scripts, {})
+        self.assertIn("late reply", self.book.scripts[1])
+        self.assertIn("late reply",
+                      library.Book.load(self.workspace).scripts[1])
+        self.assertEqual(result.pages_done, 1)
 
+    def test_a_page_written_since_is_left_alone(self):
+        cancel = self.cancel
+        workspace = self.workspace
 
+        class FakeClient:
+            def request_scripts(self, system_prompt, content,
+                                cancel_check=None):
+                cancel.set()
+                # Another run saved this page while this one was being
+                # cancelled. Its work is the one to keep.
+                newer = library.Book.load(workspace)
+                newer.scripts[1] = "Panel 1 (top right): newer run."
+                newer.save()
+                return "=== PAGE 1 ===\nPanel 1 (top right): late reply."
 
+        result = self._run(FakeClient())
+        self.assertTrue(result.cancelled)
+        saved = library.Book.load(workspace).scripts[1]
+        self.assertIn("newer run", saved)
+        self.assertNotIn("late reply", saved)
+        self.assertEqual(result.pages_done, 0)
 
 class TestKeyParsing(unittest.TestCase):
     def test_parse_lines_strips_and_dedupes(self):
@@ -2710,6 +2828,84 @@ class TestOriginalLanguage(unittest.TestCase):
         self.assertEqual(config.language_code("Japanese"), "ja")
 
 
+class TestStoryNarrationStyle(unittest.TestCase):
+    """Story prose is optional and keeps the established parser shell."""
+
+    def test_panel_scripts_remain_the_default(self):
+        book = types.SimpleNamespace(script_style="", scripts={})
+        self.assertEqual(
+            library.processing_settings(book, {})["script_style"], "panel")
+        prompt = prompts.build_system_prompt(
+            "manga", "detailed", "English")
+        self.assertIn('<Speaker>: "<dialogue>"', prompt)
+        self.assertNotIn("writing a continuous story", prompt)
+
+    def test_story_prompt_keeps_layout_and_parser_markers(self):
+        prompt = prompts.build_system_prompt(
+            "manga", "detailed", "English", script_style="story")
+        self.assertIn("RIGHT-TO-LEFT", prompt)
+        self.assertIn("=== PAGE <number> ===", prompt)
+        self.assertIn("Panel <n> (<position>):", prompt)
+        self.assertIn("natural third-person present-tense prose", prompt)
+        self.assertIn("Do not write separate speaker", prompt)
+        self.assertNotIn('<Speaker>: "<dialogue>"', prompt)
+        self.assertNotIn("<SFX>: <sound>", prompt)
+
+    def test_story_prompt_keeps_exact_text_and_objectivity(self):
+        prompt = prompts.build_system_prompt(
+            "western", "extensive", "English", script_style="story")
+        self.assertIn("Preserve its words, order, capitalisation", prompt)
+        self.assertIn("Never invent anything", prompt)
+        self.assertIn("every panel and every piece of printed text", prompt)
+        self.assertIn("without headings, checklists, or interpretation",
+                      prompt)
+
+    def test_original_language_story_instructions_read_naturally(self):
+        prompt = prompts.build_system_prompt(
+            "manga", "detailed", config.ORIGINAL_LANGUAGE,
+            script_style="story")
+        self.assertNotIn(config.ORIGINAL_LANGUAGE, prompt)
+        self.assertIn("the language the comic's dialogue is printed in",
+                      prompt)
+
+    def test_story_continuity_is_context_not_text_to_repeat(self):
+        text = prompts.build_user_text(
+            [5, 6], "", "Example Book", script_style="story",
+            previous_ending="A figure closes the door behind them.")
+        self.assertIn("PREVIOUS ENDING FOR CONTINUITY ONLY", text)
+        self.assertIn("do not repeat", text)
+        self.assertIn("A figure closes the door", text)
+        self.assertIn("Produce the story narration now.", text)
+
+    def test_panel_user_text_does_not_gain_story_context(self):
+        text = prompts.build_user_text(
+            [5], "", previous_ending="This must not be included.")
+        self.assertNotIn("PREVIOUS ENDING", text)
+        self.assertNotIn("This must not be included", text)
+        self.assertIn("Produce the script now.", text)
+
+    def test_a_partial_book_cannot_silently_mix_styles(self):
+        book = types.SimpleNamespace(
+            script_style="panel", scripts={1: "Panel 1: A door."})
+        settings = library.processing_settings(
+            book, {"script_style": "story"})
+        self.assertEqual(settings["script_style"], "panel")
+
+    def test_an_empty_book_takes_the_style_chosen_for_it(self):
+        # The style lives on the book, so a global preference cannot
+        # reach in and change what an unread book will be read as.
+        book = types.SimpleNamespace(script_style="story", scripts={})
+        settings = library.processing_settings(
+            book, {"script_style": "panel"})
+        self.assertEqual(settings["script_style"], "story")
+
+    def test_a_book_with_no_style_of_its_own_reads_as_panels(self):
+        book = types.SimpleNamespace(script_style="", scripts={})
+        settings = library.processing_settings(
+            book, {"script_style": "story"})
+        self.assertEqual(settings["script_style"], "panel")
+
+
 class TestAudioKeyRotation(unittest.TestCase):
     """Audio export had the same flaw the page reader did: a piece
     stuck to one key and waited it out while other keys sat idle."""
@@ -3534,9 +3730,17 @@ class TestModelDefaultsAndLists(unittest.TestCase):
             self.assertIn(default, config.SUGGESTED_MODELS[service],
                           service)
 
-    def test_ask_instructions_setting_defaults_on(self):
-        self.assertTrue(
-            config.DEFAULT_SETTINGS["ask_instructions_before_processing"])
+    def test_the_reading_options_window_is_shown_by_default(self):
+        self.assertTrue(config.DEFAULT_SETTINGS["show_reading_options"])
+
+    def test_the_settings_the_book_now_owns_are_gone(self):
+        # Script style, the instructions prompt and the bank offer all
+        # moved onto the book or into one window. A key left behind in
+        # the defaults would be read by nothing.
+        for retired in ("script_style",
+                        "ask_instructions_before_processing",
+                        "ask_character_bank_after_processing"):
+            self.assertNotIn(retired, config.DEFAULT_SETTINGS)
 
     def test_gemini_list_offers_several_current_models(self):
         models = config.SUGGESTED_MODELS["gemini"]
@@ -4067,6 +4271,15 @@ class TestExportFormats(unittest.TestCase):
         items = self.export.book_outline(self.book, show_panel_labels=False)
         self.assertEqual([k for k, _ in items].count("h3"), 0)
         self.assertEqual([k for k, _ in items].count("h2"), 2)
+
+    def test_story_narration_hides_its_internal_panel_markers(self):
+        self.book.script_style = "story"
+        items = self.export.book_outline(
+            self.book, show_panel_labels=True)
+        self.assertEqual([kind for kind, _text in items].count("h3"), 0)
+        visible = "\n".join(text for _kind, text in items)
+        self.assertNotIn("Panel 1", visible)
+        self.assertIn("A street.", visible)
 
     def test_unprocessed_pages_are_named_not_skipped(self):
         self.book.scripts = {1: "Panel 1 (top right): A street."}
@@ -4627,6 +4840,13 @@ class TestSpeech(unittest.TestCase):
         lines = self.tts.book_text(self.book)
         self.assertTrue(any("A street" in line for line in lines))
         self.assertTrue(any("Late" in line for line in lines))
+
+    def test_story_narration_does_not_speak_internal_panel_markers(self):
+        self.book.script_style = "story"
+        spoken = " ".join(self.tts.book_text(
+            self.book, show_panel_labels=True))
+        self.assertNotIn("Panel 1", spoken)
+        self.assertIn("A street", spoken)
 
     # ----- splitting ---------------------------------------------------
 
@@ -7488,67 +7708,6 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         self.assertEqual(2, result.pages_done)
 
 
-class TestOfferingToSaveCharacters(unittest.TestCase):
-    """The one prompt the character bank adds to a reader's day.
-
-    It appears when a book finishes, settles which series the book
-    belongs to and whether its characters are worth keeping, and is
-    skipped entirely when the book learned nobody -- an empty offer
-    is only an interruption.
-    """
-
-    def setUp(self):
-        self.frame = open(os.path.join("gui", "main_frame.py"),
-                          encoding="utf-8-sig").read()
-        self.bank = open(os.path.join("gui", "character_bank.py"),
-                         encoding="utf-8-sig").read()
-
-    def test_it_is_offered_when_a_book_finishes(self):
-        handler = self.frame[self.frame.index("def _after_processing"):]
-        handler = handler[:handler.index("def on_free_space")]
-        self.assertIn("character_bank.offer_to_save", handler)
-
-    def test_the_setting_can_turn_it_off(self):
-        handler = self.frame[self.frame.index("def _after_processing"):]
-        handler = handler[:handler.index("def on_free_space")]
-        self.assertIn("ask_character_bank_after_processing", handler)
-
-    def test_it_is_offered_before_reading_starts(self):
-        # Opening the reader first would put the prompt behind it.
-        handler = self.frame[self.frame.index("def _after_processing"):]
-        handler = handler[:handler.index("def on_free_space")]
-        self.assertLess(handler.index("offer_to_save"),
-                        handler.index("ReaderFrame"))
-
-    def test_nothing_is_asked_when_no_characters_were_found(self):
-        offer = self.bank[self.bank.index("def offer_to_save"):]
-        self.assertIn("if not found:", offer)
-        self.assertLess(offer.index("if not found:"),
-                        offer.index("SaveToBankDialog"))
-
-    def test_the_series_name_is_suggested_for_the_reader(self):
-        offer = self.bank[self.bank.index("def offer_to_save"):]
-        self.assertIn("suggested_series_name", offer)
-
-    def test_a_book_already_in_a_series_keeps_that_series(self):
-        from core import series
-
-        class _Book:
-            title = "Riverside Diary v3"
-            source = ""
-            series = "Harbour Lights"
-
-        # The book's own series is preferred over a fresh guess.
-        self.assertEqual(series.suggested_series_name(_Book()),
-                         "Harbour Lights")
-
-    def test_the_characters_found_are_shown_before_saving(self):
-        self.assertIn("self.characters = wx.ListBox", self.bank)
-        dialog = self.bank[self.bank.index("class SaveToBankDialog"):]
-        self.assertIn("notes_from_text", self.bank)
-        self.assertIn("&Characters:", dialog)
-
-
 class TestCuttingReferencePicturesFromThePages(unittest.TestCase):
     """Where the bank's pictures come from.
 
@@ -8016,14 +8175,14 @@ class TestWhatTheReaderSInstructionsClaimToOverride(unittest.TestCase):
         self.assertIn("character bank", offer)
         self.assertNotIn("like character", offer)
 
-    def test_the_book_menu_describes_general_instructions(self):
+    def test_the_book_menu_opens_the_reading_options(self):
         source = open(os.path.join("gui", "main_frame.py"),
                       encoding="utf-8-sig").read()
-        start = source.index('"AI &instructions for this book')
+        start = source.index('"Reading &options for this book')
         end = source.index("self.Bind(wx.EVT_MENU, self.on_character_bank",
                            start)
         menu_item = source[start:end]
-        self.assertIn("any extra instruction", menu_item)
+        self.assertIn("Script style", menu_item)
         self.assertNotIn("character names", menu_item)
 
 
@@ -8056,7 +8215,7 @@ class TestPuttingABookIntoASeries(unittest.TestCase):
 
     def test_the_book_menu_offers_the_list_instead_of_a_bare_box(self):
         handler = self.frame[self.frame.index("def on_character_bank"):]
-        handler = handler[:handler.index("def on_instructions")]
+        handler = handler[:handler.index("def on_reading_options")]
         self.assertIn("character_bank.choose_series", handler)
         self.assertNotIn("wx.TextEntryDialog", handler)
 
@@ -8103,6 +8262,410 @@ class TestPuttingABookIntoASeries(unittest.TestCase):
         handler = self.frame[self.frame.index("def on_settings"):]
         handler = handler[:handler.index("def ", 10)]
         self.assertIn("refresh_books", handler)
+
+
+class TestEveryDialogAnswersTheKeyboard(unittest.TestCase):
+    """OK and Cancel have to work with Enter and with Space.
+
+    One dialog had buttons parented to the dialog while their sizer
+    belonged to a child panel: they drew correctly and never received
+    the keys pressed on them. Rather than check the dialogs that were
+    fixed, this walks every dialog in the app, so one added later is
+    held to the same rule.
+    """
+
+    FILES = ["ask_dialog.py", "audio_dialog.py", "character_bank.py",
+             "main_frame.py", "processing_dialog.py", "reading_options.py",
+             "reprocess_dialog.py", "settings_dialog.py"]
+
+    def dialogs(self):
+        """Every wx.Dialog in the GUI, as (file, class, source)."""
+        found = []
+        for name in self.FILES:
+            source = open(os.path.join("gui", name),
+                          encoding="utf-8-sig").read()
+            starts = [m.start() for m in re.finditer(
+                r"^class \w+\(", source, re.M)]
+            for index, start in enumerate(starts):
+                end = starts[index + 1] if index + 1 < len(starts) \
+                    else len(source)
+                body = source[start:end]
+                if not re.match(r"^class (\w+)\(wx\.Dialog\)", body):
+                    continue
+                cls = re.match(r"^class (\w+)\(", body).group(1)
+                found.append((name, cls, body))
+        return found
+
+    def test_the_sweep_finds_the_dialogs(self):
+        names = [cls for _file, cls, _body in self.dialogs()]
+        self.assertIn("ReadingOptionsDialog", names)
+        self.assertIn("SettingsDialog", names)
+        self.assertIn("CharactersDialog", names)
+        self.assertGreaterEqual(len(names), 8)
+
+    def test_no_dialog_parents_a_button_away_from_its_sizer(self):
+        """A button must belong to a window that owns a sizer.
+
+        This is the defect itself: a button parented to the dialog
+        while the sizer holding it belongs to a child panel draws in
+        the right place and never receives a key press.
+        """
+        for name, cls, body in self.dialogs():
+            where = "%s %s" % (name, cls)
+            owners = set(re.findall(
+                r"(\w+)\.SetSizer(?:AndFit)?\(", body))
+            owners.discard("")
+            self.assertTrue(owners, where)
+            parents = set(re.findall(
+                r"wx\.Button\(\s*(\w+)[,)]", body))
+            for parent in parents:
+                self.assertIn(parent, owners, "%s button on %s" % (
+                    where, parent))
+            # This one parents the buttons to the dialog itself, which
+            # is the arrangement that swallowed the keys.
+            self.assertNotIn("self.CreateStdDialogButtonSizer(", body,
+                             where)
+
+    def test_every_dialog_names_its_affirmative_and_escape_button(self):
+        for name, cls, body in self.dialogs():
+            where = "%s %s" % (name, cls)
+            self.assertIn("SetAffirmativeId", body, where)
+            self.assertIn("SetEscapeId", body, where)
+
+    def test_every_dialog_presses_the_button_the_reader_is_on(self):
+        for name, cls, body in self.dialogs():
+            where = "%s %s" % (name, cls)
+            self.assertIn("activate_focused_button", body, where)
+
+    def test_the_helper_takes_enter_space_and_numpad_enter(self):
+        source = open(os.path.join("gui", "keys.py"),
+                      encoding="utf-8-sig").read()
+        helper = source[source.index("ACTIVATE_KEYS"):]
+        helper = helper[:helper.index("def _needs_arrows")]
+        for key in ("wx.WXK_RETURN", "wx.WXK_NUMPAD_ENTER", "wx.WXK_SPACE"):
+            self.assertIn(key, helper)
+        # Only buttons, and only ones the reader can actually press.
+        self.assertIn("isinstance(focus, wx.Button)", helper)
+        self.assertIn("focus.IsEnabled()", helper)
+
+    def test_a_close_only_dialog_lets_escape_press_close(self):
+        bank = open(os.path.join("gui", "character_bank.py"),
+                    encoding="utf-8").read()
+        pictures = bank[bank.index("class PicturesDialog"):]
+        pictures = pictures[:pictures.index("class CharactersDialog")]
+        self.assertIn("self.SetEscapeId(wx.ID_OK)", pictures)
+
+
+class TestReadingTheCharactersTheModelWrote(unittest.TestCase):
+    """The notes the app's own prompt asks for have to parse.
+
+    The prompt asks for "name, visual features, role" and forbids
+    bullets. An earlier parser read only "- Name: description", so it
+    read nothing at all: no character ever reached a bank, the offer
+    to save them never appeared because the list was empty, and every
+    run reported no characters even while the book was learning them.
+    """
+
+    def setUp(self):
+        from core import series
+        self.series = series
+
+    def test_the_format_the_prompt_asks_for_is_read(self):
+        notes = (
+            "LABELS: thinking, narration, sound effect, text\n"
+            "Dorian Vale, tall man with a scarred jaw, the harbour "
+            "master\n"
+            "Mara, short dark hair and a courier's satchel, his niece\n")
+        self.assertEqual(
+            self.series.notes_from_text(notes),
+            [("Dorian Vale", "tall man with a scarred jaw, the harbour "
+                             "master"),
+             ("Mara", "short dark hair and a courier's satchel, his "
+                      "niece")])
+
+    def test_a_readers_own_bullet_notes_still_work(self):
+        notes = "- Dorian Vale: tall man with a scarred jaw\n"
+        self.assertEqual(self.series.notes_from_text(notes),
+                         [("Dorian Vale", "tall man with a scarred jaw")])
+
+    def test_a_plain_colon_line_works_too(self):
+        notes = "Mara: short dark hair, a courier's satchel\n"
+        self.assertEqual(self.series.notes_from_text(notes),
+                         [("Mara", "short dark hair, a courier's satchel")])
+
+    def test_the_labels_line_is_not_a_character(self):
+        notes = "LABELS: thinking, narration, sound effect, text\n"
+        self.assertEqual(self.series.notes_from_text(notes), [])
+
+    def test_a_sentence_is_not_mistaken_for_a_character(self):
+        for line in ["She turns away, and the room goes quiet.",
+                     "After the long walk home, nothing was said.",
+                     "Hello, hi",
+                     "Dorian Vale",
+                     ""]:
+            self.assertEqual(self.series.notes_from_text(line), [], line)
+
+    def test_the_names_reach_the_run_and_the_bank(self):
+        notes = ("Dorian Vale, tall man with a scarred jaw\n"
+                 "Mara, short dark hair and a satchel\n")
+        self.assertEqual(self.series.names_in_notes(notes),
+                         ["Dorian Vale", "Mara"])
+        record = self.series.blank_series("Harbour Lights")
+        self.assertEqual(self.series.merge_notes(record, notes),
+                         ["Dorian Vale", "Mara"])
+        self.assertEqual(len(record["characters"]), 2)
+
+
+class TestABankThatFillsWhileTheBookIsRead(unittest.TestCase):
+    """The first volume of a series used to get nothing.
+
+    The bank was read once before the first request and dropped when
+    empty, so the volume that filled it could never use it. The names
+    arrive with the first batch, which is early enough for the rest of
+    the book.
+    """
+
+    def setUp(self):
+        self.source = open(os.path.join("core", "processor.py"),
+                           encoding="utf-8-sig").read()
+
+    def test_an_empty_bank_is_not_thrown_away_before_the_run(self):
+        self.assertIn("def bank_in_use", self.source)
+        self.assertNotIn("if bank and not bank.get(\"characters\"):",
+                         self.source)
+
+    def test_what_a_batch_learned_joins_the_series(self):
+        self.assertIn("def remember_characters", self.source)
+        self.assertIn("series.merge_notes(bank, book.character_notes)",
+                      self.source)
+
+    def test_the_names_are_remembered_before_pictures_are_cut(self):
+        loop = self.source[self.source.index("if bank is not None:"):]
+        loop = loop[:loop.index("book.save()")]
+        self.assertLess(loop.index("remember_characters()"),
+                        loop.index("capture_pictures("))
+
+    def test_pictures_are_looked_for_again_when_somebody_is_missing(self):
+        # Capture used to run once per book, so a character introduced
+        # halfway through a volume waited for the next one.
+        self.assertNotIn("captured_pictures", self.source)
+
+    def test_the_bank_is_only_used_when_the_book_asks_for_it(self):
+        self.assertIn('getattr(book, "use_character_bank", True)',
+                      self.source)
+
+    def test_a_failed_merge_cannot_stop_the_run(self):
+        remember = self.source[self.source.index("def remember_characters"):]
+        remember = remember[:remember.index("if hasattr(client")]
+        self.assertIn("except Exception", remember)
+        self.assertIn("diagnostics.failure", remember)
+
+
+class TestWhatTheProgressLineSaysAboutTheBank(unittest.TestCase):
+    def test_a_book_with_no_series_is_told_so(self):
+        book = types.SimpleNamespace(series="")
+        message = processor.character_bank_status(book, None)
+        self.assertIn("not used for this run", message)
+
+    def test_an_empty_bank_says_it_will_be_filled(self):
+        book = types.SimpleNamespace(series="Sample Series")
+        message = processor.character_bank_status(book, None)
+        self.assertIn("Sample Series is assigned", message)
+        self.assertIn("saved to it as the run goes on", message)
+
+    def test_a_bank_switched_off_says_so_rather_than_looking_empty(self):
+        book = types.SimpleNamespace(series="Sample Series")
+        message = processor.character_bank_status(book, None, enabled=False)
+        self.assertIn("switched off", message)
+
+
+class TestOptionsRememberedForASeries(unittest.TestCase):
+    """Set up a series once, not once per volume."""
+
+    def setUp(self):
+        from core import series
+        self.series = series
+        self.appdata = tempfile.mkdtemp()
+        self.previous = os.environ.get("APPDATA")
+        os.environ["APPDATA"] = self.appdata
+        os.makedirs(config.data_dir(), exist_ok=True)
+
+    def tearDown(self):
+        if self.previous is None:
+            os.environ.pop("APPDATA", None)
+        else:
+            os.environ["APPDATA"] = self.previous
+        shutil.rmtree(self.appdata, ignore_errors=True)
+
+    def test_a_new_series_starts_with_the_app_defaults(self):
+        options = self.series.options_of(
+            self.series.blank_series("Harbour Lights"))
+        self.assertEqual(options["script_style"], "")
+        self.assertTrue(options["use_character_bank"])
+        self.assertEqual(options["user_instructions"], "")
+
+    def test_choices_survive_saving_and_loading(self):
+        record = self.series.blank_series("Harbour Lights")
+        self.series.remember_options(
+            record, script_style="story", use_character_bank=False,
+            user_instructions="Use surnames.")
+        self.series.save_series(record)
+
+        options = self.series.options_of(
+            self.series.load_series("Harbour Lights"))
+        self.assertEqual(options["script_style"], "story")
+        self.assertFalse(options["use_character_bank"])
+        self.assertEqual(options["user_instructions"], "Use surnames.")
+
+    def test_a_record_saved_before_options_existed_still_loads(self):
+        record = {"name": "Harbour Lights", "characters": []}
+        self.series.save_series(record)
+        options = self.series.options_of(
+            self.series.load_series("Harbour Lights"))
+        self.assertTrue(options["use_character_bank"])
+
+    def test_remembering_nothing_is_harmless(self):
+        self.series.remember_options(None)
+
+
+class TestTheReadingOptionsWindow(unittest.TestCase):
+    """One window where three prompts used to be."""
+
+    def setUp(self):
+        self.source = open(os.path.join("gui", "reading_options.py"),
+                           encoding="utf-8").read()
+        self.frame = open(os.path.join("gui", "main_frame.py"),
+                          encoding="utf-8-sig").read()
+        self.settings = open(os.path.join("gui", "settings_dialog.py"),
+                             encoding="utf-8-sig").read()
+
+    def test_it_holds_all_four_choices(self):
+        self.assertIn("wx.RadioBox", self.source)       # script style
+        self.assertIn("self.series_name", self.source)  # series
+        self.assertIn("self.use_bank", self.source)     # character bank
+        self.assertIn("self.instructions", self.source)  # AI instructions
+
+    def test_it_opens_before_processing_a_fresh_book(self):
+        handler = self.frame[self.frame.index("def on_process"):]
+        handler = handler[:handler.index("def _busy_with")]
+        self.assertIn("reading_options.show", handler)
+        self.assertIn("show_reading_options", handler)
+
+    def test_the_book_menu_opens_the_same_window(self):
+        self.assertIn("def on_reading_options", self.frame)
+        self.assertIn("Reading &options for this book", self.frame)
+
+    def test_the_old_prompts_are_gone(self):
+        self.assertNotIn("InstructionsDialog", self.frame)
+        self.assertNotIn("offer_to_save", self.frame)
+        self.assertNotIn("ask_instructions_before_processing", self.frame)
+
+    def test_settings_offers_one_checkbox_in_place_of_two(self):
+        self.assertIn("show_reading_options", self.settings)
+        self.assertNotIn("ask_instructions_before_processing", self.settings)
+        self.assertNotIn("ask_character_bank_after_processing", self.settings)
+
+    def test_the_global_script_style_choice_is_gone(self):
+        self.assertNotIn("Script style for new books", self.settings)
+
+    def test_a_series_is_required_before_a_bank_can_be_used(self):
+        on_ok = self.source[self.source.index("def on_ok"):]
+        on_ok = on_ok[:on_ok.index("def on_cancel")]
+        self.assertIn("Enter a series name", on_ok)
+
+    def test_changing_the_style_of_a_read_book_asks_first(self):
+        confirm = self.source[self.source.index("def confirm_conversion"):]
+        confirm = confirm[:confirm.index("def show")]
+        self.assertIn("wx.YES_NO | wx.CANCEL", confirm)
+        self.assertIn("has_all_page_images", confirm)
+        self.assertIn("book.scripts = {}", confirm)
+
+    def test_the_series_description_counts_what_it_holds(self):
+        describe = self.source[self.source.index("def describe_series"):]
+        describe = describe[:describe.index("class ReadingOptionsDialog")]
+        self.assertIn("no saved characters yet", describe)
+        self.assertIn("reference picture", describe)
+
+
+class TestTheNotesBlockKeepsItsCast(unittest.TestCase):
+    """Characters met early used to fall out of the notes.
+
+    The model rewrites the whole block each batch under a word limit,
+    so as the cast grows it drops the people it met first -- the notes
+    shrink, and from then on those characters are strangers again on
+    every page. The model's own text is kept; only the names it
+    stopped mentioning are put back.
+    """
+
+    def setUp(self):
+        from core import series
+        self.series = series
+        self.previous = (
+            "LABELS: thinking, narration, sound effect, text\n"
+            "Dorian Vale, tall man with a scarred jaw\n"
+            "Mara, short dark hair and a satchel\n"
+            "Elin, the lighthouse keeper\n")
+        self.fresh = (
+            "LABELS: thinking, narration, sound effect, text\n"
+            "Mara, short dark hair, now in a harbour coat\n"
+            "Tobias, a boy with a kite\n")
+
+    def merged(self):
+        return self.series.notes_with_dropped_characters(
+            self.previous, self.fresh)
+
+    def test_nobody_is_lost(self):
+        self.assertEqual(self.series.names_in_notes(self.merged()),
+                         ["Mara", "Tobias", "Dorian Vale", "Elin"])
+
+    def test_the_fresh_description_wins(self):
+        merged = self.merged()
+        self.assertIn("now in a harbour coat", merged)
+        self.assertNotIn("short dark hair and a satchel", merged)
+
+    def test_the_models_own_block_is_left_as_it_wrote_it(self):
+        self.assertTrue(self.merged().startswith(self.fresh.rstrip()))
+
+    def test_a_first_batch_has_nothing_to_restore(self):
+        self.assertEqual(
+            self.series.notes_with_dropped_characters("", self.fresh),
+            self.fresh)
+
+    def test_a_batch_that_reported_no_notes_keeps_what_was_known(self):
+        self.assertEqual(
+            self.series.notes_with_dropped_characters(self.previous, ""),
+            self.previous)
+
+    def test_a_name_spelled_differently_is_not_doubled(self):
+        merged = self.series.notes_with_dropped_characters(
+            "Mara, short dark hair\n", "mara, in a harbour coat\n")
+        self.assertEqual(len(self.series.names_in_notes(merged)), 1)
+
+    def test_the_block_cannot_grow_without_end(self):
+        many = "\n".join("Person %d, a description of them" % number
+                         for number in range(80))
+        merged = self.series.notes_with_dropped_characters(
+            many, "Someone Else, newly arrived\n")
+        self.assertLessEqual(
+            len(self.series.names_in_notes(merged)),
+            self.series.MAX_RESTORED_CHARACTERS + 1)
+
+    def test_the_cast_survives_several_batches(self):
+        # What the log showed: notes going 316 -> 287 characters as the
+        # model forgot people. Each batch here names only its own.
+        notes = ""
+        for batch in range(4):
+            fresh = "Person %d, seen on this page\n" % batch
+            notes = self.series.notes_with_dropped_characters(notes, fresh)
+        self.assertEqual(sorted(self.series.names_in_notes(notes)),
+                         ["Person 0", "Person 1", "Person 2", "Person 3"])
+
+    def test_the_processor_merges_rather_than_replaces(self):
+        source = open(os.path.join("core", "processor.py"),
+                      encoding="utf-8-sig").read()
+        self.assertIn("series.notes_with_dropped_characters(\n"
+                      "                book.character_notes, notes)",
+                      source)
 
 
 if __name__ == "__main__":

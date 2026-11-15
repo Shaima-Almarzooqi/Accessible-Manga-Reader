@@ -8,6 +8,14 @@ Notable changes to Accessible Manga Reader are listed below, newest first.
 
 - The app has its own icon in Explorer, the taskbar, shortcuts and its
   windows.
+- Each book can use panel-by-panel descriptions or continuous story
+  narration. A partly processed book keeps its current style unless the
+  reader chooses to read it again from page one in the other style.
+- Reading options opens before processing and keeps the book's script style,
+  series, character bank choice and AI instructions together. It is also in
+  the Book menu and can be switched off in Settings.
+- A series remembers its script style, character bank choice and AI
+  instructions, so the next book in the series opens with them already set.
 - The Settings model list marks Gemini 3.6 Flash as recommended.
 - Settings lists each saved API key by position and its last four characters.
   Add a key places a new key at the end; Edit the selected key and Remove the
@@ -18,22 +26,14 @@ Notable changes to Accessible Manga Reader are listed below, newest first.
 - Books can be marked as finished reading with Ctrl+M. A marked book shows
   "finished" and its page count in the library.
 - New Claude and ChatGPT models are available.
-- A book can belong to a series, and a series keeps a character bank that
-  every book in it uses. The app offers to add a book's characters to the
-  bank when processing finishes.
-- The bank holds a description and reference pictures for each character.
-  Pictures are cut from the book's own pages and each one carries a
-  description.
-- Settings has a Character bank tab for managing series, characters and
-  pictures, and the Book menu has Character bank for this series.
-- Settings has Ask to add characters to the series bank after processing.
-- When a book's title is only a chapter or volume number, the series name
-  is taken from the folder the book came from, and is left blank when
-  neither says which series it is.
-- Character bank for this series offers the series already saved to choose
-  from, as well as a box for a new name.
-- The Character bank tab has Books in the selected series, which lists the
-  library so books can be ticked into and out of that series.
+- Character banks share names, descriptions, and reference pictures between
+  books in a series. The bank fills while the app reads a book: characters
+  named in each batch are saved, and reference pictures are cut from the
+  pages that follow. The first book in a series uses the bank as it grows,
+  and the processing log says whether the bank is being used.
+- Use Character bank for this series in the Book menu to assign a book. Use
+  the Character bank tab in Settings to manage series, characters, pictures,
+  and the books assigned to each series.
 - Settings has Save a detailed log, which records what the app does while
   processing, reading aloud, exporting and managing books, for working out
   why something failed. It is off until it is turned on, and API keys are
@@ -61,8 +61,8 @@ Notable changes to Accessible Manga Reader are listed below, newest first.
 - Audio export moves to the next API key when one is rejected.
 - Show one page at a time in the processing window is now Alt+P, so it no
   longer shares a key with Output language.
-- The AI instructions box is described as being for any instruction, and
-  character names are kept in the character bank.
+- The AI instructions box is part of Reading options and accepts any
+  instruction for that book. Character names are kept in the character bank.
 
 ### Fixed
 
@@ -86,6 +86,10 @@ Notable changes to Accessible Manga Reader are listed below, newest first.
 - Placeholder names such as `<SFX>` no longer appear in place of words from
   the selected language. A partly processed book corrects its saved labels on
   the next batch.
+- A character that the AI stops mentioning stays in the character notes, so
+  the cast a book has met is not lost as the book grows.
+- A batch that arrives just after processing is cancelled is saved instead
+  of being discarded.
 - Processing no longer stops with an empty-response error on some Gemini
   models or at larger page counts. Max tokens applies to the script alone
   rather than being shared with the model's own reasoning, and reaching the

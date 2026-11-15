@@ -11,7 +11,7 @@ a worker thread and marshals callbacks with wx.CallAfter).
 
 import time
 
-from . import api_client, capture, diagnostics, prompts, series
+from . import api_client, capture, diagnostics, library, prompts, series
 
 
 class ProcessResult:
@@ -20,6 +20,32 @@ class ProcessResult:
         self.pages_failed = []
         self.cancelled = False
         self.error = ""
+
+
+def character_bank_status(book, bank, reference_count=0, enabled=True):
+    """A plain progress line saying what series information is in use."""
+    series_name = (getattr(book, "series", "") or "").strip()
+    if not bank:
+        if series_name and not enabled:
+            return (
+                "Character bank: %s is assigned, but the bank is "
+                "switched off for this book." % series_name)
+        if series_name:
+            return (
+                "Character bank: %s is assigned, but it has no saved "
+                "characters yet. The characters found on these pages "
+                "are saved to it as the run goes on." % series_name)
+        return (
+            "Character bank: not used for this run. Assign the book to a "
+            "series before processing to use one.")
+
+    characters = len(bank.get("characters") or [])
+    name = (bank.get("name") or series_name or "this series").strip()
+    return (
+        "Character bank: using %s with %d saved character%s and %d "
+        "reference picture%s available for this run."
+        % (name, characters, "" if characters == 1 else "s",
+           reference_count, "" if reference_count == 1 else "s"))
 
 
 def make_batches(page_numbers, batch_size):
@@ -93,6 +119,13 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
     if not pending:
         return result
 
+    # A partially processed book keeps the style of its existing pages,
+    # even if the global preference changed. GUI callers offer a whole-book
+    # conversion first; this core guard prevents mixed output for every
+    # other caller too.
+    settings = library.processing_settings(book, settings)
+    script_style = settings["script_style"]
+
     comic_type = settings.get("comic_type") or settings.get(
         "reading_direction", "manga")
     custom_prompt = ""
@@ -103,7 +136,8 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
         custom_prompt = custom_map.get(resolved, "")
     system_prompt = prompts.build_system_prompt(
         comic_type, settings["verbosity"],
-        settings["output_language"], custom_prompt=custom_prompt)
+        settings["output_language"], custom_prompt=custom_prompt,
+        script_style=script_style)
 
     # Exhaustive scripts are long: scale the response budget with
     # verbosity and batch size so scripts are never cut off mid-page.
@@ -131,39 +165,64 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
     # written into the book. Folding it into book.character_notes
     # would make every character in the series look like one this
     # volume has met, and the pictures are ordered by exactly that.
-    bank = (series.load_series(book.series) if getattr(book, "series", "")
-            else None)
-    if bank and not bank.get("characters"):
-        bank = None
+    #
+    # The bank is held open for the whole run rather than read once
+    # before it. An empty bank used to be dropped here, which meant
+    # the first volume of a series could never benefit from the
+    # feature it was busy filling: the names arrive with the first
+    # batch, so the pictures can be cut and sent from the second one.
+    using_bank = (bool(getattr(book, "series", ""))
+                  and getattr(book, "use_character_bank", True))
+    bank = series.load_series(book.series) if using_bank else None
+
+    def bank_in_use():
+        """The bank, but only once it holds something worth sending."""
+        return bank if (bank and bank.get("characters")) else None
 
     def notes_to_send():
         """The book's own notes, with the series bank behind them."""
-        if not bank:
+        if not bank_in_use():
             return book.character_notes
         return series.notes_for_book(bank, book.character_notes)
 
     def references_now():
         """Pictures to send, the people this volume is about first."""
-        if not bank:
+        if not bank_in_use():
             return []
         return series.pictures_for_prompt(
             bank, names=series.names_in_notes(book.character_notes))
 
-    captured_pictures = [False]
+    def previous_ending(first_page):
+        """A short prose tail that lets story batches join naturally."""
+        if script_style != "story" or first_page <= 1:
+            return ""
+        previous = book.scripts.get(first_page - 1, "")
+        previous = prompts.strip_panel_labels(previous).strip()
+        # Enough for the final beat and speaker without spending the next
+        # request's context on a page the model must not rewrite.
+        return previous[-1600:]
 
     def capture_pictures(batch, image_paths):
-        """Ask once where the characters are, and cut the crops out.
+        """Ask where the characters are, and cut the crops out.
 
         A reader who cannot see the book cannot choose a reference
         picture, so the model is asked to point at each character and
-        the app crops the page itself. One request per run, skipped
-        entirely when every character already has a picture, and
-        allowed to fail without touching the run.
+        the app crops the page itself. Run again whenever the book has
+        named somebody the bank has no picture of -- a character who
+        first appears halfway through a volume would otherwise go
+        without one until the next book. Each run costs one request,
+        so it is skipped entirely while everybody already has a
+        picture, and it is allowed to fail without touching the run.
         """
         missing = capture.characters_without_pictures(
             bank, series.names_in_notes(book.character_notes))
         if not missing:
             return False
+        if on_progress:
+            on_progress(
+                "Character bank: looking for pictures of %d character%s."
+                % (len(missing), "" if len(missing) == 1 else "s"),
+                result.pages_done, total)
         text = "%s\n\nCHARACTER NOTES:\n%s" % (capture.PROMPT,
                                                notes_to_send())
         content = api_client.build_content(batch, image_paths, text)
@@ -173,17 +232,90 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
                 content, cancel_check=cancel_check)
             boxes = capture.parse_boxes(answer)
             if not boxes:
+                if on_progress:
+                    on_progress(
+                        "Character bank: no new reference pictures were "
+                        "saved.", result.pages_done, total)
                 return True
             saved = capture.store(
                 bank, book, boxes,
                 dict(zip(batch, image_paths)))
             if saved:
                 series.save_series(bank)
+                if on_progress:
+                    on_progress(
+                        "Character bank: saved %d new reference picture%s."
+                        % (len(saved), "" if len(saved) == 1 else "s"),
+                        result.pages_done, total)
+            elif on_progress:
+                on_progress(
+                    "Character bank: no new reference pictures were saved.",
+                    result.pages_done, total)
         except Exception:
             # Reference pictures are a bonus. A book that processes
             # without them is still a finished book.
-            pass
+            if on_progress:
+                on_progress(
+                    "Character bank: no new reference pictures were saved. "
+                    "Processing continues.", result.pages_done, total)
         return True
+
+    def keep_late_answer(batch, scripts, notes):
+        """Save an answer that arrived just after the reader cancelled.
+
+        Read back from disk first: a newer run may have written these
+        pages while this one was being cancelled, and its work is the
+        one to keep. Anything still missing is this answer's to fill.
+        """
+        try:
+            on_disk = library.Book.load(book.workspace)
+            missing = [number for number in batch
+                       if number in scripts
+                       and not (on_disk.scripts.get(number) or "").strip()]
+            if not missing:
+                return
+            for number in missing:
+                on_disk.scripts[number] = scripts[number]
+                book.scripts[number] = scripts[number]
+            if notes:
+                on_disk.character_notes = series.notes_with_dropped_characters(
+                    on_disk.character_notes, notes)
+            on_disk.output_language = settings.get(
+                "output_language", "English")
+            on_disk.script_style = script_style
+            on_disk.save()
+            result.pages_done += len(missing)
+            diagnostics.write("processing", "late answer kept",
+                              pages=",".join(str(n) for n in missing))
+            if on_progress:
+                on_progress(
+                    "Pages %s came back as you cancelled and were saved."
+                    % ", ".join(str(number) for number in missing),
+                    result.pages_done, total)
+        except Exception as error:
+            diagnostics.failure("processing", "late answer not kept", error)
+
+    def remember_characters():
+        """Fold what the book has learned into the series bank.
+
+        The reader agreed to this when the run started, so there is
+        nothing to ask here. A name the reader typed themselves is
+        never overwritten; that is handled inside set_character.
+        """
+        if bank is None:
+            return
+        try:
+            added = series.merge_notes(bank, book.character_notes)
+            if added:
+                series.save_series(bank)
+                if on_progress:
+                    on_progress(
+                        "Character bank: added %d character%s to %s."
+                        % (len(added), "" if len(added) == 1 else "s",
+                           bank.get("name") or book.series),
+                        result.pages_done, total)
+        except Exception as error:
+            diagnostics.failure("bank", "characters not saved", error)
 
     if hasattr(client, "on_key_switch") and on_progress:
         def announce_key_switch(new_index, key_total, reason):
@@ -198,6 +330,9 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
             "one AI request and typically takes 20 to 90 seconds, so "
             "quiet gaps between announcements are normal."
             % (total, len(batches)), 0, total)
+        on_progress(character_bank_status(
+            book, bank_in_use(), len(references_now()),
+            enabled=using_bank), 0, total)
 
     def request_one_page(number):
         """Ask for a single page on its own, returning its script or None.
@@ -208,7 +343,9 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
         paths = [book.page_image_path(number)]
         text = prompts.build_user_text(
             [number], notes_to_send(), book.title,
-            user_instructions=book.user_instructions)
+            user_instructions=book.user_instructions,
+            script_style=script_style,
+            previous_ending=previous_ending(number))
         content = api_client.build_content([number], paths, text,
                                            references=references_now())
         response = client.request_scripts(
@@ -235,11 +372,14 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
             pages="%d-%d" % (batch[0], batch[-1]),
             model=settings.get("%s_model" % settings.get("provider", ""), "?"),
             provider=settings.get("provider", "?"),
+            script_style=script_style,
             pictures=len(references_now()),
             notes_characters=len(series.names_in_notes(notes_to_send())))
         user_text = prompts.build_user_text(
             batch, notes_to_send(), book.title,
-            user_instructions=book.user_instructions)
+            user_instructions=book.user_instructions,
+            script_style=script_style,
+            previous_ending=previous_ending(batch[0]))
         content = api_client.build_content(batch, image_paths, user_text,
                                            references=references_now())
 
@@ -285,10 +425,13 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
             return result
 
         if cancel_check and cancel_check():
-            # Cancelled while this request was in flight: discard its
-            # result rather than saving, so a cancelled run can never
-            # overwrite work done by a newer one.
+            # Cancelled while this request was in flight. The pages
+            # came back and were paid for, so they are kept rather
+            # than thrown away -- but only where nothing has been
+            # written since, so a cancelled run still cannot overwrite
+            # a newer one's work.
             result.cancelled = True
+            keep_late_answer(batch, scripts, notes)
             return result
 
         # Models sometimes describe two images under one page header,
@@ -323,10 +466,16 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
         # export can label the book correctly later even if the
         # setting has changed.
         book.output_language = settings.get("output_language", "English")
+        book.script_style = script_style
         if notes:
-            book.character_notes = notes
-        if bank and not captured_pictures[0]:
-            captured_pictures[0] = capture_pictures(batch, image_paths)
+            book.character_notes = series.notes_with_dropped_characters(
+                book.character_notes, notes)
+        if bank is not None:
+            # The names this batch learned join the series before the
+            # next request is built, so the rest of the book is read
+            # with them -- and with any picture cut from these pages.
+            remember_characters()
+            capture_pictures(batch, image_paths)
         book.save()  # crash-safe checkpoint after every batch
 
         if on_progress:

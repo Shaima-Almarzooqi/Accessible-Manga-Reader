@@ -151,6 +151,33 @@ def slug(name):
     return "%s-%s" % (cleaned, digest) if cleaned else "series-%s" % digest
 
 
+def options_of(record):
+    """The options a series remembers, with the defaults behind them."""
+    options = dict(DEFAULT_OPTIONS)
+    stored = (record or {}).get("options")
+    if isinstance(stored, dict):
+        for key in DEFAULT_OPTIONS:
+            if key in stored:
+                options[key] = stored[key]
+    return options
+
+
+def remember_options(record, script_style="", use_character_bank=True,
+                     user_instructions=""):
+    """Keep this book's choices as the series' own, for the next volume.
+
+    Written to the bank rather than to the book, because the point is
+    the volume that has not been imported yet.
+    """
+    if record is None:
+        return
+    record["options"] = {
+        "script_style": script_style or "",
+        "use_character_bank": bool(use_character_bank),
+        "user_instructions": user_instructions or "",
+    }
+
+
 def same_series(one, other):
     """True when two spellings mean the same series.
 
@@ -189,8 +216,15 @@ def pictures_dir(name):
     return path
 
 
+# What the reading options window last settled for a series, so the
+# next volume opens already set instead of asking everything again.
+DEFAULT_OPTIONS = {"script_style": "", "use_character_bank": True,
+                   "user_instructions": ""}
+
+
 def blank_series(name):
-    return {"name": (name or "").strip(), "characters": []}
+    return {"name": (name or "").strip(), "characters": [],
+            "options": dict(DEFAULT_OPTIONS)}
 
 
 def load_series(name):
@@ -203,6 +237,12 @@ def load_series(name):
     if not isinstance(record, dict):
         return blank_series(name)
     record.setdefault("name", (name or "").strip())
+    options = record.get("options")
+    record["options"] = dict(DEFAULT_OPTIONS)
+    if isinstance(options, dict):
+        for key in DEFAULT_OPTIONS:
+            if key in options:
+                record["options"][key] = options[key]
     characters = record.get("characters")
     record["characters"] = [c for c in characters
                             if isinstance(c, dict) and c.get("name")] \
@@ -399,23 +439,105 @@ def remove_picture(record, character_name, filename):
 
 # The format the app already uses for a book's character notes, so a
 # bank can be handed to the AI through the same path.
-_NOTE_LINE = re.compile(r"^\s*[-*•]\s*([^:]{1,60}?)\s*:\s*(.*)$")
+# The three shapes a notes line arrives in. The app's own prompt asks
+# for "name, visual features, role" and forbids bullets, so the comma
+# form is the one that actually turns up -- an earlier parser read only
+# "- Name: description" and so read nothing at all. The other two are
+# kept because a reader's own notes, and other providers, do write them.
+_NOTE_BULLET = re.compile(r"^\s*[-*•]\s*([^:]{1,60}?)\s*:\s*(.*)$")
+_NOTE_COLON = re.compile(r"^\s*([^:,]{1,60}?)\s*:\s*(.+)$")
+_NOTE_COMMA = re.compile(r"^\s*([^:,]{1,40}?)\s*,\s*(.+)$")
+# A name is a name, not the opening of a sentence.
+_SENTENCE = re.compile(r"[.!?;]")
+# A safety net for the one case the shape alone cannot tell apart: an
+# English sentence with a comma in it. "She turns away, and the room
+# goes quiet" has a short subject and a long rest, exactly like a
+# character line. Notes in another language simply never match these,
+# which costs nothing -- the notes block is a list, so stray prose in
+# it is rare, and a wrong entry is shown to the reader before it is
+# used anywhere.
+_CLAUSE_OPENERS = frozenset(
+    "and but or so then while although because which who that".split())
+_SENTENCE_SUBJECTS = frozenset(
+    "i he she it we they you this that there here after when "
+    "before if as once meanwhile".split())
 
 
 def notes_from_text(text):
-    """Pull "- Name: description" lines out of a notes block."""
+    """Pull the characters out of a notes block.
+
+    Three line shapes are read: "- Name: description", "Name:
+    description", and "Name, description", which is what the prompt
+    asks the model for. The comma form needs care, since an ordinary
+    sentence also carries a comma: a name is short, holds no sentence
+    punctuation, and is followed by more than one word.
+    """
     found = []
     for line in (text or "").split("\n"):
-        if line.strip().upper().startswith("LABELS"):
+        line = line.strip()
+        if not line or line.upper().startswith("LABELS"):
             continue
-        match = _NOTE_LINE.match(line)
-        if not match:
+        match = _NOTE_BULLET.match(line) or _NOTE_COLON.match(line)
+        if match is None:
+            match = _NOTE_COMMA.match(line)
+            if match is not None and not _looks_like_a_name(
+                    match.group(1), match.group(2)):
+                match = None
+        if match is None:
             continue
         name = match.group(1).strip()
         if not name or name.upper() == name and len(name.split()) > 4:
             continue
         found.append((name, match.group(2).strip()))
     return found
+
+
+def _looks_like_a_name(name, description):
+    """Whether a comma line is a character rather than a sentence."""
+    words = name.strip().split()
+    rest = description.strip().split()
+    if not words or len(words) > 4 or len(rest) < 2:
+        return False
+    if _SENTENCE.search(name):
+        return False
+    if words[0].strip(",.\"'").lower() in _SENTENCE_SUBJECTS:
+        return False
+    return rest[0].strip(",.\"'").lower() not in _CLAUSE_OPENERS
+
+
+# How many dropped characters are carried forward into a fresh notes
+# block. A long series has a big cast, but the block is sent with every
+# request, so it cannot grow without end.
+MAX_RESTORED_CHARACTERS = 24
+
+
+def notes_with_dropped_characters(previous, fresh):
+    """A fresh notes block, with characters it lost put back.
+
+    The model rewrites the whole block each batch and is asked to keep
+    it under 200 words, so a character met early is quietly dropped
+    once the cast grows -- the notes shrink, and from then on that
+    character is a stranger again on every page. The model's own text
+    is kept exactly as it wrote it; only the names it stopped
+    mentioning are appended, in the order they were first met.
+    """
+    if not (previous or "").strip():
+        return fresh
+    if not (fresh or "").strip():
+        return previous
+    known = {slug(name) for name in names_in_notes(fresh)}
+    restored = []
+    for name, description in notes_from_text(previous):
+        if slug(name) in known:
+            continue
+        known.add(slug(name))
+        restored.append("%s, %s" % (name, description) if description
+                        else name)
+        if len(restored) >= MAX_RESTORED_CHARACTERS:
+            break
+    if not restored:
+        return fresh
+    return "%s\n%s" % (fresh.rstrip(), "\n".join(restored))
 
 
 def merge_notes(record, text):

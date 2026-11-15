@@ -2,7 +2,7 @@
 
 Accessible Manga Reader converts comics into text that can be read with a screen reader. It supports manga, manhwa, manhua, webtoons, and Western comics.
 
-The app sends page images to a supported AI service. The result includes panel descriptions, attributed dialogue, captions, sound effects, and relevant visual details. Reading order follows the comic type selected in Settings.
+The app sends page images to a supported AI service. It can produce a panel-by-panel description or continuous story narration. Both styles include the comic's dialogue, captions, sound effects, and relevant visual details, following the reading order selected in Settings.
 
 ## Install
 
@@ -49,7 +49,13 @@ Books are listed alphabetically until you reorder them. Use Ctrl+, to move a sel
 
 Press Ctrl+M, or use the Book or context menu, to mark a selected book as finished reading. The mark is shown in the book's library line and can be cleared with the same command.
 
-Select the book and press Alt+P to process it. Before processing, you can enter any instruction you want the AI to follow for that book, such as "Leave out the author's notes in the margins." Character names and descriptions belong in the character bank. The instruction prompt can be disabled in Settings.
+Select the book and press Alt+P to process it. Before a book is processed for the first time, **Reading options** opens with its script style, series, character bank choice, and optional instructions for the AI. The same window is available as **Reading options for this book** in the Book menu.
+
+**Panel-by-panel description** presents each panel separately. **Continuous story narration** joins the action, dialogue, thoughts, captions, sound effects, and visible text into natural prose. Both styles follow the selected comic type's reading order and layout rules. The style belongs to the book, so different books can use different styles.
+
+Changing the style of a book that already has processed pages means reading it again from page one, and the app asks before clearing its text. This requires all of the book's stored page images. A series remembers its script style, character bank choice, and AI instructions, so the next book in that series opens with the same choices. You can change them for an individual book.
+
+To process a new book without opening this window, clear **Show reading options before processing a book** on the General tab in Settings. Reading options remains available from the Book menu.
 
 Pages are processed in batches. The app saves each completed batch, so a cancelled or interrupted job can continue later. A partially processed book can be read while the remaining pages are processed.
 
@@ -57,13 +63,22 @@ After processing, choose **Read now**, press Enter on the book in the library, o
 
 ## Character bank
 
-A character bank keeps a series' cast separately from any one book, so later volumes start with the names and descriptions already saved. When processing finishes, the app suggests a series name from the book title. If the title is only a chapter or volume number, it uses the name of the folder the book came from. If neither provides a series name, the box is left blank for you to fill in. Confirm or edit the name to add the book to that series. The offer can be turned off in Settings.
+A character bank stores names, descriptions, and reference pictures for a series. A book must belong to a series and have **Use and update the character bank** selected in its Reading options. This helps the AI keep names consistent and tell recurring characters apart.
 
-Each character can have a name, a description, and reference pictures taken from pages in your books. Every picture has a description so it can be checked without seeing the image, and pictures can be removed. If you change a character's name, scripts use the name you entered.
+The bank fills while the book is processed. Characters named by the AI in each batch are saved to the series, and the app cuts reference pictures from the book's following pages. This means the first book in a series can use the bank that it is filling.
 
-For a book that has not joined a series, choose **Character bank for this series** from the Book menu to select a series already saved or type a new name. On the **Character bank** tab in Settings, **Books in the selected series** lists every book in the library. Books in that series are ticked; ticking a book adds it, and unticking it removes it. A book in another series is shown with that series' name.
+When processing starts, the progress log names the series being used. For each request, it reports how many saved characters and reference pictures were sent. It also reports whether the app saved a new reference picture.
 
-Reference pictures are stored on the computer and sent with every processing request for a book in that series, so a book with a bank uses more of the API allowance than one without.
+To assign or change a series later, open **Reading options for this book** from the Book menu. **Character bank for this series** in the same menu opens the selected series so you can review its characters.
+
+To manage all banks, open **Settings**, then select the **Character bank** tab:
+
+1. Select a series. You can also add, rename, or remove a series here.
+2. Select **Characters in the selected series** to add, edit, or remove characters. A name you enter is used in scripts for books in that series.
+3. Select a character, then open **Pictures of the selected character** to add or remove reference pictures. Each picture has a short description that a screen reader can read. The first picture in the list is the one sent to the AI; select another picture and use **Move up** to make it first.
+4. Select **Books in the selected series** to change which books use the bank. Tick a book to add it or clear the tick to remove it. A book already assigned elsewhere shows the other series name.
+
+For a book already assigned to a series, the app tries to create a reference picture when it processes a known character that has no picture. Pictures stay on this computer. A processing request includes no more than one picture per character and 12 pictures in total. Character information and pictures use some of the API allowance.
 
 ## Reading modes
 
@@ -73,9 +88,9 @@ The View menu provides three modes:
 - **One page at a time** shows one page and its position in the book.
 - **One panel at a time** shows one panel and its page, panel number, and position.
 
-**Show panel labels** controls whether labels such as “Panel 2 (top right)” are displayed. It does not change the stored text.
+**Show panel labels** controls whether labels such as “Panel 2 (top right)” are displayed in panel-by-panel books. Story narration keeps its internal panel markers hidden.
 
-**HTML view** (Ctrl+H) opens the book with page and panel headings. Screen reader browse mode can navigate those headings with H, 2, and 3. Ctrl+Shift+E saves the same structured document as HTML.
+**HTML view** (Ctrl+H) opens the book with page headings. Panel-by-panel books also have panel headings. Screen reader browse mode can navigate those headings with H, 2, and 3. Ctrl+Shift+E saves the same structured document as HTML.
 
 ## Keyboard shortcuts
 
@@ -84,7 +99,7 @@ In the library:
 - Enter or Alt+R — read the selected book
 - Alt+P or Ctrl+P — process or resume processing
 - Alt+S — open Settings
-- Ctrl+T — edit AI instructions for the selected book
+- Ctrl+T — open Reading options for the selected book
 - Ctrl+M — mark or unmark the selected book as finished reading
 - F2 — rename the selected book
 - Ctrl+, / Ctrl+. — move the selected book up / down
@@ -121,9 +136,9 @@ The **General** tab contains:
 - **Verbosity.** Concise, Detailed, or Extensive.
 - **Comic type.** Manga, Manhwa or Manhua, Webtoon, or Western comic. This controls reading order and layout rules.
 - **Comic-type instructions.** Instructions applied to every book of the selected type.
-- **Processing and reader options.** Controls for the instruction prompt, default reading mode, panel labels, and update checks.
+- **Processing and reader options.** Controls whether Reading options opens before a book's first processing, along with the default reading mode, panel labels, and update checks.
 
-Changes to output language, verbosity, or instructions apply to newly processed pages. Use **Reprocess pages** to apply them to existing text.
+Changes to output language, verbosity, or instructions apply to newly processed pages. Use **Reprocess pages** to apply them to existing text. Change a book's script style in Reading options.
 
 The General tab also has **Save a detailed log** and **Open the log folder**. The log records processing requests, pieces of audio, exports, and books and character banks being saved, renamed, or removed. It is off until enabled, takes effect at once, and keeps the newest five log files.
 

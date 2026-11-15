@@ -97,6 +97,8 @@ class ReprocessDialog(wx.Dialog):
         buttons.AddButton(ok)
         buttons.AddButton(wx.Button(panel, wx.ID_CANCEL, "Cancel"))
         buttons.Realize()
+        self.SetAffirmativeId(wx.ID_OK)
+        self.SetEscapeId(wx.ID_CANCEL)
         sizer.Add(buttons, 0, wx.ALIGN_RIGHT | wx.ALL, 10)
 
         ok.Bind(wx.EVT_BUTTON, self.on_ok)
@@ -194,6 +196,8 @@ class ReprocessDialog(wx.Dialog):
     def _on_char_hook(self, event):
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_CANCEL)
+        elif keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
+            return
         elif keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return
         else:

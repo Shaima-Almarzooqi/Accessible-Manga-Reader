@@ -15,8 +15,9 @@ from core import (config, diagnostics, extract, install, jobs, library,
                   series, updates)
 from . import appicon
 from . import character_bank
+from . import reading_options
 from .html_view import show_html_view
-from .processing_dialog import start_processing
+from .processing_dialog import prepare_script_style, start_processing
 from . import export_menu
 from .reprocess_dialog import ReprocessDialog, SCOPE_WHOLE_BOOK
 from .reader_frame import ReaderFrame
@@ -180,9 +181,9 @@ class MainFrame(wx.Frame):
             wx.ID_ANY, "&Read\tAlt+R"))
         self.Bind(wx.EVT_MENU, self.on_process, book_menu.Append(
             wx.ID_ANY, "&Process or resume\tAlt+P"))
-        self.Bind(wx.EVT_MENU, self.on_instructions, book_menu.Append(
-            wx.ID_ANY, "AI &instructions for this book...\tCtrl+T",
-            "Give the AI any extra instruction to follow for this book"))
+        self.Bind(wx.EVT_MENU, self.on_reading_options, book_menu.Append(
+            wx.ID_ANY, "Reading &options for this book...\tCtrl+T",
+            "Script style, series, character bank and AI instructions"))
         self.Bind(wx.EVT_MENU, self.on_character_bank, book_menu.Append(
             wx.ID_ANY, "Character &bank for this series...",
             "The characters this series shares between its books"))
@@ -547,6 +548,11 @@ class MainFrame(wx.Frame):
         book = self._selected_book()
         if not book:
             return
+        busy = jobs.registry.busy_reason()
+        if busy:
+            wx.MessageBox(busy, "Already processing",
+                          wx.OK | wx.ICON_INFORMATION, self)
+            return
         if not self._active_api_keys():
             wx.MessageBox(
                 "Enter an API key in Settings first (File menu, then "
@@ -557,7 +563,8 @@ class MainFrame(wx.Frame):
         if book.is_complete():
             wx.MessageBox(
                 "This book is already fully processed. To apply new AI "
-                "instructions or a new verbosity level to it, use "
+                "instructions, a new verbosity level, or another script "
+                "style to it, use "
                 "Reprocess pages in the Book menu.",
                 config.APP_NAME, wx.OK | wx.ICON_INFORMATION, self)
             return
@@ -569,24 +576,19 @@ class MainFrame(wx.Frame):
                 config.APP_NAME, wx.OK | wx.ICON_INFORMATION, self)
             return
         if (book.processed_count() == 0
-                and self.settings.get(
-                    "ask_instructions_before_processing", True)):
-            # Fresh run: instructions only take effect during processing,
-            # so this is the moment to collect them. OK (even with an
-            # empty box) starts processing; Cancel aborts. The dialog can
-            # be turned off in Settings; instructions then remain
-            # reachable from the Book menu.
-            instructions = InstructionsDialog(self, book, before_processing=True)
-            proceed = instructions.ShowModal() == wx.ID_OK
-            if proceed:
-                book.user_instructions = instructions.instructions
-                book.save()
-            instructions.Destroy()
-            if not proceed:
+                and self.settings.get("show_reading_options", True)):
+            # Everything a run needs settled, asked once and now: the
+            # instructions, the series whose bank it uses, and the
+            # style, none of which can change once pages exist. OK
+            # starts processing; Cancel aborts. The window can be
+            # turned off in Settings and stays on the Book menu.
+            if not reading_options.show(self, book, before_processing=True):
                 return
+            self.refresh_books(select_book=book)
+        run_settings, _ = prepare_script_style(self, book, self.settings)
         # Modeless: the library stays usable while this runs, so another
         # book can be read meanwhile.
-        if start_processing(self, book, self.settings,
+        if start_processing(self, book, run_settings,
                             on_finished=lambda result, read_now:
                             self._after_processing(book, read_now)):
             self.refresh_books(select_book=book)
@@ -605,8 +607,6 @@ class MainFrame(wx.Frame):
         """Runs when a processing window closes, since the work no
         longer blocks this window and cannot be waited for inline."""
         self.refresh_books(select_book=book)
-        if self.settings.get("ask_character_bank_after_processing", True):
-            character_bank.offer_to_save(self, book)
         if read_now:
             reader = ReaderFrame(self, book, self.settings)
             reader.Show()
@@ -648,6 +648,11 @@ class MainFrame(wx.Frame):
             return
         if self._busy_with(book):
             return
+        busy = jobs.registry.busy_reason()
+        if busy:
+            wx.MessageBox(busy, "Already processing",
+                          wx.OK | wx.ICON_INFORMATION, self)
+            return
         if not book.has_page_images():
             wx.MessageBox(
                 "'%s' has no stored page images (they were removed to "
@@ -685,6 +690,7 @@ class MainFrame(wx.Frame):
         if scope == SCOPE_WHOLE_BOOK:
             book.scripts = {}
             book.character_notes = ""
+            book.script_style = ""
             book.save()
             self.refresh_books(select_book=book)
             self.on_process(None)
@@ -699,7 +705,8 @@ class MainFrame(wx.Frame):
             return
         book.save()
         self.refresh_books(select_book=book)
-        if start_processing(self, book, self.settings, pages=cleared,
+        run_settings = library.processing_settings(book, self.settings)
+        if start_processing(self, book, run_settings, pages=cleared,
                             on_finished=lambda result, read_now:
                             self._after_processing(book, read_now)):
             self.refresh_books(select_book=book)
@@ -761,21 +768,25 @@ class MainFrame(wx.Frame):
         dialog.Destroy()
         self.book_list.SetFocus()
 
-    def on_instructions(self, event):
-        # Returns wx.ID_OK for Save, wx.ID_APPLY for Save and reprocess.
+    def on_reading_options(self, event):
+        """The same window the reader sees before processing.
+
+        Opened for a book already read, it can also change the script
+        style, which means reading that book again -- so it asks first.
+        """
         book = self._selected_book()
         if not book:
             return
         if self._busy_with(book):
             return
-        dialog = InstructionsDialog(self, book)
-        result = dialog.ShowModal()
-        if result in (wx.ID_OK, wx.ID_APPLY):
-            book.user_instructions = dialog.instructions
-            book.save()
-        dialog.Destroy()
-        if result == wx.ID_APPLY:
-            self.on_reprocess(event)
+        before = library.script_style_of(book)
+        if not reading_options.show(self, book):
+            return
+        self.refresh_books(select_book=book)
+        if before and library.script_style_of(book) != before:
+            # The style changed, so the processed pages are gone and the
+            # book needs reading again from page one.
+            self.on_process(event)
 
     def on_menu_open(self, event):
         """Tick the finished item to match the selected book."""
@@ -1018,8 +1029,8 @@ class MainFrame(wx.Frame):
                          if book.processed_count() > 0 else "&Process")
                 self.Bind(wx.EVT_MENU, self.on_process,
                           menu.Append(wx.ID_ANY, label))
-            self.Bind(wx.EVT_MENU, self.on_instructions,
-                      menu.Append(wx.ID_ANY, "AI &instructions..."))
+            self.Bind(wx.EVT_MENU, self.on_reading_options,
+                      menu.Append(wx.ID_ANY, "Reading &options..."))
             self.Bind(wx.EVT_MENU, self.on_character_bank,
                       menu.Append(wx.ID_ANY,
                                   "Character &bank for this series..."))
@@ -1076,6 +1087,7 @@ class ContactDialog(wx.Dialog):
         mail_button.Bind(wx.EVT_BUTTON, self.on_mail)
         buttons.Add(mail_button, 0, wx.RIGHT, 6)
         close_button = wx.Button(self, wx.ID_CANCEL, "Close")
+        self.SetAffirmativeId(wx.ID_CANCEL)
         buttons.Add(close_button, 0)
         sizer.Add(buttons, 0, wx.ALL, 8)
 
@@ -1088,10 +1100,11 @@ class ContactDialog(wx.Dialog):
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_CANCEL)
             return
+        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
+            return
         if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return
         event.Skip()
-
     def on_copy(self, event):
         if wx.TheClipboard.Open():
             wx.TheClipboard.SetData(wx.TextDataObject(CONTACT_EMAIL))
@@ -1298,6 +1311,8 @@ class UpdateDialog(wx.Dialog):
         yes_button.Bind(wx.EVT_BUTTON,
                         lambda e: self.EndModal(wx.ID_YES))
         no_button = wx.Button(self, wx.ID_NO, "&Not now")
+        self.SetAffirmativeId(wx.ID_OK)
+        self.SetEscapeId(wx.ID_NO)
         no_button.Bind(wx.EVT_BUTTON, lambda e: self.EndModal(wx.ID_NO))
         buttons.Add(yes_button, 0, wx.RIGHT, 6)
         buttons.Add(no_button, 0)
@@ -1318,90 +1333,8 @@ class UpdateDialog(wx.Dialog):
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_NO)
             return
-        if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
-            return
-        event.Skip()
-
-
-class InstructionsDialog(wx.Dialog):
-    """Reader-provided guidance the AI receives with every batch of this
-    book: content to include or avoid, tone notes, or anything else.
-    Standard multiline editing: Enter inserts a new line; Tab to OK
-    (or Alt+O) to save; Escape cancels.
-    """
-
-    EXPLANATION = (
-        "These instructions are sent to the AI with every batch of "
-        "pages for this book. Use them for anything you want the AI "
-        "to do or avoid, for example: 'This volume is a flashback, so "
-        "the narrator is the younger brother.' or 'Leave out the "
-        "author's notes in the margins.' Character names are kept in "
-        "the character bank, not here. Note: instructions only affect "
-        "pages processed from now on. To apply them to an already "
-        "processed book, use Save and reprocess (also available as "
-        "Reprocess entire book in the Book menu).")
-
-    def __init__(self, parent, book, before_processing=False):
-        title = ("AI instructions before processing %s"
-                 if before_processing else "AI instructions for %s")
-        super().__init__(
-            parent,
-            title=title % (book.title or "this book"),
-            style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
-        self.instructions = book.user_instructions
-
-        main_sizer = wx.BoxSizer(wx.VERTICAL)
-        explanation = wx.StaticText(self, label=self.EXPLANATION)
-        explanation.Wrap(520)
-        main_sizer.Add(explanation, 0, wx.ALL, 8)
-
-        label = wx.StaticText(self, label="&Instructions for the AI:")
-        main_sizer.Add(label, 0, wx.LEFT, 8)
-        self.text = wx.TextCtrl(
-            self, value=self.instructions,
-            style=wx.TE_MULTILINE, size=(540, 200))
-        main_sizer.Add(self.text, 1, wx.EXPAND | wx.ALL, 8)
-
-        button_sizer = wx.BoxSizer(wx.HORIZONTAL)
-        ok_label = ("Save and &process" if before_processing else "&Save")
-        cancel_label = ("Cancel processing" if before_processing
-                        else "Cancel")
-        # Buttons are created in display order, so keyboard Tab order
-        # matches what the layout shows: Save, Save and reprocess, Cancel.
-        ok_button = wx.Button(self, wx.ID_OK, ok_label)
-        button_sizer.AddStretchSpacer()
-        button_sizer.Add(ok_button, 0, wx.RIGHT, 6)
-        if not before_processing:
-            # Apply the instructions right away: save, then run the
-            # normal Reprocess pages flow, which asks for the scope.
-            reprocess_button = wx.Button(
-                self, wx.ID_APPLY, "Save and &reprocess...")
-            reprocess_button.Bind(wx.EVT_BUTTON, self.on_reprocess_clicked)
-            button_sizer.Add(reprocess_button, 0, wx.RIGHT, 6)
-        cancel_button = wx.Button(self, wx.ID_CANCEL, cancel_label)
-        button_sizer.Add(cancel_button, 0)
-        main_sizer.Add(button_sizer, 0, wx.EXPAND | wx.ALL, 8)
-
-        self.SetAffirmativeId(wx.ID_OK)
-        self.SetEscapeId(wx.ID_CANCEL)
-        self.Bind(wx.EVT_BUTTON, self.on_ok, id=wx.ID_OK)
-        self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
-
-        self.SetSizerAndFit(main_sizer)
-        self.text.SetFocus()
-
-    def on_char_hook(self, event):
-        if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_CANCEL)
+        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
             return
         if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return
         event.Skip()
-
-    def on_ok(self, event):
-        self.instructions = self.text.GetValue().strip()
-        self.EndModal(wx.ID_OK)
-
-    def on_reprocess_clicked(self, event):
-        self.instructions = self.text.GetValue().strip()
-        self.EndModal(wx.ID_APPLY)
