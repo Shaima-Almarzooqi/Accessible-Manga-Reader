@@ -1,0 +1,105 @@
+"""What the app sends to a model, held word for word.
+
+The refactor moves this code around; these files prove that nothing a model
+receives has changed. When a change is meant, write them again and read the
+difference before committing it:
+
+    python -m tests.test_golden
+"""
+
+import hashlib
+import itertools
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from core import api_client, prompts
+
+GOLDEN = Path(__file__).parent / "golden"
+COMIC_TYPES = ("manga", "manhwa", "webtoon", "western")
+STYLES = ("panel", "story")
+VERBOSITIES = ("concise", "detailed", "extensive")
+LANGUAGES = ("English", "Arabic", "Original (same as the comic)")
+PNG = bytes.fromhex("89504e470d0a1a0a")
+
+
+def system_prompt(comic_type: str, style: str, verbosity: str, language: str) -> str:
+    return str(
+        prompts.build_system_prompt(comic_type, verbosity, language, script_style=style)  # type: ignore[no-untyped-call]
+    )
+
+
+def prompt_files() -> dict[str, str]:
+    """One readable prompt per comic type and style."""
+    return {
+        f"prompt-{comic_type}-{style}.txt": system_prompt(comic_type, style, "detailed", "English")
+        for comic_type, style in itertools.product(COMIC_TYPES, STYLES)
+    }
+
+
+def prompt_hashes() -> str:
+    """Every combination a reader can choose, too many to keep in full."""
+    hashes = {
+        " / ".join(choice): hashlib.sha256(system_prompt(*choice).encode()).hexdigest()
+        for choice in itertools.product(COMIC_TYPES, STYLES, VERBOSITIES, LANGUAGES)
+    }
+    return json.dumps(hashes, indent=1)
+
+
+def user_texts() -> str:
+    """The text beside the pages, at the start of a book and halfway."""
+    notes = "Ann, red hair, waitress\nBob, bald, driver"
+    texts: dict[str, Any] = {
+        "first pages": prompts.build_user_text([1, 2], "", "A Book"),  # type: ignore[no-untyped-call]
+        "halfway": prompts.build_user_text(  # type: ignore[no-untyped-call]
+            [5], notes, "A Book", user_instructions="Call the dog Rex."
+        ),
+        "story halfway": prompts.build_user_text(  # type: ignore[no-untyped-call]
+            [5], notes, "A Book", script_style="story", previous_ending="Ann shut the door."
+        ),
+    }
+    return json.dumps(texts, indent=1)
+
+
+def requests_per_service(folder: Path) -> str:
+    """The body each service gets for one page and one reference picture."""
+    page, picture = folder / "0001.jpg", folder / "ann.png"
+    page.write_bytes(b"page")
+    picture.write_bytes(PNG)
+    content = api_client.build_content(  # type: ignore[no-untyped-call]
+        [1], [str(page)], "Read this.", references=[(str(picture), "Ann", "red hair")]
+    )
+    bodies = {
+        name: client("key", "some-model")._build_payload("Be exact.", content)
+        for name, client in api_client.service_clients().items()  # type: ignore[no-untyped-call]
+    }
+    return json.dumps(bodies, indent=1)
+
+
+def golden_files(folder: Path) -> dict[str, str]:
+    return prompt_files() | {
+        "prompt-hashes.json": prompt_hashes(),
+        "user-texts.json": user_texts(),
+        "requests.json": requests_per_service(folder),
+    }
+
+
+@pytest.mark.parametrize("name", [*prompt_files(), "prompt-hashes.json", "user-texts.json"])
+def test_the_model_is_asked_the_same(name: str, tmp_path: Path) -> None:
+    expected = (GOLDEN / name).read_text(encoding="utf-8")
+    assert golden_files(tmp_path)[name] == expected
+
+
+def test_each_service_gets_the_same_request(tmp_path: Path) -> None:
+    expected = (GOLDEN / "requests.json").read_text(encoding="utf-8")
+    assert requests_per_service(tmp_path) == expected
+
+
+if __name__ == "__main__":
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as scratch:
+        for file, text in golden_files(Path(scratch)).items():
+            (GOLDEN / file).write_text(text, encoding="utf-8", newline="\n")

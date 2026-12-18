@@ -1,0 +1,258 @@
+{
+ "gemini": {
+  "system_instruction": {
+   "parts": [
+    {
+     "text": "Be exact."
+    }
+   ]
+  },
+  "contents": [
+   {
+    "role": "user",
+    "parts": [
+     {
+      "text": "REFERENCE PICTURES. The next 1 images are pictures of individual characters, not pages. Do not describe them. Use them to recognise who is who on the pages that follow."
+     },
+     {
+      "text": "This is Ann (red hair):"
+     },
+     {
+      "inline_data": {
+       "mime_type": "image/jpeg",
+       "data": "iVBORw0KGgo="
+      }
+     },
+     {
+      "text": "END OF REFERENCE PICTURES. The images after this are the pages to describe."
+     },
+     {
+      "text": "Page 1:"
+     },
+     {
+      "inline_data": {
+       "mime_type": "image/jpeg",
+       "data": "cGFnZQ=="
+      }
+     },
+     {
+      "text": "Read this."
+     }
+    ]
+   }
+  ],
+  "generationConfig": {
+   "maxOutputTokens": 12096,
+   "thinkingConfig": {
+    "thinkingBudget": 1024
+   }
+  },
+  "safetySettings": [
+   {
+    "category": "HARM_CATEGORY_HARASSMENT",
+    "threshold": "BLOCK_ONLY_HIGH"
+   },
+   {
+    "category": "HARM_CATEGORY_HATE_SPEECH",
+    "threshold": "BLOCK_ONLY_HIGH"
+   },
+   {
+    "category": "HARM_CATEGORY_SEXUALLY_EXPLICIT",
+    "threshold": "BLOCK_ONLY_HIGH"
+   },
+   {
+    "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+    "threshold": "BLOCK_ONLY_HIGH"
+   }
+  ]
+ },
+ "anthropic": {
+  "model": "some-model",
+  "max_tokens": 8000,
+  "system": "Be exact.",
+  "messages": [
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "REFERENCE PICTURES. The next 1 images are pictures of individual characters, not pages. Do not describe them. Use them to recognise who is who on the pages that follow."
+     },
+     {
+      "type": "text",
+      "text": "This is Ann (red hair):"
+     },
+     {
+      "type": "image",
+      "source": {
+       "type": "base64",
+       "media_type": "image/jpeg",
+       "data": "iVBORw0KGgo="
+      }
+     },
+     {
+      "type": "text",
+      "text": "END OF REFERENCE PICTURES. The images after this are the pages to describe."
+     },
+     {
+      "type": "text",
+      "text": "Page 1:"
+     },
+     {
+      "type": "image",
+      "source": {
+       "type": "base64",
+       "media_type": "image/jpeg",
+       "data": "cGFnZQ=="
+      }
+     },
+     {
+      "type": "text",
+      "text": "Read this."
+     }
+    ]
+   }
+  ]
+ },
+ "openai": {
+  "model": "some-model",
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be exact."
+   },
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "REFERENCE PICTURES. The next 1 images are pictures of individual characters, not pages. Do not describe them. Use them to recognise who is who on the pages that follow."
+     },
+     {
+      "type": "text",
+      "text": "This is Ann (red hair):"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/jpeg;base64,iVBORw0KGgo="
+      }
+     },
+     {
+      "type": "text",
+      "text": "END OF REFERENCE PICTURES. The images after this are the pages to describe."
+     },
+     {
+      "type": "text",
+      "text": "Page 1:"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/jpeg;base64,cGFnZQ=="
+      }
+     },
+     {
+      "type": "text",
+      "text": "Read this."
+     }
+    ]
+   }
+  ],
+  "max_completion_tokens": 8000
+ },
+ "openrouter": {
+  "model": "some-model",
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be exact."
+   },
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "REFERENCE PICTURES. The next 1 images are pictures of individual characters, not pages. Do not describe them. Use them to recognise who is who on the pages that follow."
+     },
+     {
+      "type": "text",
+      "text": "This is Ann (red hair):"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/jpeg;base64,iVBORw0KGgo="
+      }
+     },
+     {
+      "type": "text",
+      "text": "END OF REFERENCE PICTURES. The images after this are the pages to describe."
+     },
+     {
+      "type": "text",
+      "text": "Page 1:"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/jpeg;base64,cGFnZQ=="
+      }
+     },
+     {
+      "type": "text",
+      "text": "Read this."
+     }
+    ]
+   }
+  ],
+  "max_completion_tokens": 8000
+ },
+ "custom": {
+  "model": "some-model",
+  "messages": [
+   {
+    "role": "system",
+    "content": "Be exact."
+   },
+   {
+    "role": "user",
+    "content": [
+     {
+      "type": "text",
+      "text": "REFERENCE PICTURES. The next 1 images are pictures of individual characters, not pages. Do not describe them. Use them to recognise who is who on the pages that follow."
+     },
+     {
+      "type": "text",
+      "text": "This is Ann (red hair):"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/jpeg;base64,iVBORw0KGgo="
+      }
+     },
+     {
+      "type": "text",
+      "text": "END OF REFERENCE PICTURES. The images after this are the pages to describe."
+     },
+     {
+      "type": "text",
+      "text": "Page 1:"
+     },
+     {
+      "type": "image_url",
+      "image_url": {
+       "url": "data:image/jpeg;base64,cGFnZQ=="
+      }
+     },
+     {
+      "type": "text",
+      "text": "Read this."
+     }
+    ]
+   }
+  ],
+  "max_completion_tokens": 8000
+ }
+}
