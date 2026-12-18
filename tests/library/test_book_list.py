@@ -2,9 +2,9 @@
 
 import pytest
 
-from tests.conftest import MakeBook, Questions
+from tests.conftest import MakeBook, Questions, choose
 
-from .conftest import OpenApp, choose
+from .conftest import OpenApp
 
 ONE_BOOK = ["Read", "Process or resume", "Rename...", "Reprocess pages...", "Move up"]
 

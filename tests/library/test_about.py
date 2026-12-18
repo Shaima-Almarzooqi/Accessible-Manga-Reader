@@ -4,9 +4,9 @@ import pytest
 
 from core import config
 from gui.library import about
-from tests.conftest import Questions
+from tests.conftest import Questions, choose
 
-from .conftest import OpenApp, choose
+from .conftest import OpenApp
 
 
 def test_help_opens_the_right_pages(

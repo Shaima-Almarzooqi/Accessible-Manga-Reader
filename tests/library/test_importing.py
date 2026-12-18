@@ -12,14 +12,9 @@ from PIL import Image
 from core import library
 from gui import reading_options
 from gui.library.importing import Result, archive, folder, loose_images, summary
-from tests.conftest import Keep, Questions, answers_with
+from tests.conftest import Keep, Questions, answers_with, choose
 
-from .conftest import (
-    OpenApp,
-    choose,
-    only_book,
-    titles,
-)
+from .conftest import OpenApp, only_book, titles
 
 
 @pytest.fixture

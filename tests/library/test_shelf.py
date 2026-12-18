@@ -2,9 +2,9 @@ import pytest
 import wx
 
 from core import jobs, library
-from tests.conftest import MakeBook, Questions, answers_with
+from tests.conftest import MakeBook, Questions, answers_with, choose, command
 
-from .conftest import OpenApp, choose, command, only_book, selected_title, titles
+from .conftest import OpenApp, only_book, selected_title, titles
 
 
 @pytest.mark.parametrize(

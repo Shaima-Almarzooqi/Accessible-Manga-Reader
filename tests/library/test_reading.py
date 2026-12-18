@@ -9,9 +9,9 @@ from core import jobs
 from gui import character_bank, reading_options
 from gui.library import reading
 from gui.reprocess_dialog import SCOPE_WHOLE_BOOK
-from tests.conftest import MakeBook, Questions, answers_with
+from tests.conftest import MakeBook, Questions, answers_with, choose
 
-from .conftest import OpenApp, choose, only_book
+from .conftest import OpenApp, only_book
 
 
 def test_a_new_book_gets_its_reading_options_first(
@@ -268,3 +268,17 @@ def test_a_book_without_a_series_is_asked_for_one(
         choose(open_app("Harbour Lights v1"), "Character bank for this series...")
     assert only_book().series == "Harbour Lights"
     assert shown == ["Harbour Lights"] * 2
+
+
+def test_the_library_knows_where_the_reader_stopped(
+    open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The list holds books of its own, and one opened again would start at the old place."""
+    monkeypatch.setattr(wx.TopLevelWindow, "Show", lambda _window: True)
+    make_book("A", pages=3, read=3)
+    frame = open_app("A")
+    choose(frame, "Read")
+    (reader,) = [child for child in frame.GetChildren() if isinstance(child, wx.Frame)]
+    choose(reader, "Next")
+    reader.Close()
+    assert frame.book_list.books[0].last_page == 2

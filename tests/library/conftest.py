@@ -1,12 +1,11 @@
 """The library window, used as a reader does: through its menus, keys and buttons."""
 
 import webbrowser
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any
 from unittest.mock import MagicMock
 
 import pytest
-import wx
 
 from core import library
 from gui.library import MainFrame, reading
@@ -29,28 +28,6 @@ def open_app(keep: Keep) -> OpenApp:
         return frame
 
     return start
-
-
-def items(menu: Any) -> Iterator[Any]:
-    for item in menu.GetMenuItems():
-        yield item
-        if item.GetSubMenu():
-            yield from items(item.GetSubMenu())
-
-
-def items_in_the_bar(frame: Any) -> list[Any]:
-    return [item for menu, _title in frame.GetMenuBar().GetMenus() for item in items(menu)]
-
-
-def command(frame: Any, label: str) -> Any:
-    """The item of the menu bar with this label."""
-    (item,) = [item for item in items_in_the_bar(frame) if item.GetItemLabelText() == label]
-    return item
-
-
-def choose(frame: Any, label: str) -> None:
-    """Choose a command in the menu bar."""
-    frame.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, command(frame, label).GetId()))
 
 
 @pytest.fixture

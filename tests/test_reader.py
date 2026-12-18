@@ -1,0 +1,509 @@
+"""The window a book is read in, used as a reader does: through its menus, keys and buttons."""
+
+import webbrowser
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+from unittest.mock import MagicMock
+
+import pytest
+import wx
+from PIL import Image
+
+from core import app_settings, jobs, library
+from gui import html_view, processing_dialog
+from gui.ask_dialog import AskDialog
+from gui.reader_frame import ReaderFrame
+from gui.reprocess_dialog import SCOPE_RANGE, SCOPE_WHOLE_BOOK, ReprocessDialog
+
+from .conftest import (
+    Keep,
+    MakeBook,
+    Questions,
+    answers_with,
+    choose,
+    command,
+    inside,
+    items_in_the_bar,
+    let_closed_windows_go,
+)
+
+OpenReader = Callable[..., Any]
+
+NEXT, PREVIOUS = "Next", "Previous"
+PAGES = "One page at a time"
+PANELS = "One panel at a time"
+WHOLE = "Entire book"
+LABELS = "Show panel labels"
+
+SCRIPTS = {
+    1: 'Panel 1 (top): A door.\nAnn: "Hello."\nPanel 2 (bottom left): It opens.',
+    2: "Panel 1: Rain.",
+    3: "Panel 1 (top): A street.\nPanel 2 (middle): A car.\nPanel 3 (bottom): Gone.",
+}
+
+
+@pytest.fixture
+def book(make_book: MakeBook) -> Any:
+    return make_book("Harbour Lights", pages=4, scripts=dict(SCRIPTS))
+
+
+@pytest.fixture
+def open_reader(keep: Keep, book: Any) -> OpenReader:
+    def start(view: str = "book", **settings: Any) -> Any:
+        chosen: Any = {**app_settings.load(), "reader_view": view, **settings}
+        return keep(ReaderFrame(None, book, chosen))
+
+    return start
+
+
+def field(frame: Any) -> Any:
+    (text,) = [control for control in inside(frame) if isinstance(control, wx.TextCtrl)]
+    return text
+
+
+def shown(frame: Any) -> list[str]:
+    return str(field(frame).GetValue()).split("\n")
+
+
+def line(frame: Any) -> str:
+    """What a screen reader reads out after a move: the line with the caret."""
+    text = field(frame)
+    _found, _column, row = text.PositionToXY(text.GetInsertionPoint())
+    return str(text.GetLineText(row))
+
+
+def press(frame: Any, key: int, control: bool = False) -> bool:
+    """Press a key in the text. Returns whether it goes on to the text itself."""
+    event = wx.KeyEvent(wx.wxEVT_KEY_DOWN)
+    event.SetKeyCode(key)
+    event.SetControlDown(control)
+    field(frame).ProcessEvent(event)
+    return bool(event.GetSkipped())
+
+
+def button(frame: Any, label: str) -> None:
+    (found,) = [
+        control
+        for control in inside(frame)
+        if isinstance(control, wx.Button)
+        and wx.Control.RemoveMnemonics(control.GetLabel()) == label
+    ]
+    found.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, found.GetId()))
+
+
+@pytest.fixture
+def bells(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    rung: list[int] = []
+    monkeypatch.setattr(wx, "Bell", lambda: rung.append(1))
+    return rung
+
+
+# Moving through a book.
+
+
+def test_a_page_at_a_time(open_reader: OpenReader, bells: list[int]) -> None:
+    frame = open_reader("page")
+    assert shown(frame) == [
+        "Page 1 of 4",
+        "",
+        "Panel 1 (top): A door.",
+        'Ann: "Hello."',
+        "Panel 2 (bottom left): It opens.",
+    ]
+    assert frame.GetTitle() == "Harbour Lights (Page 1 of 4) - Accessible Manga Reader"
+    choose(frame, PREVIOUS)
+    assert (line(frame), bells) == ("Page 1 of 4", [1])
+    choose(frame, NEXT)
+    button(frame, NEXT)
+    press(frame, wx.WXK_PAGEDOWN)
+    assert shown(frame) == ["Page 4 of 4", "", "(This page has not been processed yet.)"]
+    press(frame, wx.WXK_PAGEDOWN)
+    assert (line(frame), bells) == ("Page 4 of 4", [1, 1])
+    press(frame, wx.WXK_PAGEUP)
+    assert line(frame) == "Page 3 of 4"
+
+
+def test_a_panel_at_a_time(open_reader: OpenReader, bells: list[int]) -> None:
+    frame = open_reader("panel")
+    press(frame, wx.WXK_PAGEUP)
+    assert bells == [1]
+    heard = [shown(frame)]
+    for _ in range(3):
+        press(frame, wx.WXK_PAGEDOWN)
+        heard.append(shown(frame))
+    assert heard == [
+        ["Page 1 of 4, panel 1 of 2, top", "", "Panel 1 (top): A door.", 'Ann: "Hello."'],
+        ["Page 1 of 4, panel 2 of 2, bottom left", "", "Panel 2 (bottom left): It opens."],
+        ["Page 2 of 4, panel 1 of 1", "", "Panel 1: Rain."],
+        ["Page 3 of 4, panel 1 of 3, top", "", "Panel 1 (top): A street."],
+    ]
+    choose(frame, PREVIOUS)
+    button(frame, PREVIOUS)
+    assert line(frame) == "Page 1 of 4, panel 2 of 2, bottom left"
+    choose(frame, "Last page")
+    press(frame, wx.WXK_PAGEDOWN)
+    assert (line(frame), bells) == ("Page 4 of 4, panel 1 of 1", [1, 1])
+    choose(frame, "First page")
+    assert line(frame) == "Page 1 of 4, panel 1 of 2, top"
+
+
+def test_the_whole_book_moves_by_page(open_reader: OpenReader, bells: list[int]) -> None:
+    frame = open_reader()
+    assert (line(frame), frame.GetTitle()) == (
+        "Harbour Lights",
+        "Harbour Lights - Accessible Manga Reader",
+    )
+    choose(frame, NEXT)
+    button(frame, NEXT)
+    assert line(frame) == "Page 3 of 4"
+    text = field(frame)
+    text.SetInsertionPoint(text.GetInsertionPoint() + 30)
+    choose(frame, PREVIOUS)
+    assert line(frame) == "Page 3 of 4"  # first back to the start of the page
+    choose(frame, PREVIOUS)
+    assert line(frame) == "Page 2 of 4"
+    button(frame, "Last")
+    choose(frame, NEXT)
+    assert (line(frame), bells) == ("Page 4 of 4", [1])
+    button(frame, "First")
+    assert line(frame) == "Page 1 of 4"
+
+
+def test_in_the_whole_book_page_down_belongs_to_the_text(open_reader: OpenReader) -> None:
+    assert press(open_reader(), wx.WXK_PAGEDOWN)
+    assert press(open_reader("page"), wx.WXK_PAGEDOWN, control=True)
+    assert not press(open_reader("page"), wx.WXK_PAGEDOWN)
+
+
+def test_another_view_stays_on_the_page(open_reader: OpenReader) -> None:
+    frame = open_reader()
+    choose(frame, NEXT)
+    choose(frame, NEXT)
+    choose(frame, PANELS)
+    press(frame, wx.WXK_PAGEDOWN)
+    assert line(frame) == "Page 3 of 4, panel 2 of 3, middle"
+    choose(frame, PAGES)
+    assert line(frame) == "Page 3 of 4"
+    choose(frame, WHOLE)
+    assert line(frame) == "Page 3 of 4"
+    assert len(shown(frame)) > 10
+    assert command(frame, WHOLE).IsChecked()
+
+
+@pytest.mark.parametrize("view", ["book", "page", "panel"])
+@pytest.mark.parametrize(
+    ("typed", "result", "lands", "said"),
+    [
+        (" 3 ", wx.ID_OK, 3, []),
+        ("5", wx.ID_OK, 2, ["There is no page 5."]),
+        ("x", wx.ID_OK, 2, ["There is no page x."]),
+        ("3", wx.ID_CANCEL, 2, []),
+    ],
+)
+def test_going_to_a_page(
+    open_reader: OpenReader,
+    questions: Questions,
+    monkeypatch: pytest.MonkeyPatch,
+    view: str,
+    typed: str,
+    result: int,
+    lands: int,
+    said: list[str],
+) -> None:
+    frame = open_reader(view)
+    press(frame, wx.WXK_PAGEDOWN)
+    choose(frame, "First page")
+    for _ in range(2 if view == "panel" else 1):
+        choose(frame, NEXT)
+    answers_with(monkeypatch, "TextEntryDialog", result, GetValue=typed)
+    choose(frame, "Go to page...")
+    assert line(frame).startswith(f"Page {lands} of 4")
+    assert questions.asked == said
+
+
+def test_finding_goes_on_from_here_and_starts_over(
+    open_reader: OpenReader, questions: Questions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    frame = open_reader()
+    dialog = answers_with(monkeypatch, "TextEntryDialog", wx.ID_OK, GetValue="a D")
+    found = []
+    for needle in ("panel 1", "panel 1", "panel 1", "panel 1", "nowhere", ""):
+        dialog.GetValue.return_value = needle
+        choose(frame, "Find...")
+        found.append(line(frame))
+    assert found[:4] == [
+        "Panel 1 (top): A door.",
+        "Panel 1: Rain.",
+        "Panel 1 (top): A street.",
+        "Panel 1 (top): A door.",
+    ]
+    assert field(frame).GetStringSelection() == "Panel 1"
+    assert found[4:] == [found[3]] * 2
+    assert questions.asked == ["'nowhere' was not found."]
+
+
+def test_finding_needs_the_whole_book(open_reader: OpenReader, questions: Questions) -> None:
+    choose(open_reader("page"), "Find...")
+    assert "switch the View menu to Entire book first" in questions.asked[0]
+
+
+# How it is shown.
+
+
+@pytest.mark.parametrize(
+    ("view", "without"),
+    [("page", "A door."), ("panel", "A door."), ("book", "Harbour Lights")],
+)
+def test_panel_labels_can_go(open_reader: OpenReader, view: str, without: str) -> None:
+    frame = open_reader(view)
+    assert "Panel 1 (top): A door." in shown(frame)
+    choose(frame, LABELS)
+    assert without in shown(frame)
+    assert "Panel 1" not in field(frame).GetValue()
+    assert app_settings.load()["show_panel_labels"] is False
+    assert not command(frame, LABELS).IsChecked()
+    choose(frame, LABELS)
+    assert "Panel 1 (top): A door." in shown(frame)
+
+
+def test_a_story_has_no_labels_to_show(
+    open_reader: OpenReader, book: Any, bells: list[int]
+) -> None:
+    book.script_style = "story"
+    frame = open_reader()
+    assert not command(frame, LABELS).IsEnabled()
+    choose(frame, LABELS)
+    assert bells == [1]
+
+
+def test_the_view_of_the_settings_is_the_one_it_opens_with(open_reader: OpenReader) -> None:
+    for view, label in (("book", WHOLE), ("page", PAGES), ("panel", PANELS)):
+        assert command(open_reader(view), label).IsChecked()
+
+
+# Closing.
+
+
+def test_closing_keeps_the_place(open_reader: OpenReader) -> None:
+    frame = open_reader()
+    choose(frame, NEXT)
+    place = field(frame).GetInsertionPoint()
+    press(frame, wx.WXK_ESCAPE)
+    let_closed_windows_go()
+    assert not frame
+    (kept,) = library.list_books()
+    assert (kept.last_position, kept.last_page) == (place, 2)
+    choose(frame := open_reader("panel"), NEXT)
+    button(frame, "Close")
+    (kept,) = library.list_books()
+    assert (kept.last_position, kept.last_page, kept.last_panel) == (place, 3, 0)
+
+
+def test_it_opens_where_it_was_closed(open_reader: OpenReader, book: Any) -> None:
+    book.last_page, book.last_position = 3, 20
+    assert line(open_reader("page")) == "Page 3 of 4"
+    assert field(open_reader()).GetInsertionPoint() == 20
+    book.last_page, book.last_position = 99, 99999
+    assert line(open_reader("page")) == "Page 4 of 4"
+    frame = open_reader()
+    assert field(frame).GetInsertionPoint() == field(frame).GetLastPosition()
+
+
+# The model, once more.
+
+
+class Runs:
+    """Stands in for the window a book is processed in."""
+
+    def __init__(self) -> None:
+        self.started: list[tuple[str, Any]] = []
+        self.finish: Callable[[], None] = lambda: None
+
+    def window(
+        self, _parent: Any, book: Any, _settings: Any, pages: Any = None, on_finished: Any = None
+    ) -> MagicMock:
+        self.started.append((book.title, pages))
+
+        def finish() -> None:
+            jobs.registry.finish()
+            on_finished(None, False)
+
+        self.finish = finish
+        return MagicMock()
+
+
+@pytest.fixture
+def runs(monkeypatch: pytest.MonkeyPatch) -> Iterator[Runs]:
+    stand_in = Runs()
+    monkeypatch.setattr(processing_dialog, "ProcessingWindow", stand_in.window)
+    yield stand_in
+    jobs.registry.finish()
+
+
+@pytest.fixture
+def reprocess(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[int]]:
+    """Answers the window that asks which pages. Returns the pages it proposed."""
+    proposed: list[int] = []
+
+    def answer(scope: int, pages: list[int], result: int = wx.ID_OK) -> list[int]:
+        def show(dialog: Any) -> int:
+            proposed.append(dialog.current_page)
+            dialog._scope, dialog.pages = scope, pages
+            return result
+
+        monkeypatch.setattr(ReprocessDialog, "ShowModal", show)
+        return proposed
+
+    return answer
+
+
+AGAIN = "Reprocess pages..."
+
+
+def test_some_pages_are_read_again_and_shown(
+    open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
+) -> None:
+    frame = open_reader()
+    choose(frame, NEXT)
+    book.character_notes = "Ann: red hair"
+    proposed = reprocess(SCOPE_RANGE, [2, 4])
+    choose(frame, AGAIN)
+    assert (proposed, runs.started) == ([2], [("Harbour Lights", [2])])
+    assert (sorted(book.scripts), book.character_notes) == ([1, 3], "Ann: red hair")
+    book.scripts[2] = "Panel 1 (top): Snow."
+    runs.finish()
+    assert "Panel 1 (top): Snow." in shown(frame)
+    assert line(frame) == "Page 2 of 4"
+
+
+def test_the_whole_book_is_read_again(
+    open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
+) -> None:
+    reprocess(SCOPE_WHOLE_BOOK, [])
+    choose(open_reader(), AGAIN)
+    assert (book.scripts, runs.started) == ({}, [("Harbour Lights", None)])
+
+
+def test_nothing_is_read_again_when_there_is_nothing_to_replace(
+    open_reader: OpenReader,
+    book: Any,
+    questions: Questions,
+    runs: Runs,
+    reprocess: Callable[..., list[int]],
+) -> None:
+    reprocess(SCOPE_RANGE, [1], wx.ID_CANCEL)
+    choose(open_reader(), AGAIN)
+    assert len(book.scripts) == 3
+    reprocess(SCOPE_RANGE, [4])
+    choose(open_reader(), AGAIN)
+    assert "have not been processed yet" in questions.asked[0]
+    jobs.registry.start(book)
+    choose(open_reader(), AGAIN)
+    assert "is being processed right now" in questions.asked[1]
+    jobs.registry.finish()
+    book.delete_page_images()
+    choose(open_reader(), AGAIN)
+    assert "original page images" in questions.asked[2]
+    assert runs.started == []
+
+
+MORE = "Import more pages..."
+
+
+@pytest.fixture
+def image(tmp_path: Path) -> str:
+    Image.new("RGB", (60, 90), "white").save(tmp_path / "more.png")
+    return str(tmp_path / "more.png")
+
+
+def test_a_book_of_images_can_grow(
+    open_reader: OpenReader,
+    book: Any,
+    questions: Questions,
+    runs: Runs,
+    monkeypatch: pytest.MonkeyPatch,
+    image: str,
+) -> None:
+    assert MORE not in [item.GetItemLabelText() for item in items_in_the_bar(open_reader())]
+    book.source_kind = "images"
+    frame = open_reader("page")
+    dialog = answers_with(monkeypatch, "FileDialog", wx.ID_CANCEL, GetPaths=[image])
+    choose(frame, MORE)
+    assert book.page_count == 4
+    dialog.ShowModal.return_value = wx.ID_OK
+    questions.answers = [wx.NO, wx.YES]
+    choose(frame, MORE)
+    assert (line(frame), runs.started) == ("Page 1 of 5", [])
+    choose(frame, MORE)
+    assert runs.started == [("Harbour Lights", [6])]
+    assert questions.asked == [
+        "1 page added, now 5. Process it now?",
+        "1 page added, now 6. Process it now?",
+    ]
+    dialog.GetPaths.return_value = ["C:/nowhere/at-all.png"]
+    runs.finish()
+    choose(frame, MORE)
+    assert questions.asked[2].startswith("Those images could not be added: ")
+
+
+def test_a_question_is_about_the_page_that_is_open(
+    open_reader: OpenReader, book: Any, questions: Questions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[int] = []
+
+    def show(dialog: Any) -> int:
+        asked.append(dialog.current_page)
+        return int(wx.ID_CANCEL)
+
+    monkeypatch.setattr(AskDialog, "ShowModal", show)
+    frame = open_reader()
+    choose(frame, NEXT)
+    choose(frame, "Ask about this page...")
+    button(open_reader("page"), "Ask...")
+    assert asked == [2, 1]
+    book.delete_page_images()
+    choose(frame, "Ask about this page...")
+    assert "Asking needs the original page images" in questions.asked[0]
+
+
+# Other ways to read it.
+
+
+def test_the_book_opens_as_a_web_page(
+    open_reader: OpenReader, questions: Questions, monkeypatch: pytest.MonkeyPatch, book: Any
+) -> None:
+    opened: list[tuple[str, str]] = []
+
+    def view(_parent: Any, title: str, html: str, name: str) -> MagicMock:
+        opened.append((title, name))
+        assert "A door." in html
+        return MagicMock()
+
+    monkeypatch.setattr(html_view, "HtmlViewFrame", view)
+    choose(open_reader(), "Open HTML view")
+    button(open_reader(), "HTML view")
+    assert opened == [("Harbour Lights - HTML view", "Harbour Lights.html")] * 2
+
+    monkeypatch.setattr(html_view, "HtmlViewFrame", MagicMock(side_effect=RuntimeError))
+    on_the_web: list[str] = []
+    monkeypatch.setattr(webbrowser, "open", on_the_web.append)
+    choose(open_reader(), "Open HTML view")
+    assert on_the_web[0].startswith("file:///")
+    assert "A door." in (Path(book.workspace) / "view.html").read_text(encoding="utf-8")
+    assert "opened in your web browser instead" in questions.asked[0]
+
+
+def test_the_export_button_offers_what_the_menu_does(
+    open_reader: OpenReader, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    offered: list[str] = []
+    monkeypatch.setattr(
+        ReaderFrame,
+        "PopupMenu",
+        lambda _frame, menu: offered.extend(i.GetItemLabelText() for i in menu.GetMenuItems()),
+    )
+    frame = open_reader()
+    button(frame, "Export...")
+    submenu = command(frame, "Export").GetSubMenu()
+    assert offered == [item.GetItemLabelText() for item in submenu.GetMenuItems()]

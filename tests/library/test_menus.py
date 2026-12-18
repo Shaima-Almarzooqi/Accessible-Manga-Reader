@@ -3,9 +3,9 @@ from typing import Any
 import pytest
 import wx
 
-from tests.conftest import MakeBook
+from tests.conftest import MakeBook, items_in_the_bar
 
-from .conftest import OpenApp, items_in_the_bar
+from .conftest import OpenApp
 
 
 def context_menu(frame: Any, monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, bool]]:
