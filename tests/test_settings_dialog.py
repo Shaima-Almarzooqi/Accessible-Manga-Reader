@@ -1,0 +1,43 @@
+import pytest
+import wx
+
+from core import config
+from gui.settings_dialog import SettingsDialog
+
+
+def shown_keys(settings: dict[str, object]) -> list[str]:
+    dialog = SettingsDialog(None, {**config.DEFAULT_SETTINGS, **settings})
+    try:
+        return list(dialog.api_keys.GetStrings())
+    finally:
+        dialog.Destroy()
+
+
+def test_the_key_list_says_when_the_environment_has_the_key(
+    app: wx.App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "secret-1234")
+    assert shown_keys({}) == ["From the environment variable GEMINI_API_KEY, ending 1234"]
+
+
+def test_saved_keys_are_listed_instead(app: wx.App, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "secret-1234")
+    assert shown_keys({"gemini_api_keys": ["saved-key-9876"]}) == ["Key 1, ending 9876"]
+
+
+def test_without_a_key_the_list_is_empty(app: wx.App) -> None:
+    assert shown_keys({}) == []
+
+
+def test_choosing_a_known_address_shows_its_key(
+    app: wx.App, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TOGETHER_API_KEY", "secret-1234")
+    dialog = SettingsDialog(None, {**config.DEFAULT_SETTINGS, "provider": "custom"})
+    try:
+        dialog.preset.SetStringSelection("Together")
+        dialog.on_preset_chosen(None)
+        shown = list(dialog.api_keys.GetStrings())
+    finally:
+        dialog.Destroy()
+    assert shown == ["From the environment variable TOGETHER_API_KEY, ending 1234"]

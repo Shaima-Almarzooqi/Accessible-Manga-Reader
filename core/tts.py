@@ -32,7 +32,7 @@ import urllib.error
 import urllib.request
 import wave
 
-from . import api_client, diagnostics, export
+from . import api_client, api_keys, diagnostics, export
 
 # Gemini's prebuilt voices. The names are the API's own; the
 # descriptions are Google's short characterisations, kept so the
@@ -379,7 +379,7 @@ def pcm_to_wav(pcm, sample_rate=None, channels=1):
 
 def sample_voice(voice, settings, request=None):
     """Speak one short line in `voice`, returned as playable WAV bytes."""
-    keys = [key for key in settings.get("gemini_api_keys", []) if key.strip()]
+    keys = api_keys.for_service(settings, "gemini")
     if not keys:
         raise SpeechError(
             "previewing a voice uses Gemini, so a Gemini API key is needed in Settings."
@@ -793,7 +793,7 @@ def write_mp3(
             pages=pages,
             save_partial_check=save_partial_check,
         )
-    keys = [key for key in settings.get("gemini_api_keys", []) if key.strip()]
+    keys = api_keys.for_service(settings, "gemini")
     if not keys:
         raise SpeechError(
             "Reading a book aloud uses Gemini, so a Gemini API key is "

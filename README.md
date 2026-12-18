@@ -29,6 +29,20 @@ To create a Gemini key:
 4. Copy the key.
 5. In Accessible Manga Reader, press Alt+S, choose Gemini, select **Add a key**, and paste the key.
 
+### Or keep your keys in environment variables
+
+If you already keep API keys in environment variables, you do not have to enter them. The app uses the variable of the service you choose when no key is saved for it in Settings:
+
+- Gemini: `GEMINI_API_KEY`
+- Claude: `ANTHROPIC_API_KEY`
+- ChatGPT: `OPENAI_API_KEY`
+- OpenRouter: `OPENROUTER_API_KEY`
+- Other OpenAI-compatible service: `TOGETHER_API_KEY`, `GROQ_API_KEY`, or `MISTRAL_API_KEY` for those services, and `CUSTOM_API_KEY` for any other address.
+
+To set one in Windows, open the Start menu, type "environment variables", and choose **Edit environment variables for your account**. Select **New**, enter the name above and your key, and select OK. Then start the app again: it reads the variables when it starts.
+
+The key list in Settings shows which variable is used, with the last four characters of the key. A key saved in Settings goes before the variable. The app never copies a key from the environment into its own files.
+
 Gemini usage limits are applied per Google Cloud project. Extra keys increase the available allowance only when each key belongs to a different project.
 
 Anthropic and OpenAI API keys require prepaid API credit. ChatGPT Plus and Claude Pro or Max subscriptions do not include API usage. OpenRouter offers some free models, but only models that accept images can process comics. Use **Refresh model list** in Settings to list compatible models for your account.
@@ -154,7 +168,7 @@ When a command asks for a page range, the first page starts at the page you are 
 
 - Speaker attribution uses speech-bubble tails and the conventions of the selected comic type. Crowded or unclear pages may still be misattributed.
 - If a model does not follow the required script format, select another model and reprocess the affected pages.
-- API keys remain in the local settings file and are sent only to the selected provider.
+- API keys entered in Settings are kept in the local settings file, as plain text. Keys are sent only to the selected provider.
 - The interface is in English. The output-language setting applies to processed comic text.
 - CBR/RAR archives are not supported. Convert them to CBZ first.
 - **Free up space** removes stored page images after a book is fully processed. Reading still works, but reprocessing and page questions require the images.

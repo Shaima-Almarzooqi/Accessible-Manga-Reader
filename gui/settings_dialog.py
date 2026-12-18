@@ -25,7 +25,7 @@ import os
 
 import wx
 
-from core import api_client, config, diagnostics, series
+from core import api_client, api_keys, config, diagnostics, series
 
 from . import character_bank
 from . import keys as keyhelp
@@ -511,6 +511,9 @@ class SettingsDialog(wx.Dialog):
         if index > 0:
             _name, url = config.BASE_URL_PRESETS[index - 1]
             self.base_url.SetValue(url)
+            # The address decides which environment variable holds the key.
+            self._stash_service_fields()
+            self._show_keys()
 
     def on_service_changed(self, event):
         self._stash_service_fields()
@@ -524,7 +527,30 @@ class SettingsDialog(wx.Dialog):
             count = len(self.service_state[key]["api_keys"])
             if count:
                 parts.append("%s %d" % (label.split()[0], count))
-        return ", ".join(parts) if parts else "none"
+        saved = ", ".join(parts) if parts else "none"
+        outside = [
+            api_keys.variable(key, self.service_state[key]["base_url"])
+            for key, _label in config.SERVICE_LABELS
+            if self._environment_line(key)
+        ]
+        if not outside:
+            return saved
+        return "%s. Found in the environment: %s" % (saved, ", ".join(outside))
+
+    def _environment_line(self, service):
+        """What the key list shows when the key comes from outside the app."""
+        address = self.service_state[service]["base_url"]
+        key = api_keys.from_environment(service, address)
+        if not key:
+            return []
+        ending = ", ending %s" % key[-4:] if len(key) >= 8 else ""
+        return [
+            "From the environment variable %s%s" % (api_keys.variable(service, address), ending)
+        ]
+
+    def _usable_keys(self, service):
+        state = self.service_state[service]
+        return api_keys.usable(service, state["api_keys"], state["base_url"])
 
     def _show_keys(self, select=None):
         """Redraw the key list, then put the selection on one entry.
@@ -533,10 +559,10 @@ class SettingsDialog(wx.Dialog):
         happened: after adding, the new key is read out; after removing,
         whichever key took its place is.
         """
-        keys = self.service_state[self.current_service]["api_keys"]
-        self.api_keys.Set(
-            [config.describe_api_key(position, key) for position, key in enumerate(keys, 1)]
-        )
+        state = self.service_state[self.current_service]
+        keys = state["api_keys"]
+        lines = [config.describe_api_key(position, key) for position, key in enumerate(keys, 1)]
+        self.api_keys.Set(lines or self._environment_line(self.current_service))
         if keys and select is not None:
             self.api_keys.SetSelection(max(0, min(select, len(keys) - 1)))
 
@@ -656,7 +682,7 @@ class SettingsDialog(wx.Dialog):
         state = self.service_state[service]
         busy = wx.BusyCursor()
         results = api_client.check_keys(
-            service, state["api_keys"], base_url=state.get("base_url", "")
+            service, self._usable_keys(service), base_url=state.get("base_url", "")
         )
         del busy
         wx.MessageBox(
@@ -671,7 +697,7 @@ class SettingsDialog(wx.Dialog):
         self._stash_service_fields()
         service = self.current_service
         state = self.service_state[service]
-        service_keys = state["api_keys"]
+        service_keys = self._usable_keys(service)
         key = service_keys[0] if service_keys else ""
         busy = wx.BusyCursor()
         try:

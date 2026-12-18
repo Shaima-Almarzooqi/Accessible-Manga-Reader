@@ -26,9 +26,7 @@ PNG = bytes.fromhex("89504e470d0a1a0a")
 
 
 def system_prompt(comic_type: str, style: str, verbosity: str, language: str) -> str:
-    return str(
-        prompts.build_system_prompt(comic_type, verbosity, language, script_style=style)  # type: ignore[no-untyped-call]
-    )
+    return str(prompts.build_system_prompt(comic_type, verbosity, language, script_style=style))
 
 
 def prompt_files() -> dict[str, str]:
@@ -52,11 +50,11 @@ def user_texts() -> str:
     """The text beside the pages, at the start of a book and halfway."""
     notes = "Ann, red hair, waitress\nBob, bald, driver"
     texts: dict[str, Any] = {
-        "first pages": prompts.build_user_text([1, 2], "", "A Book"),  # type: ignore[no-untyped-call]
-        "halfway": prompts.build_user_text(  # type: ignore[no-untyped-call]
+        "first pages": prompts.build_user_text([1, 2], "", "A Book"),
+        "halfway": prompts.build_user_text(
             [5], notes, "A Book", user_instructions="Call the dog Rex."
         ),
-        "story halfway": prompts.build_user_text(  # type: ignore[no-untyped-call]
+        "story halfway": prompts.build_user_text(
             [5], notes, "A Book", script_style="story", previous_ending="Ann shut the door."
         ),
     }
@@ -68,12 +66,12 @@ def requests_per_service(folder: Path) -> str:
     page, picture = folder / "0001.jpg", folder / "ann.png"
     page.write_bytes(b"page")
     picture.write_bytes(PNG)
-    content = api_client.build_content(  # type: ignore[no-untyped-call]
+    content = api_client.build_content(
         [1], [str(page)], "Read this.", references=[(str(picture), "Ann", "red hair")]
     )
     bodies = {
         name: client("key", "some-model")._build_payload("Be exact.", content)
-        for name, client in api_client.service_clients().items()  # type: ignore[no-untyped-call]
+        for name, client in api_client.service_clients().items()
     }
     return json.dumps(bodies, indent=1)
 

@@ -46,7 +46,7 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["core", "gui", "quality", "main.py", "check.py", "tests/conftest.py", "tests/test_quality_score.py"]
+files = ["core", "gui", "quality", "main.py", "check.py", "tests"]
 
 # Debt, as above: untyped modules from before the refactor.
 [[tool.mypy.overrides]]
@@ -84,8 +84,14 @@ module = [
     "gui.settings_dialog",
     "gui.speech_window",
     "main",
+    "tests.test_core",
 ]
 ignore_errors = true
+
+# Until the last module is typed, the tests call into untyped code.
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_calls = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

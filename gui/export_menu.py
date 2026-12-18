@@ -11,7 +11,7 @@ import os
 
 import wx
 
-from core import export, tts
+from core import api_keys, export, tts
 
 # Accelerators kept from when these were separate Book menu items, so
 # they still work for anyone used to them.
@@ -142,9 +142,7 @@ def save_book_as_audio(parent, book, settings):
     chooser.Destroy()
     if not proceed:
         return
-    if engine == tts.ENGINE_GEMINI and not [
-        key for key in settings.get("gemini_api_keys", []) if key.strip()
-    ]:
+    if engine == tts.ENGINE_GEMINI and not api_keys.for_service(settings, "gemini"):
         wx.MessageBox(
             "Gemini requires a Gemini API key in Settings before it can generate audio.",
             "Save as audio",

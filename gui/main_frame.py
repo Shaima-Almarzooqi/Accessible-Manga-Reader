@@ -11,7 +11,7 @@ import webbrowser
 
 import wx
 
-from core import config, diagnostics, extract, install, jobs, library, updates
+from core import api_keys, config, diagnostics, extract, install, jobs, library, updates
 
 from . import appicon, character_bank, export_menu, manual, reading_options
 from . import keys as keyhelp
@@ -314,15 +314,7 @@ class MainFrame(wx.Frame):
         self.SetMenuBar(menubar)
 
     def _active_api_keys(self):
-        provider = self.settings["provider"]
-        keys = self.settings.get("%s_api_keys" % provider, [])
-        if (
-            not keys
-            and provider == "custom"
-            and config.is_local_endpoint(self.settings.get("custom_base_url"))
-        ):
-            return ["local"]  # local servers need no key
-        return keys
+        return api_keys.for_service(self.settings, self.settings["provider"])
 
     def _first_run_notice(self):
         wx.MessageBox(

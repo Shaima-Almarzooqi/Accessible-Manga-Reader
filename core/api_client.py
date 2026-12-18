@@ -22,7 +22,7 @@ import functools
 import re
 import time
 
-from . import config, diagnostics
+from . import api_keys, diagnostics
 
 
 def http_hint(status):
@@ -1305,14 +1305,13 @@ def create_client(settings):
     provider = settings.get("provider", "gemini")
     if provider not in clients:
         provider = "gemini"
-    keys = settings.get("%s_api_keys" % provider) or []
+    keys = api_keys.for_service(settings, provider)
     if not keys:
-        # A local model server needs no credentials; send a placeholder
-        # so the OpenAI-style Authorization header is well formed.
-        if provider == "custom" and config.is_local_endpoint(settings.get("custom_base_url")):
-            keys = ["local"]
-        else:
-            raise ApiError(MISSING_KEY_MESSAGES[provider])
+        variable = api_keys.variable(provider, settings.get("custom_base_url") or "")
+        raise ApiError(
+            "%s Or put it in the environment variable %s and start the app again."
+            % (MISSING_KEY_MESSAGES[provider], variable)
+        )
     model = settings.get("%s_model" % provider)
     if not model:
         raise ApiError(

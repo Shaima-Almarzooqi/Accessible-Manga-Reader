@@ -150,7 +150,9 @@ The app itself:
 
 15. An update is checked by size only, then installed with administrator rights. GitHub publishes a SHA-256
     for every asset: check that. `install.download`, `updates`.
-16. API keys are stored as plain text in `settings.json`. Windows can encrypt them for the user (DPAPI).
+16. API keys entered in Settings are stored as plain text in `settings.json`. A desktop app should hand them
+    to the Windows Credential Manager (`keyring` does that). Keys in environment variables already work, see
+    `core/api_keys.py`, the one place that decides which keys a service can use.
 17. The updater's address is upstream's, so a build of this fork would "update" itself to upstream.
 18. Dependencies have lower bounds only, so two builds of one commit can differ.
 19. Reported by a user: NVDA freezes briefly when the app opens or returns with Alt+Tab. Not reproduced. The
@@ -180,7 +182,7 @@ In order of expected gain for a reader; each is judged with the quality run befo
    whole family of label repairs in `prompts` would go.
 10. **Choose pages** before the first processing, to skip adverts and an author's notes that spoil later parts.
 11. **EPUB as input**, since shops sell comics as EPUB; together with CBR, only if readers ask.
-12. More services in the list of known addresses (Together, Fireworks, DeepInfra): data only.
+12. More services in the list of known addresses, with the name of their key variable: data only.
 
 ## Reading quality
 

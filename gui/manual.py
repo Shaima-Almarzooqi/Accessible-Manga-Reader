@@ -99,6 +99,23 @@ hold. When one key reaches a limit, the app tries the next key. Keys are
 stored in the local settings file and are sent only to the selected
 provider.</p>
 
+<h3>Or keep your keys in environment variables</h3>
+<p>If no key is saved for a service, the app uses the environment variable
+that other programs use for it:</p>
+<ul>
+<li>Gemini: GEMINI_API_KEY</li>
+<li>Claude: ANTHROPIC_API_KEY</li>
+<li>ChatGPT: OPENAI_API_KEY</li>
+<li>OpenRouter: OPENROUTER_API_KEY</li>
+<li>Other OpenAI-compatible service: TOGETHER_API_KEY, GROQ_API_KEY or
+MISTRAL_API_KEY for those services, and CUSTOM_API_KEY for any other
+address</li>
+</ul>
+<p>To set one, open the Start menu, type "environment variables", and choose
+Edit environment variables for your account. Select New, enter the name and
+your key, and select OK. Then start the app again. The key list in Settings
+shows which variable is used.</p>
+
 <h2>Step 3: Add a book</h2>
 <p>Open the File menu and choose an import command:</p>
 <ul>

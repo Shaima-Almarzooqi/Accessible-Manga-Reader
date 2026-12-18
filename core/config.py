@@ -334,6 +334,7 @@ SERVICES_NEEDING_BASE_URL = ("custom",)
 BASE_URL_PRESETS = [
     ("Groq", "https://api.groq.com/openai/v1"),
     ("Mistral", "https://api.mistral.ai/v1"),
+    ("Together", "https://api.together.xyz/v1"),
     ("Local Ollama", "http://localhost:11434/v1"),
     ("Local LM Studio", "http://localhost:1234/v1"),
 ]

@@ -4,7 +4,18 @@ Notable changes to Accessible Manga Reader are listed below, newest first.
 
 ## Unreleased
 
-Work in the fork aradix85/Accessible-Manga-Reader. Nothing here changes what the app does yet.
+Work in the fork aradix85/Accessible-Manga-Reader.
+
+### Added
+
+- API keys can stay in environment variables, such as `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`. The app uses
+  the variable when no key is saved for the service, and the key list in Settings says so.
+- Together is one of the endpoint presets.
+
+### Fixed
+
+- Refresh model list works for a service that answers with a bare list, as Together does. Models that draw,
+  speak or sort are left out when the service says so.
 
 ### Development
 
