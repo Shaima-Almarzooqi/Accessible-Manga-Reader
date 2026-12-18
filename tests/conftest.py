@@ -175,6 +175,36 @@ def keep(app: wx.App, app_data: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
             window.Destroy()
 
 
+class Threads:
+    """The threads a window starts. They do their work when the test says so, on this thread."""
+
+    def __init__(self) -> None:
+        self.alive: list[threading.Thread] = []
+
+    def work(self) -> None:
+        """Do the work of the one that was started last."""
+        self.alive[-1].run()
+        self.alive.pop()
+
+
+@pytest.fixture
+def threads(keep: Keep, monkeypatch: pytest.MonkeyPatch) -> Threads:
+    started = Threads()
+    monkeypatch.setattr(threading.Thread, "start", lambda thread: started.alive.append(thread))
+    monkeypatch.setattr(threading.Thread, "is_alive", lambda thread: thread in started.alive)
+    monkeypatch.setattr(wx, "CallAfter", lambda function, *rest: function(*rest))
+    return started
+
+
+def press_key(window: Any, monkeypatch: pytest.MonkeyPatch, key: int, focus: Any) -> bool:
+    """Press a key while the focus is there. Returns whether it goes on to that control."""
+    monkeypatch.setattr(wx.Window, "FindFocus", lambda: focus)
+    event = wx.KeyEvent(wx.wxEVT_CHAR_HOOK)
+    event.SetKeyCode(key)
+    window.ProcessEvent(event)
+    return bool(event.GetSkipped())
+
+
 def let_closed_windows_go() -> None:
     """wxWidgets destroys a closed window only when it has nothing else to do."""
     loop = wx.GUIEventLoop()
@@ -238,7 +268,8 @@ def find(window: Any, label: str) -> Any:
         if isinstance(control, wx.StaticText):
             before = own
             continue
-        if (own if isinstance(control, wx.Button | wx.CheckBox) else before).startswith(label):
+        names_itself = isinstance(control, wx.Button | wx.CheckBox | wx.RadioBox)
+        if (own if names_itself else before).startswith(label):
             return control
         before = ""
     raise AssertionError(f"nothing is called {label!r}")

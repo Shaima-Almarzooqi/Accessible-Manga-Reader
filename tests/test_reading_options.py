@@ -4,9 +4,9 @@ import pytest
 import wx
 
 from core import library, series
-from gui import reading_options
+from gui import bank, reading_options
 
-from .conftest import Keep, MakeBook, Questions
+from .conftest import Keep, MakeBook, Questions, click, find, inside
 
 DIARY = "Riverside Diary"
 
@@ -109,3 +109,39 @@ def test_the_line_about_a_series_counts_what_it_holds(app_data: object) -> None:
     series.save_series(record)
     described = reading_options.describe_series(DIARY)
     assert described == "Riverside Diary has 1 saved character and 1 reference picture."
+
+
+@pytest.mark.parametrize(("result", "style"), [(wx.ID_OK, "story"), (wx.ID_CANCEL, "")])
+def test_cancel_changes_nothing(
+    keep: Keep, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch, result: int, style: str
+) -> None:
+    def choose(dialog: Any) -> int:
+        find(dialog, "Script style").SetSelection(1)
+        find(dialog, "Series:").SetValue(DIARY)
+        return result
+
+    monkeypatch.setattr(reading_options.ReadingOptionsDialog, "ShowModal", choose)
+    assert reading_options.show(None, make_book("Volume 1"), before_processing=True) == style
+    (saved,) = library.list_books()
+    assert (saved.script_style, saved.series) == ((style, DIARY) if style else ("", ""))
+
+
+def test_a_series_that_is_picked_brings_its_choices_along(
+    keep: Keep, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    record = series.blank_series(DIARY)
+    series.set_character(record, "Ann")
+    series.remember_options(
+        record, script_style="story", use_character_bank=False, user_instructions="Skip the ads."
+    )
+    series.save_series(record)
+    names = iter(["", DIARY])
+    monkeypatch.setattr(bank, "choose_series", lambda *_: next(names))
+    dialog = keep(reading_options.ReadingOptionsDialog(None, make_book("01")))
+    for _ in range(2):
+        click(dialog, "Choose from saved series")
+    assert find(dialog, "Series:").GetValue() == DIARY
+    assert find(dialog, "Script style").GetSelection() == 1
+    assert not find(dialog, "Use and update the character bank").GetValue()
+    assert find(dialog, "Instructions for the AI").GetValue() == "Skip the ads."
+    assert any("has 1 saved character" in control.GetLabel() for control in inside(dialog))
