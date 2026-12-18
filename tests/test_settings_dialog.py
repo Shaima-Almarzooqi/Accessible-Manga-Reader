@@ -8,7 +8,7 @@ import pytest
 import wx
 
 from core import app_settings, diagnostics, library, series
-from gui import character_bank
+from gui import bank as bank_windows
 from gui.settings import SettingsDialog
 
 from .conftest import Keep, MakeBook, Questions, answers_with, click, find
@@ -461,8 +461,8 @@ def test_the_characters_and_books_of_a_series_open(
         opened.append(("books", dialog.series_name))
         return int(wx.ID_OK)
 
-    monkeypatch.setattr(character_bank.CharactersDialog, "ShowModal", characters)
-    monkeypatch.setattr(character_bank.BooksDialog, "ShowModal", books)
+    monkeypatch.setattr(bank_windows.CharactersDialog, "ShowModal", characters)
+    monkeypatch.setattr(bank_windows.BooksDialog, "ShowModal", books)
     dialog = open_settings()
     find(dialog, SERIES).SetSelection(0)
     click(dialog, "Characters in the selected series")

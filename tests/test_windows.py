@@ -15,7 +15,6 @@ from core import app_settings, series, updates
 from gui import (
     ask_dialog,
     audio_dialog,
-    character_bank,
     contact_dialog,
     html_view,
     processing_dialog,
@@ -25,6 +24,7 @@ from gui import (
     update_dialog,
     update_download,
 )
+from gui import bank as bank_windows
 from gui.library import MainFrame
 from gui.reader import ReaderFrame
 from gui.settings import SettingsDialog
@@ -50,10 +50,10 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
     "AudioOptionsDialog": lambda book, settings: audio_dialog.AudioOptionsDialog(
         None, book, settings
     ),
-    "PicturesDialog": lambda book, settings: character_bank.PicturesDialog(None, bank(), "Ann"),
-    "CharactersDialog": lambda book, settings: character_bank.CharactersDialog(None, SERIES),
-    "ChooseSeriesDialog": lambda book, settings: character_bank.ChooseSeriesDialog(None, SERIES),
-    "BooksDialog": lambda book, settings: character_bank.BooksDialog(None, SERIES),
+    "PicturesDialog": lambda book, settings: bank_windows.PicturesDialog(None, bank(), "Ann"),
+    "CharactersDialog": lambda book, settings: bank_windows.CharactersDialog(None, SERIES),
+    "ChooseSeriesDialog": lambda book, settings: bank_windows.ChooseSeriesDialog(None, SERIES),
+    "BooksDialog": lambda book, settings: bank_windows.BooksDialog(None, SERIES),
     "HtmlViewFrame": lambda book, settings: html_view.HtmlViewFrame(
         None, "A Book", "<p>Text</p>", "book.html"
     ),

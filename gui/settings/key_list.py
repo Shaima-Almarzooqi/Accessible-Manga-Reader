@@ -11,7 +11,7 @@ import wx
 
 from core.services import api_keys, catalog, connect
 from core.texts import tr
-from gui.fields import button, labelled
+from gui.fields import Lines, button, labelled
 from gui.messages import ask, ask_text, tell
 
 if TYPE_CHECKING:
@@ -27,7 +27,7 @@ class KeyList:
             page,
             sizer,
             tr("settings-api-keys-service-when"),
-            lambda parent: wx.ListBox(parent, size=(-1, 90), style=wx.LB_SINGLE),
+            lambda parent: Lines(parent, (-1, 90), tr("settings-choose-key-from-list")),
         )
         self.add_button = button(page, tr("settings-add-key"), self.add)
         edit_button = button(page, tr("settings-edit-selected-key"), self.edit)
@@ -49,9 +49,10 @@ class KeyList:
 
     def show(self, select: int | None = None) -> None:
         lines = [api_keys.describe(place, key) for place, key in enumerate(self.keys, 1)]
-        self.list.Set(lines or self._from_environment())
-        if self.keys and select is not None:
-            self.list.SetSelection(min(select, len(self.keys) - 1))
+        if lines:
+            self.list.show(lines, select)
+        else:
+            self.list.show(self._from_environment())
 
     def _from_environment(self) -> list[str]:
         """The line for a key that is not saved here but was found in the environment."""
@@ -100,13 +101,10 @@ class KeyList:
         self.list.SetFocus()
 
     def _selected(self, title: str) -> int | None:
-        """The place of the selected key. None, after saying so, without one."""
-        place = int(self.list.GetSelection())
-        if 0 <= place < len(self.keys):  # a line about the environment is no key
-            return place
-        tell(self.page.TopLevelParent, tr("settings-choose-key-from-list"), title)
-        self.list.SetFocus()
-        return None
+        if not self.keys:
+            # The line about the environment is no key of this list.
+            self.list.SetSelection(wx.NOT_FOUND)
+        return self.list.selected(title)
 
     def _is_there(self, key: str, title: str) -> bool:
         """True, after saying where, when the list has this key already."""

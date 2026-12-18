@@ -1,8 +1,10 @@
 """Controls that windows are made of."""
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 
 import wx
+
+from .messages import tell
 
 
 def labelled[Field: wx.Window](
@@ -36,3 +38,30 @@ class OneOf(wx.Choice):
     @property
     def value(self) -> str:
         return self._values[self.GetSelection()]
+
+
+class Lines(wx.ListBox):
+    """A list with buttons beside it that do something with the selected line.
+
+    After each change a line is selected, which a screen reader reads out: so the reader
+    hears what came of it.
+    """
+
+    def __init__(self, parent: wx.Window, size: tuple[int, int], nothing_selected: str) -> None:
+        super().__init__(parent, size=size, style=wx.LB_SINGLE)
+        self._nothing_selected = nothing_selected
+
+    def show(self, lines: Sequence[str], select: int | None = None) -> None:
+        """Select a line by its place, or the last one when there are fewer."""
+        self.Set(list(lines))
+        if lines and select is not None:
+            self.SetSelection(min(select, len(lines) - 1))
+
+    def selected(self, title: str) -> int | None:
+        """The place of the selected line. None, after saying so, without one."""
+        place = int(self.GetSelection())
+        if place != wx.NOT_FOUND:
+            return place
+        tell(self.TopLevelParent, self._nothing_selected, title)
+        self.SetFocus()
+        return None

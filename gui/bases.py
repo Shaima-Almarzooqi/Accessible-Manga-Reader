@@ -26,6 +26,30 @@ class Dialog(wx.Dialog):
         ):
             event.Skip()
 
+    def lay_out(
+        self, panel: wx.Panel, sizer: wx.Sizer, ok: Callable[[], None], cancel: bool = True
+    ) -> None:
+        """Put OK, and Cancel, below the rest and fit the window around it.
+
+        They belong to the panel, as the rest does. Buttons of the dialog itself look the
+        same there, but never get a key. Without Cancel, Escape presses OK.
+        """
+        buttons = wx.StdDialogButtonSizer()
+        ok_button = wx.Button(panel, wx.ID_OK)
+        ok_button.Bind(wx.EVT_BUTTON, lambda _event: ok())
+        ok_button.SetDefault()
+        buttons.AddButton(ok_button)
+        if cancel:
+            cancel_button = wx.Button(panel, wx.ID_CANCEL)
+            cancel_button.Bind(wx.EVT_BUTTON, lambda _event: self.EndModal(wx.ID_CANCEL))
+            buttons.AddButton(cancel_button)
+        buttons.Realize()
+        sizer.Add(buttons, 0, wx.ALL | wx.ALIGN_RIGHT, 10)
+        panel.SetSizer(sizer)
+        sizer.SetSizeHints(self)
+        self.SetAffirmativeId(wx.ID_OK)
+        self.SetEscapeId(wx.ID_CANCEL if cancel else wx.ID_OK)
+
 
 class WorkWindow(wx.Frame):
     """Shows what a thread is doing. It can be closed while the thread goes on."""

@@ -6,7 +6,8 @@ import pytest
 import wx
 
 from core import jobs
-from gui import character_bank, processing_dialog, reading_options
+from gui import bank as bank_windows
+from gui import processing_dialog, reading_options
 from gui.library import reading
 from gui.reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
 from tests.conftest import MakeBook, Questions, answers_with, choose
@@ -263,8 +264,8 @@ def test_a_book_without_a_series_is_asked_for_one(
         shown.append(name)
         return MagicMock()
 
-    monkeypatch.setattr(character_bank, "choose_series", lambda _parent, _book: next(chosen))
-    monkeypatch.setattr(character_bank, "CharactersDialog", bank)
+    monkeypatch.setattr(bank_windows, "choose_series", lambda _parent, _book: next(chosen))
+    monkeypatch.setattr(bank_windows, "CharactersDialog", bank)
     for _ in range(3):
         choose(open_app("Harbour Lights v1"), "Character bank for this series...")
     assert only_book().series == "Harbour Lights"

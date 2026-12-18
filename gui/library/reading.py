@@ -8,7 +8,7 @@ from core import library
 from core.library import Book
 from core.services import api_keys
 from core.texts import tr
-from gui import busy, character_bank, reading_options
+from gui import bank, busy, reading_options
 from gui.messages import ask, tell
 from gui.processing_dialog import start_processing
 from gui.reader import ReaderFrame
@@ -172,11 +172,11 @@ class Reading:
         book = self.list.the_one()
         if not book:
             return
-        if not book.series and (name := character_bank.choose_series(self.window, book)):
+        if not book.series and (name := bank.choose_series(self.window, book)):
             book.series = name
             book.save()
         if book.series:
-            dialog = character_bank.CharactersDialog(self.window, book.series)
+            dialog = bank.CharactersDialog(self.window, book.series)
             dialog.ShowModal()
             dialog.Destroy()
         self.list.SetFocus()

@@ -7,8 +7,8 @@ import wx
 
 from core import library, series
 from core.texts import tr
-from gui.character_bank import BooksDialog, CharactersDialog
-from gui.fields import button
+from gui.bank import BooksDialog, CharactersDialog
+from gui.fields import Lines, button
 from gui.messages import ask, ask_text, tell
 
 
@@ -18,7 +18,7 @@ class BankPage(wx.Panel):
         sizer = wx.BoxSizer(wx.VERTICAL)
         label = wx.StaticText(self, label=tr("settings-series-with-character-bank"))
         sizer.Add(label, 0, wx.ALL, 6)
-        self.list = wx.ListBox(self, size=(-1, 150), style=wx.LB_SINGLE)
+        self.list = Lines(self, (-1, 150), tr("settings-choose-series-from-list"))
         sizer.Add(self.list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
         for text, press in (
             (tr("settings-characters-selected-series"), lambda: self._open(CharactersDialog)),
@@ -34,7 +34,9 @@ class BankPage(wx.Panel):
     def _show(self, select: str | int | None = None) -> None:
         """Read the banks again, and select one by its name or place."""
         banks = series.list_series()
-        self.list.Set(
+        if isinstance(select, str):
+            select = [bank["name"] for bank in banks].index(select)
+        self.list.show(
             [
                 tr(
                     "settings-series-line",
@@ -43,25 +45,13 @@ class BankPage(wx.Panel):
                     pictures=bank["pictures"],
                 )
                 for bank in banks
-            ]
+            ],
+            select,
         )
-        if isinstance(select, str):
-            select = [bank["name"] for bank in banks].index(select)
-        if banks and select is not None:
-            self.list.SetSelection(min(select, len(banks) - 1))
 
     def _selected(self) -> str | None:
-        """The name of the selected series. None, after saying so, without one."""
-        place = self.list.GetSelection()
-        if place != wx.NOT_FOUND:
-            return series.list_series()[place]["name"]
-        tell(
-            self.TopLevelParent,
-            tr("settings-choose-series-from-list"),
-            tr("common-character-bank"),
-        )
-        self.list.SetFocus()
-        return None
+        place = self.list.selected(tr("common-character-bank"))
+        return None if place is None else series.list_series()[place]["name"]
 
     def _open(self, window: type[CharactersDialog] | type[BooksDialog]) -> None:
         name = self._selected()

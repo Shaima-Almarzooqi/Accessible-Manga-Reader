@@ -20,7 +20,7 @@ import wx
 from core import library, series
 from core.texts import tr
 
-from . import character_bank
+from . import bank
 from .bases import Dialog
 from .messages import tell
 
@@ -164,7 +164,7 @@ class ReadingOptionsDialog(Dialog):
         event.Skip()
 
     def on_choose(self, event):
-        name = character_bank.choose_series(self, self.book)
+        name = bank.choose_series(self, self.book)
         if name:
             self.series_name.SetValue(name)
             self.bank_state.SetLabel(describe_series(name))

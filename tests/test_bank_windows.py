@@ -9,7 +9,7 @@ import wx
 from PIL import Image
 
 from core import library, series
-from gui import character_bank
+from gui import bank as bank_windows
 
 from .conftest import Keep, MakeBook, Questions, answers_with, click, find
 
@@ -61,7 +61,7 @@ CHARACTERS = f"Characters in {DIARY}."
 
 @pytest.fixture
 def characters(keep: Keep, bank: series.Series) -> Any:
-    return keep(character_bank.CharactersDialog(None, DIARY))
+    return keep(bank_windows.CharactersDialog(None, DIARY))
 
 
 def test_a_character_is_listed_with_what_is_known(characters: Any) -> None:
@@ -137,7 +137,7 @@ def test_cancel_keeps_everything_as_it_was(
 def test_without_a_selected_character_it_says_so(
     keep: Keep, app_data: object, questions: Questions, label: str
 ) -> None:
-    click(keep(character_bank.CharactersDialog(None, "Nobody yet")), label)
+    click(keep(bank_windows.CharactersDialog(None, "Nobody yet")), label)
     assert questions.asked == ["Choose a character from the list first."]
 
 
@@ -157,7 +157,7 @@ def test_a_bank_that_cannot_be_saved_stays_open(
 
 @pytest.fixture
 def pictures(keep: Keep, bank: series.Series) -> Any:
-    return keep(character_bank.PicturesDialog(None, bank, "Ann Vale"))
+    return keep(bank_windows.PicturesDialog(None, bank, "Ann Vale"))
 
 
 def listed(dialog: Any) -> list[str]:
@@ -172,7 +172,7 @@ def test_the_pictures_open_from_the_characters(
         series.remove_picture(dialog.record, "Ann Vale", "one.jpg")
         return int(wx.ID_OK)
 
-    monkeypatch.setattr(character_bank.PicturesDialog, "ShowModal", remove_one)
+    monkeypatch.setattr(bank_windows.PicturesDialog, "ShowModal", remove_one)
     click(characters, "Pictures of the selected character")
     assert find(characters, CHARACTERS).GetStringSelection() == "Ann Vale, described, 1 picture"
 
@@ -244,7 +244,7 @@ def test_a_picture_that_cannot_be_copied_is_not_listed(
 def test_without_a_picture_it_says_so(
     keep: Keep, bank: series.Series, questions: Questions, label: str
 ) -> None:
-    click(keep(character_bank.PicturesDialog(None, bank, "Bob")), label)
+    click(keep(bank_windows.PicturesDialog(None, bank, "Bob")), label)
     assert questions.asked == ["Choose a picture from the list first."]
 
 
@@ -263,7 +263,7 @@ def two_series(app_data: object) -> None:
 
 def test_a_suggestion_that_is_already_saved_is_selected(keep: Keep, two_series: None) -> None:
     """Otherwise another spelling of the name would start a second bank."""
-    dialog = keep(character_bank.ChooseSeriesDialog(None, "riverside diary!"))
+    dialog = keep(bank_windows.ChooseSeriesDialog(None, "riverside diary!"))
     assert find(dialog, "Series this book").GetStringSelection() == DIARY
     assert find(dialog, "Or type a new").GetValue() == ""
 
@@ -283,7 +283,7 @@ def test_a_series_is_picked_from_the_list_or_typed(
     chosen: str,
     enter: bool,
 ) -> None:
-    dialog = keep(character_bank.ChooseSeriesDialog(None))
+    dialog = keep(bank_windows.ChooseSeriesDialog(None))
     if selected:
         find(dialog, "Series this book").SetStringSelection(selected)
     find(dialog, "Or type a new").SetValue(typed)
@@ -300,7 +300,7 @@ def test_a_series_is_picked_from_the_list_or_typed(
 def test_choosing_nothing_is_explained(
     keep: Keep, two_series: None, questions: Questions, ended: list[int]
 ) -> None:
-    click(keep(character_bank.ChooseSeriesDialog(None)), "OK")
+    click(keep(bank_windows.ChooseSeriesDialog(None)), "OK")
     assert (questions.asked, ended) == (["Choose a series or type a name."], [])
 
 
@@ -317,8 +317,8 @@ def test_the_series_of_a_book_is_proposed(
         dialog.series_name = find(dialog, "Series this book").GetStringSelection()
         return result
 
-    monkeypatch.setattr(character_bank.ChooseSeriesDialog, "ShowModal", accept)
-    assert character_bank.choose_series(None, make_book(f"{DIARY} v2")) == chosen
+    monkeypatch.setattr(bank_windows.ChooseSeriesDialog, "ShowModal", accept)
+    assert bank_windows.choose_series(None, make_book(f"{DIARY} v2")) == chosen
 
 
 # The books of a series.
@@ -329,7 +329,7 @@ def test_books_are_ticked_off_per_series(keep: Keep, make_book: MakeBook, ended:
     make_book("B", series=LIGHTS)
     make_book("C")
     make_book("D", series=LIGHTS)
-    dialog = keep(character_bank.BooksDialog(None, DIARY))
+    dialog = keep(bank_windows.BooksDialog(None, DIARY))
     books = find(dialog, f"Books in {DIARY}:")
     assert list(books.GetStrings()) == ["A", "B, in Harbour Lights", "C", "D, in Harbour Lights"]
     assert list(books.GetCheckedItems()) == [0]
