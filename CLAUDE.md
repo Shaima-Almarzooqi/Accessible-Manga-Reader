@@ -135,8 +135,6 @@ been fixed; `CHANGELOG.md` says how.
 
 Who is who:
 
-2. With more than 12 characters the pictures sent are the first 12 in the bank, not the people on these
-   pages (30 characters: 0 of the 12 present were sent). `series.pictures_for_prompt`.
 5. In panel style a request carries nothing of the previous page; only story style does. A scene that
    crosses a request loses who was talking. `_ending_before` in `core/reading/run.py`.
 6. The model that mixes people up also picks their reference picture. Nobody checks it and

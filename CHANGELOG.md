@@ -34,6 +34,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   Japanese one, was added again after every request, with another paid request for pictures each time.
 - "The man" and "the old man" stay two people, and so do the Governor and the Governor's daughter. Only a real
   name is recognised by a part of it.
+- In a series with more than twelve people, the reference pictures of whoever was on the last pages go along.
+  Those of the first twelve in the bank went, whoever the scene was about.
 - Somebody whose name comes out is no longer also kept in the notes under the old description.
 - The words a model chose for its labels are used when it separates them with an Arabic or Japanese comma.
 - A file name with a long number in it no longer hangs the app: 24 digits took 3 seconds, and every one more

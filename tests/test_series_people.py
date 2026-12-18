@@ -179,6 +179,12 @@ def test_everybody_is_sent_with_one_picture_those_the_book_named_first(app_data:
     ]
 
 
+def test_pictures_go_in_the_order_of_the_names(app_data: Path) -> None:
+    record = pictured("Ann", "Bob", "Cora")
+    sent = series.pictures_for_prompt(record, ["Cora", "Ann", "Cora"])
+    assert [name for _path, name, _about in sent] == ["Cora", "Ann", "Bob"]
+
+
 def test_a_picture_that_is_gone_makes_way_for_the_next(app_data: Path) -> None:
     record = pictured("Ann", "Bob")
     (series.pictures_dir("Riverside Diary") / "Ann1.png").unlink()

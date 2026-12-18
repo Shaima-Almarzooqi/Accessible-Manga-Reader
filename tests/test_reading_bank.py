@@ -124,7 +124,21 @@ def test_a_later_volume_starts_with_the_cast_but_does_not_call_it_its_own(
 def test_the_pictures_of_who_this_book_has_met_go_first(make_book: MakeBook) -> None:
     saved_series("Ann Vale", "Bob Marsh", pictured=("Ann Vale", "Bob Marsh"))
     book = make_book("Volume 2", series=DIARY, character_notes="Bob Marsh: drives")
-    assert [name for _path, name, _about in Bank(book).references()] == ["Bob Marsh", "Ann Vale"]
+    assert [name for _path, name, _about in Bank(book).references(1)] == ["Bob Marsh", "Ann Vale"]
+
+
+def test_with_a_big_cast_whoever_was_just_there_is_sent(make_book: MakeBook) -> None:
+    """Of 30 people the first 12 in the bank were sent, whoever the scene was about."""
+    cast = [f"Person {letter}" for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+    saved_series(*cast, pictured=tuple(cast))
+    book = make_book(
+        "Volume 2", series=DIARY, character_notes="\n".join(f"{name}: a hat" for name in cast)
+    )
+    book.scripts = {3: 'Person T: "Hi."', 4: "Person Z waves.", 9: 'Person Y: "Later."'}
+    sent = [name for _path, name, _about in Bank(book).references(5)]
+    assert len(sent) == 12
+    assert sent[:3] == ["Person Z", "Person T", "Person A"]
+    assert "Person Y" not in sent  # only on a later page, which may be a reread
 
 
 @pytest.mark.parametrize("name", ["", "  "])

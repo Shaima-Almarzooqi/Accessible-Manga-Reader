@@ -160,7 +160,7 @@ class _Run:
 
     def _ask(self, pages: list[int]) -> tuple[dict[int, str], str]:
         """The script of each page, and the character notes. NoScriptError: no scripts in it."""
-        notes, references = self.bank.notes(), self.bank.references()
+        notes, references = self.bank.notes(), self.bank.references(pages[0])
         text = prompts.build_user_text(
             pages,
             notes,

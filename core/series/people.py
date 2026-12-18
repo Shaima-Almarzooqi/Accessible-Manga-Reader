@@ -126,7 +126,7 @@ def describe_picture(picture: Picture) -> str:
 
 
 def pictures_for_prompt(record: Series, names: Iterable[str] = ()) -> list[tuple[str, str, str]]:
-    """The pictures to send, as (path, name, description): those of names first.
+    """The pictures to send, as (path, name, description), in the order of names.
 
     The others follow, because at the start of a volume the book has named nobody
     and only the bank knows the cast.
@@ -134,11 +134,12 @@ def pictures_for_prompt(record: Series, names: Iterable[str] = ()) -> list[tuple
     folder = pictures_dir(record["name"])
     named = list(names)
 
-    def comes_later(character: Character) -> bool:
-        return not any(_could_be(name, character["name"]) for name in named)
+    def place(character: Character) -> int:
+        places = (n for n, name in enumerate(named) if _could_be(name, character["name"]))
+        return next(places, len(named))
 
     sent = []
-    for character in sorted(record["characters"], key=comes_later):
+    for character in sorted(record["characters"], key=place):
         for picture in character["pictures"]:
             path = folder / picture["file"]
             if path.exists():
