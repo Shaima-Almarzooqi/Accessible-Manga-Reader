@@ -60,6 +60,19 @@ def test_notes_stay_as_they_are_when_nobody_is_missing(before: str, fresh: str, 
     assert series.notes_with_dropped_characters(before, fresh) == after
 
 
+def test_somebody_whose_name_comes_out_is_not_kept_under_the_old_description() -> None:
+    before = "Ann: red hair\nThe man in the hat: tall, brown hat"
+    after = series.notes_with_dropped_characters(before, "Rick: tall, brown hat, a driver")
+    assert after == "Rick: tall, brown hat, a driver\nAnn, red hair"
+
+
+def test_somebody_without_a_name_is_kept_while_no_name_came_out() -> None:
+    before = "Ann: red hair\nThe man in the hat: tall, brown hat"
+    fresh = "Ann: red hair\nThe waiter: a white jacket"
+    after = series.notes_with_dropped_characters(before, fresh)
+    assert after == f"{fresh}\nThe man in the hat, tall, brown hat"
+
+
 def test_the_notes_do_not_grow_without_end() -> None:
     before = "\n".join(f"- Person{number}: a hat" for number in range(100))
     after = series.notes_with_dropped_characters(before, "Mira, short dark hair")

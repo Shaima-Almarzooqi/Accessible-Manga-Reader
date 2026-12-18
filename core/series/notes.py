@@ -2,7 +2,7 @@
 
 import re
 
-from .people import find_character, set_character
+from .people import find_character, is_proper_name, set_character
 from .store import Series, blank_series
 from .titles import slug
 
@@ -61,13 +61,20 @@ def notes_with_dropped_characters(previous: str, fresh: str) -> str:
 
     It writes them anew every time, in under 200 words, so when the cast grows
     somebody from the beginning is dropped and would be a stranger from then on.
+
+    Somebody without a name stays away when a new name appears: "the man in the hat"
+    is gone because he turned out to be Rick, and would be there twice.
     """
     if not previous.strip() or not fresh.strip():
         return fresh if fresh.strip() else previous
+    earlier = {slug(name) for name in names_in_notes(previous)}
     known = {slug(name) for name in names_in_notes(fresh)}
+    a_name_came_out = any(
+        is_proper_name(name) and slug(name) not in earlier for name in names_in_notes(fresh)
+    )
     dropped: dict[str, str] = {}
     for name, description in notes_from_text(previous):
-        if slug(name) not in known:
+        if slug(name) not in known and (is_proper_name(name) or not a_name_came_out):
             dropped.setdefault(slug(name), f"{name}, {description}" if description else name)
     lines = list(dropped.values())[:MAX_RESTORED_CHARACTERS]
     return "\n".join([fresh.rstrip(), *lines]) if lines else fresh
