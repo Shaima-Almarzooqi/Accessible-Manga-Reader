@@ -1034,7 +1034,8 @@ class MainFrame(wx.Frame):
         # Settings can move books between series, so the books held
         # here are reloaded rather than left to overwrite that with
         # what they were when the dialog opened.
-        self.refresh_books(select_book=self._selected_book())
+        selected = self._selected_books()
+        self.refresh_books(select_book=selected[0] if selected else None)
 
     def on_about(self, event):
         wx.MessageBox(

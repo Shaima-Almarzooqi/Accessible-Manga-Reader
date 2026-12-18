@@ -14,6 +14,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 ### Fixed
 
+- Closing Settings with an empty library no longer says to select a book first. Every new reader met this,
+  since Settings is where the API key goes.
 - Refresh model list works for a service that answers with a bare list, as Together does. Models that draw,
   speak or sort are left out when the service says so.
 
