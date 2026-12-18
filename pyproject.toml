@@ -41,7 +41,27 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "gui/settings_dialog.py" = ["BLE001", "UP031"]
 "gui/speech_window.py" = ["BLE001", "RUF046", "SIM105", "UP031"]
 "main.py" = ["BLE001", "PTH", "RUF012", "UP031"]
-"tests/test_core.py" = ["B017", "BLE001", "PTH", "RUF001", "RUF005", "RUF012", "RUF015", "RUF059", "SIM115", "UP031"]
+"tests/helpers.py" = ["PTH"]
+"tests/test_api_client.py" = ["PTH", "RUF012", "SIM115", "UP031"]
+"tests/test_appicon.py" = ["PTH"]
+"tests/test_ask.py" = ["PTH", "UP031"]
+"tests/test_capture.py" = ["PTH"]
+"tests/test_config.py" = ["PTH", "UP031"]
+"tests/test_diagnostics.py" = ["B017", "PTH", "UP031"]
+"tests/test_export.py" = ["PTH", "SIM115", "UP031"]
+"tests/test_extract.py" = ["PTH", "RUF015", "UP031"]
+"tests/test_install.py" = ["PTH", "RUF012"]
+"tests/test_keys.py" = ["PTH", "RUF012", "RUF015", "SIM115", "UP031"]
+"tests/test_kokoro.py" = ["PTH", "SIM115", "UP031"]
+"tests/test_library.py" = ["PTH", "RUF001", "RUF005", "RUF015", "UP031"]
+"tests/test_main_frame.py" = ["PTH", "SIM115"]
+"tests/test_processor.py" = ["PTH", "RUF059", "SIM115", "UP031"]
+"tests/test_prompts.py" = ["PTH", "RUF005", "SIM115", "UP031"]
+"tests/test_reading_options.py" = ["PTH", "SIM115"]
+"tests/test_series.py" = ["PTH", "SIM115", "UP031"]
+"tests/test_speech_window.py" = ["PTH", "SIM115"]
+"tests/test_tts.py" = ["PTH", "RUF059", "SIM115", "UP031"]
+"tests/test_updates.py" = ["UP031"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -84,7 +104,29 @@ module = [
     "gui.settings_dialog",
     "gui.speech_window",
     "main",
-    "tests.test_core",
+    "tests.helpers",
+    "tests.test_api_client",
+    "tests.test_appicon",
+    "tests.test_ask",
+    "tests.test_capture",
+    "tests.test_config",
+    "tests.test_diagnostics",
+    "tests.test_export",
+    "tests.test_extract",
+    "tests.test_html_export",
+    "tests.test_install",
+    "tests.test_jobs",
+    "tests.test_keys",
+    "tests.test_kokoro",
+    "tests.test_library",
+    "tests.test_main_frame",
+    "tests.test_processor",
+    "tests.test_prompts",
+    "tests.test_reading_options",
+    "tests.test_series",
+    "tests.test_speech_window",
+    "tests.test_tts",
+    "tests.test_updates",
 ]
 ignore_errors = true
 
