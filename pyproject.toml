@@ -1,0 +1,92 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
+
+# Debt: modules from before the refactor. A module leaves this list when its
+# package is refactored, and never returns. New files get no exceptions. Named
+# one by one, because a pattern such as core/*.py also covers subfolders.
+[tool.ruff.lint.per-file-ignores]
+"core/api_client.py" = ["B904", "B905", "BLE001", "PTH", "RUF012", "SIM105", "UP031"]
+"core/ask.py" = ["E402", "UP031"]
+"core/capture.py" = ["BLE001", "PTH", "UP031"]
+"core/config.py" = ["PTH", "UP031"]
+"core/diagnostics.py" = ["BLE001", "PTH", "UP031"]
+"core/export.py" = ["BLE001", "E501", "PTH", "SIM105", "UP022", "UP031"]
+"core/extract.py" = ["B904", "PTH", "UP031"]
+"core/html_export.py" = ["UP031"]
+"core/install.py" = ["PTH", "UP031"]
+"core/kokoro.py" = ["B904", "BLE001", "E501", "PTH", "RUF001", "SIM105", "UP031"]
+"core/library.py" = ["PTH", "SIM105", "UP031"]
+"core/processor.py" = ["B905", "BLE001", "RUF046", "UP031"]
+"core/prompts.py" = ["B905", "E501", "UP031"]
+"core/series.py" = ["PTH", "RUF001", "UP031"]
+"core/tts.py" = ["B904", "BLE001", "E731", "PTH", "RUF001", "RUF059", "SIM105", "UP031"]
+"core/updates.py" = ["BLE001"]
+"gui/appicon.py" = ["BLE001", "PTH", "SIM105"]
+"gui/ask_dialog.py" = ["BLE001", "UP031"]
+"gui/audio_dialog.py" = ["BLE001", "PTH", "UP031"]
+"gui/character_bank.py" = ["PTH", "UP031"]
+"gui/export_menu.py" = ["BLE001", "PTH", "UP031"]
+"gui/html_view.py" = ["BLE001", "PTH", "UP031"]
+"gui/keys.py" = ["SIM103"]
+"gui/main_frame.py" = ["BLE001", "PTH", "SIM105", "UP031"]
+"gui/manual.py" = ["UP031"]
+"gui/processing_dialog.py" = ["BLE001", "SIM105", "UP031"]
+"gui/reader_frame.py" = ["BLE001", "PTH", "UP031"]
+"gui/reading_options.py" = ["UP031"]
+"gui/reprocess_dialog.py" = ["UP031"]
+"gui/settings_dialog.py" = ["BLE001", "UP031"]
+"gui/speech_window.py" = ["BLE001", "RUF046", "SIM105", "UP031"]
+"main.py" = ["BLE001", "PTH", "RUF012", "UP031"]
+"tests/test_core.py" = ["B017", "BLE001", "PTH", "RUF001", "RUF005", "RUF012", "RUF015", "RUF059", "SIM115", "UP031"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["core", "gui", "main.py", "check.py"]
+
+# Debt, as above: untyped modules from before the refactor.
+[[tool.mypy.overrides]]
+module = [
+    "core.api_client",
+    "core.ask",
+    "core.capture",
+    "core.config",
+    "core.diagnostics",
+    "core.export",
+    "core.extract",
+    "core.html_export",
+    "core.install",
+    "core.jobs",
+    "core.kokoro",
+    "core.library",
+    "core.processor",
+    "core.prompts",
+    "core.series",
+    "core.tts",
+    "core.updates",
+    "gui.appicon",
+    "gui.ask_dialog",
+    "gui.audio_dialog",
+    "gui.character_bank",
+    "gui.export_menu",
+    "gui.html_view",
+    "gui.keys",
+    "gui.main_frame",
+    "gui.manual",
+    "gui.processing_dialog",
+    "gui.reader_frame",
+    "gui.reading_options",
+    "gui.reprocess_dialog",
+    "gui.settings_dialog",
+    "gui.speech_window",
+    "main",
+]
+ignore_errors = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

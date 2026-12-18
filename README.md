@@ -166,10 +166,11 @@ pip install -r requirements.txt
 python main.py
 ```
 
-Run the test suite with:
+Run every check (layout, lint, types, tests) with:
 
 ```text
-python run_tests.py
+pip install -r requirements-dev.txt
+python check.py
 ```
 
 ## Licence

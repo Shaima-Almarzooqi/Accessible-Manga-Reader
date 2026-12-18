@@ -11,3 +11,6 @@ settings.json
 .cursor/
 /.codex-artifacts/
 /.tmp/
+
+# Reports of the checks
+.coverage

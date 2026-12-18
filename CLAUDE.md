@@ -11,12 +11,12 @@ below, and offers the result to the original project (`upstream`). Licence: GPL-
 ## Commands
 
     python -m venv .venv
-    .venv\Scripts\python -m pip install -r requirements.txt pytest pytest-cov ruff mypy types-requests
+    .venv\Scripts\python -m pip install -r requirements-dev.txt
     .venv\Scripts\python main.py                 run the app
-    .venv\Scripts\python -m pytest -q            run the tests
+    .venv\Scripts\python check.py                every check: layout, lint, types, tests
 
-The app keeps its data in `%APPDATA%\<APP_NAME>`. Tests and experiments never touch that folder:
-point `APPDATA` at a temporary one. Building with PyInstaller happens in `.github/workflows`; a new
+The app keeps its data in `%APPDATA%\<APP_NAME>`. `tests/conftest.py` points the tests elsewhere; do the
+same by hand for an experiment. Building with PyInstaller happens in `.github/workflows`; a new
 data file must be added there with `--add-data`, or it is missing from the packaged app.
 
 ## Rules
@@ -46,7 +46,9 @@ data file must be added there with `--add-data`, or it is missing from the packa
 Now: `core` (7,700 lines) and `gui` (6,100) are cleanly separated, but inside them the largest units
 do too much: `process_book` is 402 lines, `main_frame.py` 1,340, and three service clients repeat
 about half of one another's request loop. About 760 sentences of text sit in 30 files, settings are read
-by string key in 107 places, nothing has type hints, and all 785 tests are in one file.
+by string key in 107 places, nothing has type hints, and all 785 tests are in one file. They cover
+`core` for 82% and the windows hardly at all, and about 20 of them read source code instead of
+calling it.
 
 Target, one package per capability:
 
@@ -66,9 +68,9 @@ Target, one package per capability:
 Data files are TOML, read with `tomllib`. Settings are a dataclass, so a misspelt key is a type error
 instead of a silent default.
 
-**Decision pending: translatable interface text.** Either gettext (`_("text")` in the code, one `.po`
-file per language, as NVDA and wxPython do) or one key-based file per language. Proposed: gettext,
-because plurals, tools and translators already exist for it.
+**Interface text** leaves the code: one file per language in `locale/`, English included, looked up by
+key. Not gettext, which keeps the English sentence in the code. The format must handle plurals for
+every language; Project Fluent (`.ftl`) is the candidate, to be settled in its step.
 
 ## Tests
 
@@ -78,15 +80,17 @@ because plurals, tools and translators already exist for it.
   commit that means to change them.
 - A defect gets a failing test first.
 - Tests call no network. Reading quality is measured separately (below): it costs money and varies.
-- `ruff` and `mypy` must pass. Untyped packages are listed as exceptions in `pyproject.toml`; a package
-  leaves that list when it is refactored and never returns.
+- `ruff` and strict `mypy` must pass. Modules from before the refactor are listed as debt in
+  `pyproject.toml`; a module leaves that list when its package is refactored and never returns.
+- Tests call the code, they do not read it as text.
 
 ## Steps
 
 Each step ends with all checks green, this file updated and a push.
 
 1. Tooling: `pyproject.toml` with ruff, mypy and pytest; one check command; the same in CI.
-2. Safety net: golden files; split `test_core.py` per module.
+2. Safety net: golden files; a test that opens every window; behaviour tests instead of the ones that
+   read source code; split `test_core.py` per module.
 3. Settings and data files.
 4. Prompts to data files.
 5. Services: one request loop.
@@ -96,7 +100,7 @@ Each step ends with all checks green, this file updated and a push.
 9. Speech, export and update.
 10. Defects and improvements below, one commit each.
 
-Done: none yet.
+Done: 1.
 
 ## Defects
 

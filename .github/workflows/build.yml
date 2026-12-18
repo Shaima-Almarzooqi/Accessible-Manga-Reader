@@ -30,7 +30,9 @@ jobs:
           pip install pyinstaller
 
       - name: Run tests
-        run: python run_tests.py
+        run: |
+          pip install pytest
+          python -m pytest
 
       # Build the folder version used by both the ZIP and the installer.
       # --noupx: never UPX-compress. UPX slows startup and is a strong
