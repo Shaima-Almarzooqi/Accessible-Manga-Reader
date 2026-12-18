@@ -1,0 +1,91 @@
+# The models Settings suggests per service, until the reader refreshes the list
+# from the service itself, which is always the source of truth.
+#
+# default:      what a new reader starts with.
+# recommended:  marked as such in Settings, for somebody who does not follow
+#               model releases. Leave it out when there is no clear choice.
+# retired:      old name = what a saved choice becomes. Without this the next
+#               book would stop with a message about a model nobody chose.
+
+[gemini]
+# 3.6 Flash leads, ahead of the newer 3.8. Read against real pages it found the
+# most dialogue of any Gemini model and never invented an inner thought, while
+# 3.8 answered one request in five: the rest came back as timeouts or as Google
+# reporting high demand.
+default = "gemini-3.6-flash"
+recommended = "gemini-3.6-flash"
+suggested = [
+    "gemini-3.6-flash",
+    "gemini-3.8-flash",
+    "gemini-3.5-flash-lite",
+    # Google shuts this one down on 7 May 2027.
+    "gemini-3.1-flash-lite",
+]
+
+[gemini.retired]
+"gemini-2.5-flash" = "gemini-3.6-flash"
+"gemini-2.5-flash-lite" = "gemini-3.5-flash-lite"
+"gemini-3-flash-preview" = "gemini-3.6-flash"
+# Deprecated in October 2026. Google already answers with the newer model, so
+# moving the setting only makes it name the one that replies.
+"gemini-3.7-flash" = "gemini-3.8-flash"
+"gemini-3.5-flash" = "gemini-3.6-flash"
+
+[anthropic]
+# Haiku 5.5 copies the lettering more faithfully than the Sonnet models, for a
+# fraction of the price. See quality/README.md for how they read.
+default = "claude-haiku-5-5"
+suggested = [
+    "claude-sonnet-5-5",
+    "claude-opus-5-5",
+    # Active into 2027, so a reader who uses it is not pushed off it.
+    "claude-opus-5",
+    "claude-fable-5-1",
+    "claude-haiku-5-5",
+]
+
+[anthropic.retired]
+"claude-haiku-4-5-20251001" = "claude-haiku-5-5"
+# On real pages it wrote in a language the comic was not printed in and left the
+# prompt's own placeholders in the text.
+"claude-sonnet-5" = "claude-haiku-5-5"
+
+[openai]
+# The only model here described as built for reading images, at a quarter of the
+# price of the one it replaced as the default.
+default = "gpt-6.1-terra"
+suggested = [
+    "gpt-6.1-terra",
+    "gpt-6-astra",
+    "gpt-6.1-sol",
+    "gpt-6-luna",
+    "gpt-5.6",
+    "gpt-5.6-terra",
+    "gpt-5.6-luna",
+    "gpt-5.5",
+    "gpt-5.4-mini",
+]
+
+[openrouter]
+# Free models that can see. Which ones are free changes often.
+default = "google/gemma-4-31b-it:free"
+suggested = [
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter/free",
+]
+
+[custom]
+default = ""
+suggested = []
+
+# The voice model for saving a book as audio.
+[speech]
+default = "gemini-3.8-flash-tts"
+suggested = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]
+
+[speech.retired]
+"gemini-3.1-flash-tts-preview" = "gemini-3.8-flash-tts"
+"gemini-2.5-flash-preview-tts" = "gemini-3.8-flash-tts"
+"gemini-2.5-pro-preview-tts" = "gemini-3.8-flash-tts"

@@ -12,7 +12,7 @@ import pytest
 import wx
 from PIL import Image
 
-from core import config, library
+from core import app_settings, library
 
 # Set before a test starts; the app reads both at call time.
 _HOME = tempfile.TemporaryDirectory(prefix="amr-tests-", ignore_cleanup_errors=True)
@@ -49,8 +49,8 @@ def nothing_on_screen(monkeypatch: pytest.MonkeyPatch) -> None:
 def app_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """An empty library of its own, with settings that start nothing by themselves."""
     monkeypatch.setenv("APPDATA", str(tmp_path))
-    config.save_settings(
-        {**config.DEFAULT_SETTINGS, "gemini_api_keys": ["key"], "check_updates_on_start": False}
+    app_settings.save(
+        {**app_settings.DEFAULTS, "gemini_api_keys": ["key"], "check_updates_on_start": False}
     )
     return tmp_path
 

@@ -32,7 +32,8 @@ import urllib.error
 import urllib.request
 import wave
 
-from . import api_client, api_keys, diagnostics, export
+from . import api_client, diagnostics, export
+from .services import api_keys
 
 # Gemini's prebuilt voices. The names are the API's own; the
 # descriptions are Google's short characterisations, kept so the

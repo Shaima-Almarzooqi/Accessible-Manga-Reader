@@ -22,7 +22,8 @@ import functools
 import re
 import time
 
-from . import api_keys, diagnostics
+from . import diagnostics
+from .services import api_keys, catalog
 
 
 def http_hint(status):
@@ -1307,7 +1308,7 @@ def create_client(settings):
         provider = "gemini"
     keys = api_keys.for_service(settings, provider)
     if not keys:
-        variable = api_keys.variable(provider, settings.get("custom_base_url") or "")
+        variable = catalog.key_variable(provider, settings.get("custom_base_url") or "")
         raise ApiError(
             "%s Or put it in the environment variable %s and start the app again."
             % (MISSING_KEY_MESSAGES[provider], variable)

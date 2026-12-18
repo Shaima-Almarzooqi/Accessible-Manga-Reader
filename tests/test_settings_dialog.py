@@ -1,12 +1,12 @@
 import pytest
 import wx
 
-from core import config
+from core import app_settings
 from gui.settings_dialog import SettingsDialog
 
 
 def shown_keys(settings: dict[str, object]) -> list[str]:
-    dialog = SettingsDialog(None, {**config.DEFAULT_SETTINGS, **settings})
+    dialog = SettingsDialog(None, {**app_settings.DEFAULTS, **settings})
     try:
         return list(dialog.api_keys.GetStrings())
     finally:
@@ -33,7 +33,7 @@ def test_choosing_a_known_address_shows_its_key(
     app: wx.App, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setenv("TOGETHER_API_KEY", "secret-1234")
-    dialog = SettingsDialog(None, {**config.DEFAULT_SETTINGS, "provider": "custom"})
+    dialog = SettingsDialog(None, {**app_settings.DEFAULTS, "provider": "custom"})
     try:
         dialog.preset.SetStringSelection("Together")
         dialog.on_preset_chosen(None)

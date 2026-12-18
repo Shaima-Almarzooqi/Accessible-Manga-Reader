@@ -3,7 +3,7 @@ import shutil
 import tempfile
 import unittest
 
-from core import config, library
+from core import app_settings, config, library
 
 
 class TestTheDetailedLog(unittest.TestCase):
@@ -46,7 +46,7 @@ class TestTheDetailedLog(unittest.TestCase):
         self.assertEqual(self._files(), [])
 
     def test_a_default_settings_file_leaves_it_off(self):
-        self.diagnostics.start(dict(config.DEFAULT_SETTINGS))
+        self.diagnostics.start(dict(app_settings.DEFAULTS))
         self.assertFalse(self.diagnostics.is_on())
 
     def test_turning_it_on_records_what_happens(self):

@@ -1,0 +1,50 @@
+# The AI services the app can use, in the order Settings shows them.
+#
+# key_variable is the environment variable read when no key is saved.
+
+[gemini]
+label = "Gemini by Google (free tier available)"
+key_variable = "GEMINI_API_KEY"
+
+[openrouter]
+label = "OpenRouter"
+key_variable = "OPENROUTER_API_KEY"
+
+[anthropic]
+label = "Claude by Anthropic"
+key_variable = "ANTHROPIC_API_KEY"
+
+[openai]
+label = "ChatGPT by OpenAI"
+key_variable = "OPENAI_API_KEY"
+
+# Any other service that speaks OpenAI's protocol, at an address the reader gives.
+[custom]
+label = "Other OpenAI-compatible service"
+key_variable = "CUSTOM_API_KEY"
+needs_address = true
+
+# Addresses offered next to that field. One with a key_variable of its own uses
+# that instead of CUSTOM_API_KEY; a server on this computer needs no key.
+[[custom.addresses]]
+name = "Groq"
+url = "https://api.groq.com/openai/v1"
+key_variable = "GROQ_API_KEY"
+
+[[custom.addresses]]
+name = "Mistral"
+url = "https://api.mistral.ai/v1"
+key_variable = "MISTRAL_API_KEY"
+
+[[custom.addresses]]
+name = "Together"
+url = "https://api.together.xyz/v1"
+key_variable = "TOGETHER_API_KEY"
+
+[[custom.addresses]]
+name = "Local Ollama"
+url = "http://localhost:11434/v1"
+
+[[custom.addresses]]
+name = "Local LM Studio"
+url = "http://localhost:1234/v1"

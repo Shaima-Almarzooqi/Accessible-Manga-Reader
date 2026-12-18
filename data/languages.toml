@@ -1,0 +1,44 @@
+# Languages a script can be written in.
+#
+# Offered in Settings, where any other language can be typed. The code is the BCP 47
+# tag an export carries: a screen reader picks its voice by it.
+
+[offered]
+"English" = "en"
+"Arabic" = "ar"
+"Chinese (Simplified)" = "zh-Hans"
+"Dutch" = "nl"
+"French" = "fr"
+"German" = "de"
+"Hindi" = "hi"
+"Indonesian" = "id"
+"Italian" = "it"
+"Japanese" = "ja"
+"Korean" = "ko"
+"Persian" = "fa"
+"Polish" = "pl"
+"Portuguese" = "pt"
+"Russian" = "ru"
+"Spanish" = "es"
+"Swedish" = "sv"
+"Turkish" = "tr"
+"Urdu" = "ur"
+"Vietnamese" = "vi"
+
+# Known when typed, not offered.
+[known]
+"Chinese (Traditional)" = "zh-Hant"
+"Hebrew" = "he"
+"Pashto" = "ps"
+"Sindhi" = "sd"
+"Uyghur" = "ug"
+"Yiddish" = "yi"
+"Divehi" = "dv"
+"Kurdish (Sorani)" = "ckb"
+"Dari" = "prs"
+
+# Read from right to left, by language and by script. The script goes first: ar-Latn
+# is left to right, en-Arab is right to left.
+[right_to_left]
+languages = ["ar", "ckb", "dv", "fa", "he", "nqo", "prs", "ps", "sd", "syr", "ug", "ur", "yi"]
+scripts = ["adlm", "arab", "hebr", "mand", "nkoo", "rohg", "samr", "syrc", "thaa"]

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 import zipfile
 
-from core import library
+from core import languages, library
 
 
 class TestExportFormats(unittest.TestCase):
@@ -428,18 +428,17 @@ class TestExportFormats(unittest.TestCase):
         # The menu passes a language NAME. A document needs a code: a
         # screen reader picks its voice from it, and a tagged PDF is
         # invalid without a real one.
-        from core import config
 
-        self.assertEqual(config.language_code("Arabic"), "ar")
-        self.assertEqual(config.language_code("Portuguese"), "pt")
-        self.assertEqual(config.language_code("pt-BR"), "pt-BR")
-        self.assertEqual(config.language_code("Klingon"), "en")
-        self.assertEqual(config.language_code(""), "en")
-        self.assertTrue(config.is_rtl("ar"))
-        self.assertTrue(config.is_rtl("fa"))
-        self.assertTrue(config.is_rtl("en-Arab"))
-        self.assertFalse(config.is_rtl("ar-Latn"))
-        self.assertFalse(config.is_rtl("en"))
+        self.assertEqual(languages.code("Arabic"), "ar")
+        self.assertEqual(languages.code("Portuguese"), "pt")
+        self.assertEqual(languages.code("pt-BR"), "pt-BR")
+        self.assertEqual(languages.code("Klingon"), "en")
+        self.assertEqual(languages.code(""), "en")
+        self.assertTrue(languages.is_rtl("ar"))
+        self.assertTrue(languages.is_rtl("fa"))
+        self.assertTrue(languages.is_rtl("en-Arab"))
+        self.assertFalse(languages.is_rtl("ar-Latn"))
+        self.assertFalse(languages.is_rtl("en"))
 
     def test_html_export_uses_a_language_code_not_a_name(self):
         path = self._path("ar.html")

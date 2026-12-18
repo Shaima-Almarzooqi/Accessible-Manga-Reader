@@ -34,7 +34,7 @@ import webbrowser
 
 import wx
 
-from core import config, extract, html_export, jobs, library, prompts
+from core import app_settings, config, extract, html_export, jobs, library, prompts
 
 from . import appicon, export_menu
 from . import keys as keyhelp
@@ -224,7 +224,7 @@ class ReaderFrame(wx.Frame):
         self.show_labels = not self.show_labels
         self.labels_item.Check(self.show_labels)
         self.settings["show_panel_labels"] = self.show_labels
-        config.save_settings(self.settings)
+        app_settings.save(self.settings)
         if self.view == VIEW_BOOK:
             self.current_page = self._page_at_caret()
         self._rebuild_display_text()

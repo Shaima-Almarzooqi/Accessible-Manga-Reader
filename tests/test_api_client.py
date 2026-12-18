@@ -4,7 +4,8 @@ import sys
 import types
 import unittest
 
-from core import config
+from core import app_settings
+from core.services import catalog
 from tests.helpers import api_client_module, make_test_image
 
 
@@ -80,7 +81,7 @@ class TestProviderClients(unittest.TestCase):
     def test_factory_requires_key(self):
         from core import api_client
 
-        settings = dict(config.DEFAULT_SETTINGS)
+        settings = dict(app_settings.DEFAULTS)
         with self.assertRaises(api_client.ApiError):
             api_client.create_client(settings)  # no gemini keys set
         settings["provider"] = "anthropic"
@@ -90,7 +91,7 @@ class TestProviderClients(unittest.TestCase):
     def test_factory_returns_rotating_gemini_client(self):
         from core import api_client
 
-        settings = dict(config.DEFAULT_SETTINGS)
+        settings = dict(app_settings.DEFAULTS)
         settings["gemini_api_keys"] = ["abc"]
         client = api_client.create_client(settings)
         self.assertIsInstance(client, api_client.RotatingClient)
@@ -178,7 +179,7 @@ class TestTheLiteModelsAreNotMadeToReason(unittest.TestCase):
         # A model added to the list later is treated as reasoning
         # until measured, which is the safe way round: the cap costs
         # a reasoning model nothing it needed.
-        for model in config.SUGGESTED_MODELS["gemini"]:
+        for model in catalog.SERVICES["gemini"].models.suggested:
             client = self._config(model)
             self.assertEqual("lite" in model, not client.reasons_before_answering())
 
@@ -369,7 +370,7 @@ class TestOpenAIClient(unittest.TestCase):
     def test_factory_returns_openai_client(self):
         from core import api_client
 
-        settings = dict(config.DEFAULT_SETTINGS)
+        settings = dict(app_settings.DEFAULTS)
         settings["provider"] = "openai"
         settings["openai_api_keys"] = ["abc"]
         client = api_client.create_client(settings)
@@ -1169,7 +1170,7 @@ class TestOpenAICompatibleServices(unittest.TestCase):
     def test_openrouter_uses_its_own_endpoint(self):
         from core import api_client
 
-        settings = dict(config.DEFAULT_SETTINGS)
+        settings = dict(app_settings.DEFAULTS)
         settings["provider"] = "openrouter"
         settings["openrouter_api_keys"] = ["k"]
         client = api_client.create_client(settings)
@@ -1180,7 +1181,7 @@ class TestOpenAICompatibleServices(unittest.TestCase):
     def test_openai_endpoint_unchanged(self):
         from core import api_client
 
-        settings = dict(config.DEFAULT_SETTINGS)
+        settings = dict(app_settings.DEFAULTS)
         settings["provider"] = "openai"
         settings["openai_api_keys"] = ["k"]
         inner = api_client.create_client(settings)._client_for(0)
@@ -1189,7 +1190,7 @@ class TestOpenAICompatibleServices(unittest.TestCase):
     def test_custom_endpoint_url_is_used(self):
         from core import api_client
 
-        settings = dict(config.DEFAULT_SETTINGS)
+        settings = dict(app_settings.DEFAULTS)
         settings.update(
             {
                 "provider": "custom",
@@ -1204,7 +1205,7 @@ class TestOpenAICompatibleServices(unittest.TestCase):
     def test_custom_without_url_raises(self):
         from core import api_client
 
-        settings = dict(config.DEFAULT_SETTINGS)
+        settings = dict(app_settings.DEFAULTS)
         settings.update(
             {
                 "provider": "custom",
@@ -1219,7 +1220,7 @@ class TestOpenAICompatibleServices(unittest.TestCase):
     def test_missing_model_raises(self):
         from core import api_client
 
-        settings = dict(config.DEFAULT_SETTINGS)
+        settings = dict(app_settings.DEFAULTS)
         settings.update(
             {
                 "provider": "custom",

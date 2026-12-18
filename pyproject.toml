@@ -10,9 +10,9 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 # one by one, because a pattern such as core/*.py also covers subfolders.
 [tool.ruff.lint.per-file-ignores]
 "core/api_client.py" = ["B904", "B905", "BLE001", "PTH", "RUF012", "SIM105", "UP031"]
+"core/app_settings.py" = ["PTH"]
 "core/ask.py" = ["E402", "UP031"]
 "core/capture.py" = ["BLE001", "PTH", "UP031"]
-"core/config.py" = ["PTH", "UP031"]
 "core/diagnostics.py" = ["BLE001", "PTH", "UP031"]
 "core/export.py" = ["BLE001", "E501", "PTH", "SIM105", "UP022", "UP031"]
 "core/extract.py" = ["B904", "PTH", "UP031"]
@@ -46,7 +46,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "tests/test_appicon.py" = ["PTH"]
 "tests/test_ask.py" = ["PTH", "UP031"]
 "tests/test_capture.py" = ["PTH"]
-"tests/test_config.py" = ["PTH", "UP031"]
 "tests/test_diagnostics.py" = ["B017", "PTH", "UP031"]
 "tests/test_export.py" = ["PTH", "SIM115", "UP031"]
 "tests/test_extract.py" = ["PTH", "RUF015", "UP031"]
@@ -71,7 +70,6 @@ module = [
     "core.api_client",
     "core.ask",
     "core.capture",
-    "core.config",
     "core.diagnostics",
     "core.export",
     "core.extract",
@@ -106,7 +104,6 @@ module = [
     "tests.test_appicon",
     "tests.test_ask",
     "tests.test_capture",
-    "tests.test_config",
     "tests.test_diagnostics",
     "tests.test_export",
     "tests.test_extract",

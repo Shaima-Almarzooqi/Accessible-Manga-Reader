@@ -4,7 +4,7 @@ import shutil
 import tempfile
 import unittest
 
-from core import config, library
+from core import app_settings, config, library
 from tests.helpers import WorkspaceTestCase, make_test_image
 
 
@@ -98,9 +98,8 @@ class TestBookKindAndPositions(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_new_settings_defaults(self):
-        self.assertEqual(config.DEFAULT_SETTINGS["reader_view"], "book")
-        self.assertIn("openai", config.SUGGESTED_MODELS)
-        self.assertEqual(config.DEFAULT_SETTINGS["gemini_model"], "gemini-3.6-flash")
+        self.assertEqual(app_settings.DEFAULTS["reader_view"], "book")
+        self.assertEqual(app_settings.DEFAULTS["gemini_model"], "gemini-3.6-flash")
 
 
 class TestCurrentPageForRanges(unittest.TestCase):

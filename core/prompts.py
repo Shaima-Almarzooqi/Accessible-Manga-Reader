@@ -24,7 +24,7 @@ Output format the model is instructed to produce:
 
 import re
 
-from .config import ORIGINAL_LANGUAGE
+from . import languages
 
 PAGE_HEADER_RE = re.compile(r"^===\s*PAGE\s+(\d+)\s*===\s*$", re.MULTILINE)
 NOTES_HEADER_RE = re.compile(r"^===\s*CHARACTER NOTES\s*===\s*$", re.MULTILINE)
@@ -481,7 +481,7 @@ def build_system_prompt(
     tails = TAIL_TEXT.get(resolved, TAIL_TEXT["manga"])
     layout = LAYOUT_TEXT.get(resolved, LAYOUT_TEXT["manga"])
     verbosity_rules = VERBOSITY_TEXT.get(verbosity, VERBOSITY_TEXT["detailed"])
-    original_language = output_language == ORIGINAL_LANGUAGE
+    original_language = output_language == languages.ORIGINAL
     if original_language:
         language_rule = ORIGINAL_RULE
         # Everywhere else the prompt names the language; with nothing

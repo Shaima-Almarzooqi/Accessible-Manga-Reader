@@ -6,7 +6,7 @@ import unittest
 
 from PIL import Image
 
-from core import config, library, processor
+from core import app_settings, config, library, processor
 from tests.helpers import WorkspaceTestCase, make_test_image
 
 
@@ -56,7 +56,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
         api_client.create_client = lambda settings: FakeClient()
         try:
             book = self._book_with_pages(5)
-            settings = dict(config.DEFAULT_SETTINGS)
+            settings = dict(app_settings.DEFAULTS)
             settings.update(
                 {"gemini_api_keys": ["test"], "pages_per_request": 2, "request_delay_seconds": 0}
             )
@@ -94,7 +94,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
             # The style is the book's own, settled before the run.
             book.script_style = "story"
             book.save()
-            settings = dict(config.DEFAULT_SETTINGS)
+            settings = dict(app_settings.DEFAULTS)
             settings.update({"gemini_api_keys": ["test"], "request_delay_seconds": 0})
             result = processor.process_book(book, settings)
         finally:
@@ -132,7 +132,7 @@ class TestProgressPercent(WorkspaceTestCase):
         original = api_client.create_client
         api_client.create_client = lambda settings: FakeClient()
         try:
-            settings = dict(config.DEFAULT_SETTINGS)
+            settings = dict(app_settings.DEFAULTS)
             settings.update(
                 {"gemini_api_keys": ["k"], "pages_per_request": 2, "request_delay_seconds": 0}
             )
@@ -203,7 +203,7 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
         api_client.create_client = fake_factory
         try:
             book = self._book(1)
-            settings = dict(config.DEFAULT_SETTINGS)
+            settings = dict(app_settings.DEFAULTS)
             settings.update(
                 {
                     "gemini_api_keys": ["k"],
@@ -235,7 +235,7 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
         api_client.create_client = fake_factory
         try:
             book = self._book(1)
-            settings = dict(config.DEFAULT_SETTINGS)
+            settings = dict(app_settings.DEFAULTS)
             settings.update(
                 {
                     "gemini_api_keys": ["k"],
@@ -275,7 +275,7 @@ class TestAnAnswerThatArrivesAfterACancel(WorkspaceTestCase):
         original = api_client.create_client
         api_client.create_client = lambda settings: client
         try:
-            settings = dict(config.DEFAULT_SETTINGS)
+            settings = dict(app_settings.DEFAULTS)
             settings.update({"gemini_api_keys": ["k"], "request_delay_seconds": 0})
             return processor.process_book(self.book, settings, cancel_check=self.cancel.is_set)
         finally:
@@ -347,7 +347,7 @@ class TestProcessorRobustness(WorkspaceTestCase):
         api_client.create_client = lambda settings: ExplodingClient()
         try:
             book = self._book()
-            settings = dict(config.DEFAULT_SETTINGS)
+            settings = dict(app_settings.DEFAULTS)
             settings.update({"gemini_api_keys": ["k"], "request_delay_seconds": 0})
             result = processor.process_book(book, settings)
         finally:
@@ -581,7 +581,7 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         original = api_client.create_client
         api_client.create_client = lambda settings: FakeClient()
         try:
-            settings = dict(config.DEFAULT_SETTINGS)
+            settings = dict(app_settings.DEFAULTS)
             settings.update(
                 {"gemini_api_keys": ["test"], "pages_per_request": 2, "request_delay_seconds": 0}
             )

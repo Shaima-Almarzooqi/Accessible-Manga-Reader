@@ -25,7 +25,8 @@ import os
 
 import wx
 
-from core import api_client, api_keys, config, diagnostics, series
+from core import api_client, diagnostics, languages, series
+from core.services import api_keys, catalog
 
 from . import character_bank
 from . import keys as keyhelp
@@ -53,10 +54,10 @@ class SettingsDialog(wx.Dialog):
             key: {
                 "api_keys": list(self.settings["%s_api_keys" % key]),
                 "model": self.settings["%s_model" % key],
-                "models": list(config.SUGGESTED_MODELS[key]),
+                "models": list(catalog.SERVICES[key].models.suggested),
                 "base_url": self.settings.get("%s_base_url" % key, ""),
             }
-            for key, _label in config.SERVICE_LABELS
+            for key in catalog.SERVICES
         }
         self.current_service = self.settings["provider"]
         if self.current_service not in self.service_state:
@@ -74,9 +75,11 @@ class SettingsDialog(wx.Dialog):
             ai_panel,
             ai_sizer,
             "AI &service:",
-            lambda p: wx.Choice(p, choices=[label for _k, label in config.SERVICE_LABELS]),
+            lambda p: wx.Choice(
+                p, choices=[service.label for service in catalog.SERVICES.values()]
+            ),
         )
-        service_keys = [key for key, _label in config.SERVICE_LABELS]
+        service_keys = [key for key in catalog.SERVICES]
         self.service.SetSelection(service_keys.index(self.current_service))
         self.service.Bind(wx.EVT_CHOICE, self.on_service_changed)
 
@@ -94,7 +97,7 @@ class SettingsDialog(wx.Dialog):
             lambda p: wx.Choice(
                 p,
                 choices=["(choose to fill in the URL)"]
-                + [name for name, _url in config.BASE_URL_PRESETS],
+                + [address.name for address in catalog.SERVICES["custom"].addresses],
             ),
         )
         self.preset.SetSelection(0)
@@ -166,7 +169,7 @@ class SettingsDialog(wx.Dialog):
             lambda p: wx.ComboBox(
                 p,
                 value=self.settings["output_language"],
-                choices=config.SUGGESTED_LANGUAGES,
+                choices=languages.OFFERED,
                 style=wx.CB_DROPDOWN,
             ),
         )
@@ -331,10 +334,10 @@ class SettingsDialog(wx.Dialog):
     # ----- service switching ----------------------------------------------
 
     def _selected_service_key(self):
-        return config.SERVICE_LABELS[self.service.GetSelection()][0]
+        return list(catalog.SERVICES)[self.service.GetSelection()]
 
     def _needs_base_url(self):
-        return self.current_service in config.SERVICES_NEEDING_BASE_URL
+        return catalog.SERVICES[self.current_service].needs_address
 
     def _stash_custom_prompt(self):
         """Save the visible custom-prompt text into the type it belongs to."""
@@ -354,7 +357,7 @@ class SettingsDialog(wx.Dialog):
         service_state directly, so it is already current.
         """
         state = self.service_state[self.current_service]
-        model = config.model_from_label(self.model.GetValue())
+        model = catalog.model_from_label(self.model.GetValue())
         if model:
             state["model"] = model
         if self._needs_base_url():
@@ -363,8 +366,8 @@ class SettingsDialog(wx.Dialog):
     def _load_service_fields(self):
         state = self.service_state[self.current_service]
         service = self.current_service
-        self.model.Set([config.model_label(service, name) for name in state["models"]])
-        self.model.SetValue(config.model_label(service, state["model"]))
+        self.model.Set([catalog.model_label(service, name) for name in state["models"]])
+        self.model.SetValue(catalog.model_label(service, state["model"]))
         self._show_keys(0 if state["api_keys"] else None)
         self.base_url.SetValue(state.get("base_url", ""))
         # The URL and its presets only apply to a custom endpoint; the
@@ -509,7 +512,7 @@ class SettingsDialog(wx.Dialog):
     def on_preset_chosen(self, event):
         index = self.preset.GetSelection()
         if index > 0:
-            _name, url = config.BASE_URL_PRESETS[index - 1]
+            url = catalog.SERVICES["custom"].addresses[index - 1].url
             self.base_url.SetValue(url)
             # The address decides which environment variable holds the key.
             self._stash_service_fields()
@@ -523,14 +526,14 @@ class SettingsDialog(wx.Dialog):
     def _counts_text(self):
         """How many keys each service has saved, longest form."""
         parts = []
-        for key, label in config.SERVICE_LABELS:
+        for key, service in catalog.SERVICES.items():
             count = len(self.service_state[key]["api_keys"])
             if count:
-                parts.append("%s %d" % (label.split()[0], count))
+                parts.append("%s %d" % (service.label.split()[0], count))
         saved = ", ".join(parts) if parts else "none"
         outside = [
-            api_keys.variable(key, self.service_state[key]["base_url"])
-            for key, _label in config.SERVICE_LABELS
+            catalog.key_variable(key, self.service_state[key]["base_url"])
+            for key in catalog.SERVICES
             if self._environment_line(key)
         ]
         if not outside:
@@ -545,7 +548,7 @@ class SettingsDialog(wx.Dialog):
             return []
         ending = ", ending %s" % key[-4:] if len(key) >= 8 else ""
         return [
-            "From the environment variable %s%s" % (api_keys.variable(service, address), ending)
+            "From the environment variable %s%s" % (catalog.key_variable(service, address), ending)
         ]
 
     def _usable_keys(self, service):
@@ -561,7 +564,7 @@ class SettingsDialog(wx.Dialog):
         """
         state = self.service_state[self.current_service]
         keys = state["api_keys"]
-        lines = [config.describe_api_key(position, key) for position, key in enumerate(keys, 1)]
+        lines = [api_keys.describe(position, key) for position, key in enumerate(keys, 1)]
         self.api_keys.Set(lines or self._environment_line(self.current_service))
         if keys and select is not None:
             self.api_keys.SetSelection(max(0, min(select, len(keys) - 1)))
@@ -609,7 +612,7 @@ class SettingsDialog(wx.Dialog):
         if key in state["api_keys"] and state["api_keys"].index(key) != index:
             wx.MessageBox(
                 "That key is already %s in the list."
-                % config.describe_api_key(state["api_keys"].index(key) + 1, key),
+                % api_keys.describe(state["api_keys"].index(key) + 1, key),
                 title,
                 wx.OK | wx.ICON_INFORMATION,
                 self,
@@ -655,7 +658,7 @@ class SettingsDialog(wx.Dialog):
         index = self._selected_key("Remove a key")
         if index is None:
             return
-        described = config.describe_api_key(index + 1, state["api_keys"][index])
+        described = api_keys.describe(index + 1, state["api_keys"][index])
         if (
             wx.MessageBox(
                 "Remove %s?" % described, "Remove a key", wx.YES_NO | wx.ICON_QUESTION, self
@@ -776,14 +779,14 @@ class SettingsDialog(wx.Dialog):
             self.base_url.SetFocus()
             return
         self.settings["provider"] = self.current_service
-        for key, _label in config.SERVICE_LABELS:
+        for key in catalog.SERVICES:
             state = self.service_state[key]
-            suggestions = config.SUGGESTED_MODELS[key]
+            suggestions = catalog.SERVICES[key].models.suggested
             self.settings["%s_api_keys" % key] = state["api_keys"]
             self.settings["%s_model" % key] = state["model"] or (
                 suggestions[0] if suggestions else ""
             )
-            if key in config.SERVICES_NEEDING_BASE_URL:
+            if catalog.SERVICES[key].needs_address:
                 self.settings["%s_base_url" % key] = state["base_url"]
         self.settings["pages_per_request"] = pages
         self.settings["request_delay_seconds"] = delay

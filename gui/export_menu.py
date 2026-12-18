@@ -11,7 +11,8 @@ import os
 
 import wx
 
-from core import api_keys, export, tts
+from core import app_settings, export, tts
+from core.services import api_keys
 
 # Accelerators kept from when these were separate Book menu items, so
 # they still work for anyone used to them.
@@ -162,9 +163,8 @@ def save_book_as_audio(parent, book, settings):
     else:
         settings["tts_voice"] = voice
         settings["tts_model"] = model
-    from core import config
 
-    config.save_settings(settings)
+    app_settings.save(settings)
 
     dialog = wx.FileDialog(
         parent,

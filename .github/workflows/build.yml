@@ -46,6 +46,7 @@ jobs:
           --exclude-module tkinter
           --icon assets/AccessibleMangaReader.ico
           --add-data "assets/AccessibleMangaReader.ico;assets"
+          --add-data "data;data"
           --collect-all espeakng_loader
           --collect-all kokoro_onnx
           --collect-data language_tags

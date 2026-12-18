@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from core import api_client, config, processor, series
+from core import api_client, app_settings, processor, series
 
 from .conftest import MakeBook
 
@@ -41,7 +41,7 @@ class Reader:
 def read(monkeypatch: pytest.MonkeyPatch) -> Any:
     def run(book: Any, reader: Reader) -> Any:
         monkeypatch.setattr(api_client, "create_client", lambda _settings: reader)
-        settings = {**config.DEFAULT_SETTINGS, "pages_per_request": 1, "request_delay_seconds": 0}
+        settings = {**app_settings.DEFAULTS, "pages_per_request": 1, "request_delay_seconds": 0}
         return processor.process_book(book, settings)
 
     return run

@@ -1,6 +1,7 @@
 import pytest
 
-from core import api_client, api_keys
+from core import api_client
+from core.services import api_keys, catalog
 
 TOGETHER = "https://api.together.xyz/v1"
 
@@ -37,7 +38,7 @@ def test_without_any_key_there_is_nothing_to_try() -> None:
     ],
 )
 def test_a_service_of_your_own_uses_the_variable_of_its_address(address: str, name: str) -> None:
-    assert api_keys.variable("custom", address) == name
+    assert catalog.key_variable("custom", address) == name
 
 
 def test_a_model_on_this_computer_needs_no_key() -> None:

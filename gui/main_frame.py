@@ -11,7 +11,8 @@ import webbrowser
 
 import wx
 
-from core import api_keys, config, diagnostics, extract, install, jobs, library, updates
+from core import app_settings, config, diagnostics, extract, install, jobs, library, updates
+from core.services import api_keys
 
 from . import appicon, character_bank, export_menu, manual, reading_options
 from . import keys as keyhelp
@@ -89,7 +90,7 @@ def import_summary(imported, already, failed):
 class MainFrame(wx.Frame):
     def __init__(self):
         super().__init__(None, title=config.APP_NAME, size=(760, 520))
-        self.settings = config.load_settings()
+        self.settings = app_settings.load()
         diagnostics.start(self.settings)
         self.books = []
 
@@ -1025,7 +1026,7 @@ class MainFrame(wx.Frame):
         dialog = SettingsDialog(self, self.settings)
         if dialog.ShowModal() == wx.ID_OK:
             self.settings = dialog.settings
-            config.save_settings(self.settings)
+            app_settings.save(self.settings)
             # Turning the log on takes effect at once rather than at
             # the next start, since it is turned on to catch something
             # that is happening now.
@@ -1111,7 +1112,7 @@ class MainFrame(wx.Frame):
         asset, kind = dialog.asset, dialog.kind
         if dialog.dismissed():
             self.settings["dismissed_update_version"] = update.version
-            config.save_settings(self.settings)
+            app_settings.save(self.settings)
         dialog.Destroy()
         if answer == wx.ID_YES:
             webbrowser.open(update.url)

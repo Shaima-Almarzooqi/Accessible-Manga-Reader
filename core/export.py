@@ -28,8 +28,8 @@ import time
 import xml.sax.saxutils as _xml
 import zipfile
 
-from . import config, html_export, library, prompts
 from . import diagnostics as diag
+from . import html_export, languages, library, prompts
 
 
 @contextlib.contextmanager
@@ -125,7 +125,7 @@ def write_html(book, path, show_panel_labels=True, language="en"):
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(
             html_export.build_html(
-                book, show_panel_labels=show_panel_labels, language=config.language_code(language)
+                book, show_panel_labels=show_panel_labels, language=languages.code(language)
             )
         )
 
@@ -156,7 +156,7 @@ def _epub_body(items):
 def _epub_nav(items, language):
     """A navigation document listing every page, so a reading app can
     jump straight to one."""
-    direction = "rtl" if config.is_rtl(language) else "ltr"
+    direction = "rtl" if languages.is_rtl(language) else "ltr"
     links = []
     for index, (kind, text) in enumerate(items):
         if kind == "h2":
@@ -181,8 +181,8 @@ def write_epub(book, path, show_panel_labels=True, language="en"):
     plus a little metadata, and doing it here keeps the app dependency
     free and the markup exactly as accessible as we want it.
     """
-    language = config.language_code(language)
-    direction = "rtl" if config.is_rtl(language) else "ltr"
+    language = languages.code(language)
+    direction = "rtl" if languages.is_rtl(language) else "ltr"
     items = book_outline(book, show_panel_labels=show_panel_labels)
     title = book.title or "Book"
 
@@ -303,8 +303,8 @@ def write_docx(book, path, show_panel_labels=True, language="en"):
     XML, and writing it here avoids a dependency while guaranteeing real
     heading styles rather than text that merely looks big.
     """
-    language = config.language_code(language)
-    rtl = config.is_rtl(language)
+    language = languages.code(language)
+    rtl = languages.is_rtl(language)
     items = book_outline(book, show_panel_labels=show_panel_labels)
     body = []
     for kind, text in items:
@@ -480,9 +480,9 @@ def _write_tagged_pdf(book, path, show_panel_labels, language, diagnostics=None)
         diagnostics["success"] = False
         return False
 
-    language = config.language_code(language)
+    language = languages.code(language)
     diagnostics["language"] = language
-    diagnostics["direction"] = "rtl" if config.is_rtl(language) else "ltr"
+    diagnostics["direction"] = "rtl" if languages.is_rtl(language) else "ltr"
     document = html_export.build_html(book, show_panel_labels=show_panel_labels, language=language)
     workspace = tempfile.mkdtemp(prefix="amr-pdf-")
     source = os.path.join(workspace, "book.html")

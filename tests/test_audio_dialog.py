@@ -1,4 +1,4 @@
-from core import config
+from core import app_settings
 from gui import audio_dialog
 
 from .conftest import Keep, MakeBook
@@ -9,7 +9,7 @@ def test_the_window_explains_both_engines_without_ranking_them(
     keep: Keep, make_book: MakeBook
 ) -> None:
     book = make_book("A Book", read=2)
-    dialog = keep(audio_dialog.AudioOptionsDialog(None, book, config.load_settings()))
+    dialog = keep(audio_dialog.AudioOptionsDialog(None, book, app_settings.load()))
     shown = " ".join(control.GetLabel() for control in inside(dialog)).replace("\n", " ").lower()
     assert "about the options" in shown
     assert "one-time model and voice download" in shown

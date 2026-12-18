@@ -3,7 +3,7 @@ import tempfile
 import types
 import unittest
 
-from core import config, library, prompts
+from core import app_settings, languages, library, prompts
 
 
 class TestPromptParsing(unittest.TestCase):
@@ -207,9 +207,9 @@ class TestStoryNarrationStyle(unittest.TestCase):
 
     def test_original_language_story_instructions_read_naturally(self):
         prompt = prompts.build_system_prompt(
-            "manga", "detailed", config.ORIGINAL_LANGUAGE, script_style="story"
+            "manga", "detailed", languages.ORIGINAL, script_style="story"
         )
-        self.assertNotIn(config.ORIGINAL_LANGUAGE, prompt)
+        self.assertNotIn(languages.ORIGINAL, prompt)
         self.assertIn("the language the comic's dialogue is printed in", prompt)
 
     def test_story_continuity_is_context_not_text_to_repeat(self):
@@ -251,9 +251,9 @@ class TestStoryNarrationStyle(unittest.TestCase):
 
 class TestLanguageSetting(unittest.TestCase):
     def test_suggested_languages_offered(self):
-        self.assertIn("English", config.SUGGESTED_LANGUAGES)
-        self.assertIn("Arabic", config.SUGGESTED_LANGUAGES)
-        self.assertIn("Japanese", config.SUGGESTED_LANGUAGES)
+        self.assertIn("English", languages.OFFERED)
+        self.assertIn("Arabic", languages.OFFERED)
+        self.assertIn("Japanese", languages.OFFERED)
 
     def test_any_language_reaches_the_prompt(self):
         # The box stays editable, so a language not on the list must
@@ -280,7 +280,7 @@ class TestLanguageSetting(unittest.TestCase):
         # note, so the template now carries placeholders instead and
         # there is no English label left to copy.
         for comic_type in prompts.COMIC_TYPE_TEXT:
-            for language in ("English", "Arabic", config.ORIGINAL_LANGUAGE):
+            for language in ("English", "Arabic", languages.ORIGINAL):
                 prompt = prompts.build_system_prompt(comic_type, "detailed", language)
                 self.assertIn("<NARRATION>", prompt)
                 self.assertIn("<SFX>", prompt)
@@ -399,7 +399,7 @@ class TestCopyingTheTextRatherThanRewordingIt(unittest.TestCase):
     def test_the_rules_hold_when_translating_too(self):
         # Translating changes the choice of words and nothing else:
         # the capitals and the one-line-per-bubble count still hold.
-        for language in ("English", "Arabic", config.ORIGINAL_LANGUAGE):
+        for language in ("English", "Arabic", languages.ORIGINAL):
             prompt = self._prompt(language)
             self.assertIn(
                 "Translate an all-capitals line into all capital letters", prompt, language
@@ -424,7 +424,7 @@ class TestCopyingTheTextRatherThanRewordingIt(unittest.TestCase):
     def test_the_language_is_read_off_the_bubbles(self):
         # Two models wrote their descriptions in a language with no
         # presence on the page at all.
-        prompt = self._prompt(config.ORIGINAL_LANGUAGE)
+        prompt = self._prompt(languages.ORIGINAL)
         self.assertIn("inside the speech bubbles", prompt)
         self.assertIn("Do not decide it from the setting", prompt)
         self.assertIn("printed in English is an English comic", prompt)
@@ -520,7 +520,7 @@ class TestPanelLabelStripping(unittest.TestCase):
         self.assertIn("Page 2 of 9", stripped)
 
     def test_default_setting_shows_labels(self):
-        self.assertTrue(config.DEFAULT_SETTINGS["show_panel_labels"])
+        self.assertTrue(app_settings.DEFAULTS["show_panel_labels"])
 
 
 class TestComicTypes(unittest.TestCase):
@@ -990,12 +990,12 @@ class TestOriginalLanguageReadsProperly(unittest.TestCase):
         return prompts.build_system_prompt("manga", "extensive", language)
 
     def test_no_doubled_article_anywhere(self):
-        prompt = self._prompt(config.ORIGINAL_LANGUAGE)
+        prompt = self._prompt(languages.ORIGINAL)
         for stutter in ("the the ", "the ordinary the ", "a the "):
             self.assertNotIn(stutter, prompt, stutter)
 
     def test_the_placeholder_instruction_is_readable(self):
-        prompt = self._prompt(config.ORIGINAL_LANGUAGE)
+        prompt = self._prompt(languages.ORIGINAL)
         self.assertIn(
             "in the language this script is being written in, "
             "which is the language the comic's dialogue is "
@@ -1014,7 +1014,7 @@ class TestOriginalLanguageReadsProperly(unittest.TestCase):
         read. ORIGINAL_RULE always said "the language its dialogue is
         printed in"; the shorter phrase lost that.
         """
-        prompt = self._prompt(config.ORIGINAL_LANGUAGE)
+        prompt = self._prompt(languages.ORIGINAL)
         self.assertNotIn("the comic's own language", prompt)
         self.assertIn("the language the comic's dialogue is printed in", prompt)
 
@@ -1030,7 +1030,7 @@ class TestOriginalLanguageReadsProperly(unittest.TestCase):
         # them. The note introduces them once and stops there. A
         # LABELS line that names them instead of words is dropped
         # in code, where the model never sees it.
-        for language in ("English", "Arabic", config.ORIGINAL_LANGUAGE):
+        for language in ("English", "Arabic", languages.ORIGINAL):
             prompt = self._prompt(language)
             self.assertNotIn("is not replacing them", prompt)
             self.assertNotIn("are not words and must never appear", prompt)

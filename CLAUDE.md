@@ -16,8 +16,8 @@ below, and offers the result to the original project (`upstream`). Licence: GPL-
     .venv\Scripts\python check.py                every check: layout, lint, types, tests
 
 The app keeps its data in `%APPDATA%\<APP_NAME>`. `tests/conftest.py` points the tests elsewhere; do the
-same by hand for an experiment. Building with PyInstaller happens in `.github/workflows`; a new
-data file must be added there with `--add-data`, or it is missing from the packaged app.
+same by hand for an experiment. Building with PyInstaller happens in `.github/workflows`; `data/`
+goes along whole; a new folder must be added there with `--add-data`, or the packaged app misses it.
 
 ## Rules
 
@@ -50,9 +50,13 @@ by string key in about 100 places, and almost nothing has type hints.
 
 Target, one package per capability:
 
-    core/settings/    typed settings: load, save, migrate
-    core/services/    ServiceClient with the one request loop; subclasses Gemini, Anthropic,
-                      OpenAICompatible only build a payload and read an answer; key rotation; model lists
+    core/config.py         who the app is, where its files are          done
+    core/app_settings.py   what the reader chose, typed                 done
+    core/data.py           reads data/                                  done
+    core/languages.py      language tags and reading direction          done
+    core/services/    catalog (services and models), api_keys           done
+                      ServiceClient with the one request loop; subclasses Gemini, Anthropic,
+                      OpenAICompatible only build a payload and read an answer; key rotation
     core/prompts/     build a request text, parse an answer
     core/reading/     the run over a book: batches, page images, character bank, reference pictures
     core/library/     books and their order
@@ -60,12 +64,13 @@ Target, one package per capability:
     core/export/      one module per format over one shared document model
     core/update/      finding and installing a new version
     gui/              one window per module
-    data/             models.toml, services.toml, languages.toml, settings.toml, prompts/
+    data/             services.toml, models.toml, languages.toml; later prompts/
     tests/            mirrors core/, one file per module
     quality/          measures reading quality, not shipped
 
-Data files are TOML, read with `tomllib`. Settings are a dataclass, so a misspelt key is a type error
-instead of a silent default.
+Data files are TOML, read with `tomllib`; the rules an entry has to keep are in `tests/test_catalog.py`.
+Settings are a `TypedDict`: the same dictionary as in the file, but a misspelt key is a type error instead
+of a silent default. Their default values stay in `app_settings.py`, one place for name, type and value.
 
 **Interface text** leaves the code: one file per language in `locale/`, English included, looked up by
 key. Not gettext, which keeps the English sentence in the code. The format must handle plurals for
@@ -106,7 +111,7 @@ the app for what a reader can do, this file for architecture, rules and what is 
 9. Speech, export and update.
 10. The defects that remain, then the improvements, one commit each.
 
-Done: 1 and 2.
+Done: 1, 2 and 3.
 
 ## Defects
 
@@ -155,7 +160,7 @@ The app itself:
     for every asset: check that. `install.download`, `updates`.
 16. API keys entered in Settings are stored as plain text in `settings.json`. A desktop app should hand them
     to the Windows Credential Manager (`keyring` does that). Keys in environment variables already work, see
-    `core/api_keys.py`, the one place that decides which keys a service can use.
+    `core/services/api_keys.py`, the one place that decides which keys a service can use.
 17. The updater's address is upstream's, so a build of this fork would "update" itself to upstream.
 18. Dependencies have lower bounds only, so two builds of one commit can differ.
 19. The text field in the reader and in the contact window has no name; NVDA says only that it is a field.

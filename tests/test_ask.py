@@ -1,7 +1,7 @@
 import os
 import unittest
 
-from core import config, library, prompts
+from core import app_settings, library, prompts
 from tests.helpers import WorkspaceTestCase, make_test_image
 
 
@@ -21,7 +21,7 @@ class TestAskFeature(WorkspaceTestCase):
     def test_ask_system_prompt_is_grounded_and_localised(self):
         from core import ask
 
-        settings = dict(config.DEFAULT_SETTINGS)
+        settings = dict(app_settings.DEFAULTS)
         settings["output_language"] = "Arabic"
         prompt = ask.build_ask_system_prompt(settings)
         self.assertIn("blind reader's question", prompt)
@@ -60,7 +60,7 @@ class TestAskFeature(WorkspaceTestCase):
         api_client.create_client = lambda settings: fake
         try:
             book = self._book()
-            settings = dict(config.DEFAULT_SETTINGS)
+            settings = dict(app_settings.DEFAULTS)
             settings["gemini_api_keys"] = ["k"]
             answer = ask.ask_question(book, settings, "Whose door?", list(range(1, 30)))
         finally:
@@ -114,7 +114,7 @@ class TestAskAnswerFormatting(unittest.TestCase):
     def test_ask_prompt_forbids_markdown(self):
         from core import ask
 
-        prompt = ask.build_ask_system_prompt(dict(config.DEFAULT_SETTINGS))
+        prompt = ask.build_ask_system_prompt(dict(app_settings.DEFAULTS))
         self.assertIn("do not use Markdown", prompt)
 
 

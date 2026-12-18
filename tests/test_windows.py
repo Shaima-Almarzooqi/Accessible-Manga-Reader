@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 import wx
 
-from core import config, series, updates
+from core import app_settings, series, updates
 from gui import (
     ask_dialog,
     audio_dialog,
@@ -40,7 +40,7 @@ def bank() -> dict[str, Any]:
 
 
 # How to open each window, given a book and the settings.
-WINDOWS: dict[str, Callable[[Any, dict[str, Any]], Any]] = {
+WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
     "AskDialog": lambda book, settings: ask_dialog.AskDialog(None, book, settings, 1),
     "AudioOptionsDialog": lambda book, settings: audio_dialog.AudioOptionsDialog(
         None, book, settings
@@ -93,7 +93,7 @@ def inside(window: Any) -> Iterator[Any]:
 
 def open_window(name: str, keep: Keep, make_book: MakeBook) -> Any:
     book = make_book("A Book", pages=2, read=2)
-    return keep(WINDOWS[name](book, config.load_settings()))
+    return keep(WINDOWS[name](book, app_settings.load()))
 
 
 @pytest.fixture(params=sorted(WINDOWS))

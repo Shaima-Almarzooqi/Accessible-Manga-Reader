@@ -8,7 +8,7 @@ import pytest
 import wx
 from PIL import Image
 
-from core import config, jobs, library
+from core import app_settings, jobs, library
 from gui import character_bank, main_frame, reading_options
 from gui.settings_dialog import SettingsDialog
 
@@ -233,7 +233,7 @@ def test_changed_settings_are_saved(
 
     monkeypatch.setattr(SettingsDialog, "ShowModal", change)
     open_app().on_settings(None)
-    assert config.load_settings()["verbosity"] == "concise"
+    assert app_settings.load()["verbosity"] == "concise"
 
 
 def test_closing_settings_with_an_empty_library_says_nothing(
