@@ -297,7 +297,11 @@ class _Run:
                 build_content(images, images.values(), question),
                 self.cancel_check,
             )
+            # After that the reader can have the bank open, and this one is older.
+            self._stop_if_cancelled()
             added = self.bank.add_pictures(answer, images)
+        except CancelledError:
+            raise
         except (ApiError, OSError) as error:
             diagnostics.failure("bank", "no pictures", error)
             self._say(tr("reading-character-bank-no-new"))

@@ -214,3 +214,27 @@ def test_the_reader_hears_who_was_added(
         on_progress=lambda message, _done, _total: heard.append(message),
     )
     assert [message for message in heard[2:] if message.startswith("Character bank")] == said
+
+
+def test_a_picture_that_comes_after_the_reader_stopped_leaves_the_bank_alone(
+    make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """By then the reader can have the bank open. The run would put its own copy back."""
+    stopped: list[bool] = []
+
+    class StoppedWhileLooking(Reader):
+        def request_scripts(self, system: str, content: list[Any], cancel_check: Any = None) -> str:
+            answer = super().request_scripts(system, content, cancel_check)
+            if self.looking:
+                stopped.append(True)
+                record = series.load_series(DIARY)
+                record["characters"][0]["description"] = "Typed by the reader."
+                series.save_series(record)
+            return answer
+
+    monkeypatch.setattr(connect, "create_client", lambda _settings: StoppedWhileLooking("Ann Vale"))
+    book = make_book("Volume 1", pages=2, series=DIARY)
+    settings = {**app_settings.DEFAULTS, "pages_per_request": 1}
+    assert reading.process_book(book, settings, cancel_check=lambda: bool(stopped)).cancelled
+    (ann,) = series.load_series(DIARY)["characters"]
+    assert (ann["description"], ann["pictures"]) == ("Typed by the reader.", [])
