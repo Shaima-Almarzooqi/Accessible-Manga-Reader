@@ -7,7 +7,7 @@ import wx
 from core import library
 from core.texts import tr
 from gui import busy
-from gui.messages import ask, complain, tell
+from gui.messages import ask, ask_text, complain, tell
 
 if TYPE_CHECKING:
     from .window import MainFrame
@@ -24,11 +24,9 @@ class Shelf:
         book = self.list.the_one()
         if not book:
             return
-        dialog = wx.TextEntryDialog(
-            self.window, tr("library-new-title"), tr("library-rename-book"), value=book.title
+        title = ask_text(
+            self.window, tr("library-new-title"), tr("library-rename-book"), book.title
         )
-        title = dialog.GetValue().strip() if dialog.ShowModal() == wx.ID_OK else ""
-        dialog.Destroy()
         if title:
             book.title = title
             book.save()

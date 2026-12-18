@@ -26,7 +26,7 @@ from core.texts import tr
 from . import keys as keyhelp
 from .bases import Dialog
 from .file_types import file_type
-from .messages import ask, complain, tell
+from .messages import ask, ask_text, complain, tell
 
 
 def _describe_character(character):
@@ -115,13 +115,10 @@ class PicturesDialog(Dialog):
         chosen = dialog.GetPath()
         dialog.Destroy()
 
-        described = wx.TextEntryDialog(
+        description = ask_text(
             self, tr("bank-describe-picture-few-words"), tr("bank-add-picture-title")
         )
-        pressed = described.ShowModal()
-        description = described.GetValue().strip()
-        described.Destroy()
-        if pressed != wx.ID_OK:
+        if description is None:
             self.pictures.SetFocus()
             return
 
@@ -237,19 +234,12 @@ class CharactersDialog(Dialog):
 
     def _ask(self, title, name="", description=""):
         """Name and description in one dialog."""
-        dialog = wx.TextEntryDialog(self, tr("bank-name"), title, name)
-        pressed = dialog.ShowModal()
-        got_name = dialog.GetValue().strip()
-        dialog.Destroy()
-        if pressed != wx.ID_OK or not got_name:
+        got_name = ask_text(self, tr("bank-name"), title, name)
+        if not got_name:
             return None, None
-        dialog = wx.TextEntryDialog(
-            self, tr("bank-describe-few-words-optional", got_name=got_name), title, description
-        )
-        pressed = dialog.ShowModal()
-        got_description = dialog.GetValue().strip()
-        dialog.Destroy()
-        if pressed != wx.ID_OK:
+        question = tr("bank-describe-few-words-optional", got_name=got_name)
+        got_description = ask_text(self, question, title, description)
+        if got_description is None:
             return None, None
         return got_name, got_description
 
