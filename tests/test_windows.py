@@ -125,7 +125,7 @@ NAMED_BY_THE_TEXT_BEFORE = (wx.TextCtrl, wx.ComboBox, wx.Choice, wx.ListBox, wx.
 NAMED_BY_THEMSELVES = (wx.Button, wx.CheckBox, wx.RadioBox)
 
 # A defect in CLAUDE.md. A window leaves this list when its field gets a name.
-NAMELESS_SO_FAR = {"ContactDialog": ["TextCtrl"], "ReaderFrame": ["TextCtrl"]}
+NAMELESS_SO_FAR = {"ReaderFrame": ["TextCtrl"]}
 
 
 def test_every_control_has_a_name_to_read_out(window: Any) -> None:

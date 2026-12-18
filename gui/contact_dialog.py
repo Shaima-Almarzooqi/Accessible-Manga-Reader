@@ -17,9 +17,8 @@ class ContactDialog(Dialog):
 
     def __init__(self, parent: wx.Window | None) -> None:
         super().__init__(parent, title=tr("library-contact-developer-by-email-title"))
-        self.address = wx.TextCtrl(
-            self, value=tr("library-email", contact_email=CONTACT_EMAIL), style=wx.TE_READONLY
-        )
+        label = wx.StaticText(self, label=tr("library-email-address"))
+        self.address = wx.TextCtrl(self, value=CONTACT_EMAIL, style=wx.TE_READONLY)
         copy_button = wx.Button(self, label=tr("library-copy-email-address"))
         copy_button.Bind(wx.EVT_BUTTON, self._on_copy)
         mail_button = wx.Button(self, label=tr("library-open-email-program"))
@@ -33,6 +32,7 @@ class ContactDialog(Dialog):
         buttons.Add(mail_button, 0, wx.RIGHT, 6)
         buttons.Add(close_button, 0)
         sizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(label, 0, wx.LEFT | wx.TOP, 8)
         sizer.Add(self.address, 0, wx.EXPAND | wx.ALL, 8)
         sizer.Add(buttons, 0, wx.ALL, 8)
         self.SetSizerAndFit(sizer)
