@@ -20,6 +20,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 ### Fixed
 
+- Claude reads books with a character bank. The reference pictures were sent under a false name, and Claude
+  refuses a request for that, so a run stopped at the first picture that was saved.
 - Closing Settings with an empty library no longer says to select a book first. Every new reader met this,
   since Settings is where the API key goes.
 - Refresh model list works for a service that answers with a bare list, as Together does. Models that draw,

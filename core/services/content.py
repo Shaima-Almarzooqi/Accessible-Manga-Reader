@@ -16,8 +16,14 @@ def _image(path: str) -> Block:
     return {"type": "image", "path": path}
 
 
-def encode_image(path: str) -> str:
-    return base64.standard_b64encode(Path(path).read_bytes()).decode("ascii")
+# How a file of each kind begins. Not the name: a reader can add any picture to the bank.
+_KINDS = {b"\x89PNG": "image/png", b"GIF8": "image/gif", b"RIFF": "image/webp"}
+
+
+def read_image(path: str) -> tuple[str, str]:
+    """What kind of picture it is, which Claude checks, and the picture as text."""
+    data = Path(path).read_bytes()
+    return _KINDS.get(data[:4], "image/jpeg"), base64.standard_b64encode(data).decode("ascii")
 
 
 def build_content(

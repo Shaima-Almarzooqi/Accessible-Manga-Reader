@@ -1,13 +1,16 @@
 """Setting up a service: what is missing, which models there are, and whether the keys work."""
 
+import base64
+from pathlib import Path
 from typing import Any
 
 import pytest
 import requests
+from PIL import Image
 
 from core import app_settings
 from core.services import connect
-from core.services.content import build_content
+from core.services.content import build_content, read_image
 from core.services.errors import ApiError, http_hint
 from tests.internet import TOGETHER, Internet, refusal, reply
 
@@ -173,3 +176,13 @@ def test_only_a_status_we_know_gets_advice() -> None:
     known = (400, 401, 403, 404, 413, 422, 429, 500, 502, 503, 504, 529)
     assert all(http_hint(status) for status in known)
     assert http_hint(418) == ""
+
+
+@pytest.mark.parametrize("kind", ["PNG", "JPEG", "GIF", "WEBP"])
+def test_a_picture_is_sent_as_what_it_is(tmp_path: Path, kind: str) -> None:
+    """Whatever it is called: Claude refuses a whole request for one that is not what it says."""
+    picture = tmp_path / "from the reader.jpg"
+    Image.new("RGB", (4, 4)).save(picture, kind)
+    said, data = read_image(str(picture))
+    assert said == f"image/{kind.lower()}"
+    assert base64.b64decode(data) == picture.read_bytes()

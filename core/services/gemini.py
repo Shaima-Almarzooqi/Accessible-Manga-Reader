@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from core import diagnostics
 
 from .client import ServiceClient
-from .content import Block, encode_image
+from .content import Block, read_image
 from .errors import UNEXPLAINED_LIMIT, ApiError, RateLimitError, service_message
 
 if TYPE_CHECKING:
@@ -182,5 +182,5 @@ def _dicts(entries: Any) -> list[dict[str, Any]]:
 def _part(block: Block) -> dict[str, Any]:
     if block["type"] == "text":
         return {"text": block["text"]}
-    data = encode_image(block["path"])
-    return {"inline_data": {"mime_type": "image/jpeg", "data": data}}
+    kind, data = read_image(block["path"])
+    return {"inline_data": {"mime_type": kind, "data": data}}

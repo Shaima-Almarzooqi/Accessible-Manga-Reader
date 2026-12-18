@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 from .client import ServiceClient
-from .content import Block, encode_image
+from .content import Block, read_image
 from .errors import UNEXPLAINED_LIMIT, ApiError, RateLimitError, retry_after, service_error
 
 if TYPE_CHECKING:
@@ -101,5 +101,5 @@ def _asks_too_much_at_once(explanation: str) -> bool:
 def _part(block: Block) -> dict[str, Any]:
     if block["type"] == "text":
         return {"type": "text", "text": block["text"]}
-    data = encode_image(block["path"])
-    return {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{data}"}}
+    kind, data = read_image(block["path"])
+    return {"type": "image_url", "image_url": {"url": f"data:{kind};base64,{data}"}}

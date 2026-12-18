@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from .client import ServiceClient
-from .content import Block, encode_image
+from .content import Block, read_image
 from .errors import ApiError
 
 
@@ -44,6 +44,6 @@ class AnthropicClient(ServiceClient):
 def _part(block: Block) -> dict[str, Any]:
     if block["type"] == "text":
         return {"type": "text", "text": block["text"]}
-    data = encode_image(block["path"])
-    source = {"type": "base64", "media_type": "image/jpeg", "data": data}
+    kind, data = read_image(block["path"])
+    source = {"type": "base64", "media_type": kind, "data": data}
     return {"type": "image", "source": source}

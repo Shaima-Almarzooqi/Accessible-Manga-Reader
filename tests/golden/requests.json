@@ -19,7 +19,7 @@
      },
      {
       "inline_data": {
-       "mime_type": "image/jpeg",
+       "mime_type": "image/png",
        "data": "iVBORw0KGgo="
       }
      },
@@ -86,7 +86,7 @@
       "type": "image",
       "source": {
        "type": "base64",
-       "media_type": "image/jpeg",
+       "media_type": "image/png",
        "data": "iVBORw0KGgo="
       }
      },
@@ -135,7 +135,7 @@
      {
       "type": "image_url",
       "image_url": {
-       "url": "data:image/jpeg;base64,iVBORw0KGgo="
+       "url": "data:image/png;base64,iVBORw0KGgo="
       }
      },
      {
@@ -182,7 +182,7 @@
      {
       "type": "image_url",
       "image_url": {
-       "url": "data:image/jpeg;base64,iVBORw0KGgo="
+       "url": "data:image/png;base64,iVBORw0KGgo="
       }
      },
      {
@@ -229,7 +229,7 @@
      {
       "type": "image_url",
       "image_url": {
-       "url": "data:image/jpeg;base64,iVBORw0KGgo="
+       "url": "data:image/png;base64,iVBORw0KGgo="
       }
      },
      {
