@@ -21,4 +21,4 @@ def test_the_report_says_what_works_and_what_failed(
 
 
 def test_the_main_window_can_be_loaded(app_data: Path) -> None:
-    assert "gui.main_frame" in self_test.CHECKS["start"]()
+    assert "MainFrame" in self_test.CHECKS["start"]()

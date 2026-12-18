@@ -7,11 +7,10 @@ import pytest
 import wx
 
 from core import install, updates
-from gui import main_frame
+from gui.update_dialog import UpdateDialog
+from gui.update_download import UpdateDownloadWindow
 
 from .conftest import Keep, let_closed_windows_go
-
-HOME = main_frame
 
 ASSET = updates.Asset("app.zip", "https://example.com/app.zip", 3)
 UPDATE = updates.Update("9.9.9", "", "https://example.com", [ASSET])
@@ -35,7 +34,7 @@ def test_it_offers_what_this_copy_can_do(
     monkeypatch.setattr(install, "install_kind", lambda: kind)
     monkeypatch.setattr(install, "choose_asset", lambda _assets, _kind: ASSET)
     monkeypatch.setattr(install, "can_update_here", lambda _kind: refusal)
-    dialog = keep(HOME.UpdateDialog(None, UPDATE))
+    dialog = keep(UpdateDialog(None, UPDATE))
     said = " ".join(labels(dialog))
     assert "Version 9.9.9" in said
     assert all(text in said for text in [*offered, "&Not now"])
@@ -56,7 +55,7 @@ def download(keep: Keep, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any
 
     def run(kind: str, fetch: Any, parent: Any = None) -> Any:
         monkeypatch.setattr(install, "download", fetch)
-        window = keep(HOME.UpdateDownloadWindow(parent, UPDATE, ASSET, kind))
+        window = keep(UpdateDownloadWindow(parent, UPDATE, ASSET, kind))
         # The window that hands over is gone right after its last words.
         said: list[str] = []
         monkeypatch.setattr(window, "_say", said.append)

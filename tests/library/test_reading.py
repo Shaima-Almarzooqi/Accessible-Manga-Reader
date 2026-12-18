@@ -1,0 +1,270 @@
+from collections.abc import Callable
+from typing import Any
+from unittest.mock import MagicMock
+
+import pytest
+import wx
+
+from core import jobs
+from gui import character_bank, reading_options
+from gui.library import reading
+from gui.reprocess_dialog import SCOPE_WHOLE_BOOK
+from tests.conftest import MakeBook, Questions
+
+from .conftest import OpenApp, answers_with, choose, only_book
+
+
+def test_a_new_book_gets_its_reading_options_first(
+    open_app: OpenApp,
+    make_book: MakeBook,
+    runs: list[Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    make_book("New")
+    asked = []
+
+    def show(_parent: Any, book: Any, before_processing: bool) -> str:
+        asked.append((book.title, before_processing))
+        return "panel"
+
+    monkeypatch.setattr(reading_options, "show", show)
+    choose(open_app("New"), "Process or resume")
+    assert (asked, runs) == ([("New", True)], [("New", None)])
+
+
+def test_cancelling_the_reading_options_cancels_the_run(
+    open_app: OpenApp,
+    make_book: MakeBook,
+    runs: list[Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    make_book("New")
+    monkeypatch.setattr(reading_options, "show", lambda *_a, **_k: "")
+    choose(open_app("New"), "Process or resume")
+    assert runs == []
+
+
+def test_the_reading_options_can_be_skipped(
+    open_app: OpenApp,
+    make_book: MakeBook,
+    runs: list[Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    make_book("New")
+    frame = open_app("New")
+    frame.settings["show_reading_options"] = False
+    monkeypatch.setattr(reading_options, "show", lambda *_a, **_k: pytest.fail("asked anyway"))
+    choose(frame, "Process or resume")
+    assert runs == [("New", None)]
+
+
+def test_a_book_read_halfway_goes_on_without_asking(
+    open_app: OpenApp,
+    make_book: MakeBook,
+    runs: list[Any],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    make_book("Half", pages=3, read=1)
+    monkeypatch.setattr(reading_options, "show", lambda *_a, **_k: pytest.fail("asked again"))
+    choose(open_app("Half"), "Process or resume")
+    assert runs == [("Half", None)]
+
+
+def test_a_finished_book_is_not_read_again(
+    open_app: OpenApp, make_book: MakeBook, runs: list[Any], questions: Questions
+) -> None:
+    make_book("Done", pages=2, read=2)
+    choose(open_app("Done"), "Process or resume")
+    assert runs == []
+    assert "Reprocess pages" in questions.asked[0]
+
+
+def test_a_book_without_its_images_cannot_go_on(
+    open_app: OpenApp, make_book: MakeBook, runs: list[Any], questions: Questions
+) -> None:
+    make_book("Half", pages=2, read=1).delete_page_images()
+    choose(open_app("Half"), "Process or resume")
+    choose(open_app("Half"), "Reprocess pages...")
+    assert runs == []
+    assert "import the original file to continue" in questions.asked[0]
+    assert "import the original file to reprocess" in questions.asked[1]
+
+
+@pytest.mark.parametrize("label", ["Process or resume", "Reprocess pages..."])
+def test_without_a_key_it_says_where_to_enter_one(
+    open_app: OpenApp, make_book: MakeBook, runs: list[Any], questions: Questions, label: str
+) -> None:
+    make_book("Half", pages=2, read=1)
+    frame = open_app("Half")
+    frame.settings["gemini_api_keys"] = []
+    choose(frame, label)
+    assert runs == []
+    assert "Enter an API key in Settings" in questions.asked[0]
+
+
+@pytest.mark.parametrize("label", ["Process or resume", "Reprocess pages..."])
+def test_one_book_at_a_time(
+    open_app: OpenApp,
+    make_book: MakeBook,
+    runs: list[Any],
+    questions: Questions,
+    monkeypatch: pytest.MonkeyPatch,
+    label: str,
+) -> None:
+    make_book("New")
+    frame = open_app("New")
+    monkeypatch.setattr(jobs.registry, "busy_reason", lambda: "Another book is being read.")
+    choose(frame, label)
+    assert (runs, questions.asked) == ([], ["Another book is being read."])
+
+
+@pytest.fixture
+def reprocess(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """The window that asks which pages. Closed at once with the pages it is given."""
+    window = MagicMock()
+    window.ShowModal.return_value = wx.ID_OK
+    window.scope, window.pages = SCOPE_WHOLE_BOOK, []
+    monkeypatch.setattr(reading, "ReprocessDialog", MagicMock(return_value=window))
+    return window
+
+
+def test_some_pages_are_read_again_with_the_notes_kept(
+    open_app: OpenApp, make_book: MakeBook, runs: list[Any], questions: Questions, reprocess: Any
+) -> None:
+    make_book("A", pages=4, read=3, character_notes="Ann: red hair")
+    reprocess.scope, reprocess.pages = "range", [2, 3]
+    choose(open_app("A"), "Reprocess pages...")
+    assert runs == [("A", [2, 3])]
+    book = only_book()
+    assert (sorted(book.scripts), book.character_notes) == ([1], "Ann: red hair")
+    reprocess.pages = [4]
+    choose(open_app("A"), "Reprocess pages...")
+    assert len(runs) == 1
+    assert "Those pages have not been processed yet" in questions.asked[0]
+
+
+def test_a_whole_book_is_read_again_from_nothing(
+    open_app: OpenApp,
+    make_book: MakeBook,
+    runs: list[Any],
+    reprocess: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(reading_options, "show", lambda *_a, **_k: "panel")
+    make_book("A", pages=2, read=2, character_notes="Ann: red hair", script_style="story")
+    choose(open_app("A"), "Reprocess pages...")
+    book = only_book()
+    assert (book.scripts, book.character_notes, book.script_style) == ({}, "", "")
+    assert runs == [("A", None)]
+
+
+def test_deciding_not_to_reprocess_changes_nothing(
+    open_app: OpenApp, make_book: MakeBook, runs: list[Any], reprocess: Any
+) -> None:
+    make_book("A", pages=2, read=2)
+    reprocess.ShowModal.return_value = wx.ID_CANCEL
+    choose(open_app("A"), "Reprocess pages...")
+    assert (len(only_book().scripts), runs) == (2, [])
+
+
+def test_reprocessing_a_book_that_was_never_read_is_processing_it(
+    open_app: OpenApp, make_book: MakeBook, runs: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(reading_options, "show", lambda *_a, **_k: "panel")
+    make_book("A")
+    choose(open_app("A"), "Reprocess pages...")
+    assert runs == [("A", None)]
+
+
+def test_another_style_means_reading_the_book_again(
+    open_app: OpenApp, make_book: MakeBook, runs: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make_book("A", pages=2, read=2)
+
+    def to_a_story(_parent: Any, book: Any) -> str:
+        book.scripts, book.script_style = {1: "Once"}, "story"
+        book.save()
+        return "story"
+
+    monkeypatch.setattr(reading_options, "show", to_a_story)
+    choose(open_app("A"), "Reading options for this book...")
+    assert runs == [("A", None)]
+    choose(open_app("A"), "Reading options for this book...")
+    assert len(runs) == 1
+
+
+def test_a_book_that_is_not_read_yet_can_be_processed_first(
+    open_app: OpenApp,
+    make_book: MakeBook,
+    readers: list[str],
+    runs: list[Any],
+    questions: Questions,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(reading_options, "show", lambda *_a, **_k: "panel")
+    make_book("A")
+    questions.answers = [wx.NO, wx.YES]
+    choose(open_app("A"), "Read")
+    assert runs == []
+    choose(open_app("A"), "Read")
+    assert (readers, runs) == ([], [("A", None)])
+
+
+@pytest.mark.parametrize(
+    ("chosen", "read", "processed"),
+    [(wx.ID_YES, ["A"], []), (wx.ID_NO, [], [("A", None)]), (wx.ID_CANCEL, [], [])],
+)
+def test_half_a_book_can_be_read_or_finished(
+    open_app: OpenApp,
+    make_book: MakeBook,
+    readers: list[str],
+    runs: list[Any],
+    monkeypatch: pytest.MonkeyPatch,
+    chosen: int,
+    read: list[str],
+    processed: list[Any],
+) -> None:
+    make_book("A", pages=2, read=1)
+    dialog = answers_with(monkeypatch, "MessageDialog", chosen)
+    choose(open_app("A"), "Read")
+    assert (readers, runs) == (read, processed)
+    dialog.SetYesNoCancelLabels.assert_called_once_with("&Read now", "Resume &processing", "Cancel")
+
+
+def test_closing_the_reading_window_marks_the_book_and_can_open_it(
+    open_app: OpenApp, make_book: MakeBook, readers: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Processing goes on beside the library, which hears when it is done."""
+    make_book("A", pages=2, read=1)
+    finish: list[Callable[..., None]] = []
+
+    def start(_parent: Any, _book: Any, _settings: Any, pages: Any, on_finished: Any) -> bool:
+        finish.append(on_finished)
+        return True
+
+    monkeypatch.setattr(reading, "start_processing", start)
+    frame = open_app("A")
+    choose(frame, "Process or resume")
+    finish[0](None, False)
+    assert readers == []
+    finish[0](None, True)
+    assert readers == ["A"]
+
+
+def test_a_book_without_a_series_is_asked_for_one(
+    open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make_book("Harbour Lights v1")
+    chosen = iter(["", "Harbour Lights"])
+    shown: list[str] = []
+
+    def bank(_parent: Any, name: str) -> MagicMock:
+        shown.append(name)
+        return MagicMock()
+
+    monkeypatch.setattr(character_bank, "choose_series", lambda _parent, _book: next(chosen))
+    monkeypatch.setattr(character_bank, "CharactersDialog", bank)
+    for _ in range(3):
+        choose(open_app("Harbour Lights v1"), "Character bank for this series...")
+    assert only_book().series == "Harbour Lights"
+    assert shown == ["Harbour Lights"] * 2

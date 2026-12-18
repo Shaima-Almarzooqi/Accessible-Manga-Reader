@@ -49,7 +49,7 @@ def add_labeled(parent, sizer, label_text, control_factory):
 class SettingsDialog(Dialog):
     def __init__(self, parent, settings):
         super().__init__(parent, title=tr("settings-settings"))
-        self.settings = dict(settings)
+        self.settings = settings.copy()
 
         # Working copy of each service's key and model, so switching the
         # service in the dialog never loses what was typed.

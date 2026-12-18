@@ -548,8 +548,8 @@ class ReaderFrame(wx.Frame):
         is reflected there. Safe to call when there is no such parent.
         """
         parent = self.GetParent()
-        if parent is not None and hasattr(parent, "refresh_books"):
-            parent.refresh_books(select_book=self.book)
+        if parent is not None:
+            parent.book_list.reload(select=self.book)
 
     def on_reprocess_pages(self, event):
         """Send pages to the AI again from inside the reader.

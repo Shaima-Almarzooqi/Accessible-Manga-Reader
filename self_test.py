@@ -15,10 +15,10 @@ from typing import Any
 
 def _start() -> str:
     """Everything the main window needs is there, and the settings can be read."""
-    import gui.main_frame
     from core import app_settings
+    from gui.library import MainFrame
 
-    return f"{gui.main_frame.__name__}, service {app_settings.load()['provider']}"
+    return f"{MainFrame.__name__}, service {app_settings.load()['provider']}"
 
 
 def _pdf() -> str:

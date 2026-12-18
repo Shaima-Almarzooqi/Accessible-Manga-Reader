@@ -20,7 +20,7 @@ def main() -> int:
 
     import wx
 
-    from gui.main_frame import MainFrame
+    from gui.library import MainFrame
 
     app = wx.App()
     frame = MainFrame()

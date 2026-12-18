@@ -48,7 +48,8 @@ ARROW_USING_CONTROLS = (
 COMPOSITE_ARROW_CONTROLS = (wx.RadioBox,)
 
 
-ACTIVATE_KEYS = frozenset({wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER, wx.WXK_SPACE})
+ENTER_KEYS = frozenset({wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER})
+ACTIVATE_KEYS = ENTER_KEYS | {wx.WXK_SPACE}
 
 
 def activate_focused_button(event: wx.KeyEvent, focus: wx.Window | None) -> bool:

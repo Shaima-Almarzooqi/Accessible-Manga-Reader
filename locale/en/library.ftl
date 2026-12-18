@@ -16,7 +16,6 @@ library-already-your-library =
        *[other] were
     } already in your library.
 library-could-not-imported = { $failed } could not be imported:
-library-nothing-was-imported = Nothing was imported.
 library-select-book-choose-process = Select a book and choose Process to start reading it.
 library-library = &Library:
 library-read = &Read

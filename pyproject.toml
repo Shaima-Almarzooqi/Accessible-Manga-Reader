@@ -28,7 +28,6 @@ allowed-confusables = ["’", "–", "，"]
 "gui/export_menu.py" = ["BLE001", "PTH"]
 "gui/html_view.py" = ["BLE001", "PTH"]
 "gui/keys.py" = ["SIM103"]
-"gui/main_frame.py" = ["BLE001", "PTH", "SIM105", "UP031"]
 "gui/processing_dialog.py" = ["BLE001", "SIM105", "UP034"]
 "gui/reader_frame.py" = ["BLE001", "PTH", "UP031"]
 "gui/settings_dialog.py" = ["BLE001", "UP031"]
@@ -73,7 +72,6 @@ module = [
     "gui.export_menu",
     "gui.html_view",
     "gui.keys",
-    "gui.main_frame",
     "gui.processing_dialog",
     "gui.reader_frame",
     "gui.reading_options",
@@ -88,13 +86,11 @@ module = [
     "tests.test_export",
     "tests.test_extract",
     "tests.test_html_export",
-    "tests.test_import_summary",
     "tests.test_install",
     "tests.test_jobs",
     "tests.test_keys",
     "tests.test_kokoro",
     "tests.test_library",
-    "tests.test_main_frame",
     "tests.test_speech_window",
     "tests.test_tts",
     "tests.test_updates",

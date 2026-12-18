@@ -3,27 +3,31 @@ and for a screen reader. A new window is found by itself and has to be added her
 
 import importlib
 import inspect
+import pkgutil
 from collections.abc import Callable, Iterable, Iterator
-from pathlib import Path
 from typing import Any
 
 import pytest
 import wx
 
+import gui
 from core import app_settings, series, updates
 from gui import (
     ask_dialog,
     audio_dialog,
     character_bank,
+    contact_dialog,
     html_view,
-    main_frame,
     processing_dialog,
     reader_frame,
     reading_options,
     reprocess_dialog,
     settings_dialog,
     speech_window,
+    update_dialog,
+    update_download,
 )
+from gui.library import MainFrame
 
 from . import own_desktop
 from .conftest import Keep, MakeBook
@@ -53,12 +57,12 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
     "HtmlViewFrame": lambda book, settings: html_view.HtmlViewFrame(
         None, "A Book", "<p>Text</p>", "book.html"
     ),
-    "MainFrame": lambda book, settings: main_frame.MainFrame(),
-    "ContactDialog": lambda book, settings: main_frame.ContactDialog(None),
-    "UpdateDownloadWindow": lambda book, settings: main_frame.UpdateDownloadWindow(
+    "MainFrame": lambda book, settings: MainFrame(),
+    "ContactDialog": lambda book, settings: contact_dialog.ContactDialog(None),
+    "UpdateDownloadWindow": lambda book, settings: update_download.UpdateDownloadWindow(
         None, UPDATE, ASSET, "folder"
     ),
-    "UpdateDialog": lambda book, settings: main_frame.UpdateDialog(None, UPDATE),
+    "UpdateDialog": lambda book, settings: update_dialog.UpdateDialog(None, UPDATE),
     "ProcessingWindow": lambda book, settings: processing_dialog.ProcessingWindow(
         None, book, settings
     ),
@@ -74,10 +78,10 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
 
 def classes_in_the_app() -> dict[str, type]:
     found = {}
-    for path in (Path(__file__).parent.parent / "gui").glob("*.py"):
-        if path.stem == "bases":  # what the windows are made of
+    for found_module in pkgutil.walk_packages(gui.__path__, "gui."):
+        if found_module.name == "gui.bases":  # what the windows are made of
             continue
-        module = importlib.import_module(f"gui.{path.stem}")
+        module = importlib.import_module(found_module.name)
         for name, value in vars(module).items():
             if (
                 inspect.isclass(value)
