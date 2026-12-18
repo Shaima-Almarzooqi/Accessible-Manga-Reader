@@ -28,6 +28,9 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Pages are saved as soon as they come back.
 - Every service is asked again when it is overloaded or answers nothing.
 - The pause between requests also follows an answer that could not be read.
+- A mistake in the app itself is told and logged; before, the button seemed to do nothing.
+- OK in Settings brings the page with a wrong number to the front.
+- The email address in the contact window has a name.
 - When a model answers with something else than a script, you hear what it said.
 - Messages name the right service; one of your own was called OpenAI.
 - Refresh model list works with Together, and leaves out models that say they cannot see.

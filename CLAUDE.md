@@ -48,7 +48,11 @@ there, and `self_test.py` checks the packaged app from the inside.
     core/series/      the character bank: titles, store, people, notes
     data/             services, models and languages in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
-    gui/              one window per module; bases, messages, keys and file_types are what they share
+    gui/library/      the main window: window (list and keys), menus (every command once), importing,
+                      reading, shelf (keeping order), about (help), updating
+    gui/settings/     the settings window: dialog, a module per page, fields they are made of
+    gui/              every other window, one per module; bases, messages, busy, mistakes, keys and
+                      file_types are what they share
     quality/          measures how well a model reads; not shipped
 
 Not refactored yet is what `pyproject.toml` lists as an exception to ruff and mypy. A module leaves that list
@@ -62,6 +66,7 @@ when it is done, and a new one never joins it.
 ## Tests
 
 - One file per module; a name states the behaviour. Try a new test once against broken code.
+- Use a window through its labels, menus and keys, so a test survives moving the code behind them.
 - A defect gets a failing test first.
 - Golden files hold what is sent to a model, word for word. They change only in a commit that means it.
 - No network: use the `internet` fixture. Use `questions` for message boxes.
@@ -74,11 +79,10 @@ when it is done, and a new one never joins it.
 
 Steps, each with its checks green, documents true and a push:
 
-8. Windows. What they share is done. Split `main_frame.py` into the window with its list and keys, one list of
-   commands for both menus, importing, what a reader does with a book, help, and updates. Then split
-   `settings_dialog.py`. Objects that hold each other, no mixins. `OPENS` in `tests/test_main_frame.py` and
-   `HOME` in `tests/test_update_windows.py` name the module a test replaces things in.
-9. Speech, export, import, library and update, a package each.
+8. Windows. The main window, Settings and what all windows share are done. Next `reader_frame.py` and
+   `character_bank.py`, each after tests that use the window, then the small ones that are still an exception
+   in `pyproject.toml`. Objects that hold each other, no mixins.
+9. Speech, export, import, library and update, a package each, with the windows that belong to them.
 10. The defects and improvements below.
 
 ### Defects
@@ -92,7 +96,9 @@ Each in the step that touches its part, or in step 10.
 - The rules for balloons name a `<THINKING>` form that the story prompt and the question prompt do not
   explain. Expected failure in `tests/test_prompt_build.py`.
 - The western prompt says such comics are mostly in colour.
-- A folder without images is imported as a book without pages.
+- An import is not all or nothing: one that fails leaves a book without pages or with only the first ones, and
+  trying again says it is already there. A folder without images becomes a book too, and an error without words
+  counts as success. A book whose images were removed must keep its text when importing it again fails.
 - Pages are shrunk to 1568 px and saved as JPEG again. A webtoon strip of 800 x 12000 becomes unreadable.
 - A transparent page turns black, its lettering too.
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
@@ -102,7 +108,7 @@ Each in the step that touches its part, or in step 10.
 - An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.
 - Dependencies have no upper versions, so two builds of one commit can differ.
-- The text field in the reader and the contact window has no name. `NAMELESS_SO_FAR`, `test_windows.py`.
+- The text field in the reader has no name. `NAMELESS_SO_FAR`, `test_windows.py`.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.
 - Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages.
