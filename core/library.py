@@ -18,7 +18,7 @@ first unprocessed page with zero lost API spend.
 import json
 import os
 
-from . import config, diagnostics
+from . import config, diagnostics, series
 
 
 class Book:
@@ -291,6 +291,15 @@ def list_books():
             books.append(Book.load(workspace))
     books.sort(key=lambda b: (b.position or 0, b.title.lower()))
     return books
+
+
+def rename_series(name, new_name):
+    """Give a series another name: its bank, and the books that belong to it."""
+    series.rename_series(name, new_name)
+    for book in list_books():
+        if series.same_series(book.series, name):
+            book.series = new_name
+            book.save()
 
 
 def current_page_of(book, reader=None):

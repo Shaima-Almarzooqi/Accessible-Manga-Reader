@@ -160,6 +160,18 @@ def list_series() -> list[Summary]:
     return sorted(summaries, key=lambda summary: summary["name"].lower())
 
 
+def rename_series(name: str, new_name: str) -> None:
+    """Give a bank another name, with everything in it. Raises FileExistsError if there is one."""
+    record = load_series(name)
+    old, new = _file(name).parent, _file(new_name).parent
+    if old != new:
+        if new.exists():
+            raise FileExistsError(new)
+        old.rename(new)
+    record["name"] = new_name
+    save_series(record)
+
+
 def delete_series(name: str) -> None:
     """Remove a bank with its pictures."""
     diagnostics.write("bank", "series deleted", series=name)

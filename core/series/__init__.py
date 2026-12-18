@@ -36,6 +36,7 @@ from .store import (
     load_series,
     pictures_dir,
     remember_options,
+    rename_series,
     save_series,
 )
 from .titles import index_of_series, same_series, slug, suggested_series_name
@@ -64,6 +65,7 @@ __all__ = [
     "remember_options",
     "remove_character",
     "remove_picture",
+    "rename_series",
     "same_series",
     "save_series",
     "set_character",

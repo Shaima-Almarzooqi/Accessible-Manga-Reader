@@ -4,7 +4,9 @@ from typing import Any
 
 import pytest
 
-from core import series
+from core import library, series
+
+from .conftest import MakeBook
 
 pytestmark = pytest.mark.usefixtures("app_data")
 
@@ -89,3 +91,41 @@ def test_a_deleted_series_is_gone_with_its_pictures() -> None:
     series.delete_series("Diary")
     assert not folder.parent.exists()
     series.delete_series("Diary")  # a second time is no problem
+
+
+def test_a_renamed_series_keeps_its_people_its_pictures_and_its_books(make_book: MakeBook) -> None:
+    """The pictures were deleted, and the books went on looking for the old name."""
+    record = series.blank_series("Walking Deed")
+    series.add_picture(record, "Rick", "rick.png", "a hat")
+    (series.pictures_dir("Walking Deed") / "rick.png").write_bytes(b"x")
+    series.save_series(record)
+    make_book("Volume 1", series="walking deed")
+    make_book("Something else", series="Other")
+
+    library.rename_series("Walking Deed", "Walking Dead")
+
+    renamed = series.load_series("Walking Dead")
+    assert renamed == {**record, "name": "Walking Dead"}
+    assert len(series.pictures_for_prompt(renamed)) == 1
+    assert [summary["name"] for summary in series.list_series()] == ["Walking Dead"]
+    assert {book.title: book.series for book in library.list_books()} == {
+        "Volume 1": "Walking Dead",
+        "Something else": "Other",
+    }
+
+
+def test_only_the_spelling_of_a_name_can_change_too() -> None:
+    series.save_series(series.blank_series("walking dead"))
+    series.rename_series("walking dead", "Walking Dead")
+    assert [summary["name"] for summary in series.list_series()] == ["Walking Dead"]
+
+
+def test_a_series_is_never_renamed_over_another() -> None:
+    for name in ("One", "Two"):
+        record = series.blank_series(name)
+        series.set_character(record, f"Person of {name}")
+        series.save_series(record)
+    with pytest.raises(FileExistsError):
+        series.rename_series("One", "two")
+    assert series.load_series("Two")["characters"][0]["name"] == "Person of Two"
+    assert series.load_series("One")["characters"][0]["name"] == "Person of One"

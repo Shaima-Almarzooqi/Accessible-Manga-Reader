@@ -34,6 +34,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   Japanese one, was added again after every request, with another paid request for pictures each time.
 - "The man" and "the old man" stay two people, and so do the Governor and the Governor's daughter. Only a real
   name is recognised by a part of it.
+- Renaming a series in Settings keeps its reference pictures and its books. The pictures were deleted and the
+  books went on looking for the old name. A name that another series has is refused instead of replacing it.
 - In a series with more than twelve people, the reference pictures of whoever was on the last pages go along.
   Those of the first twelve in the bank went, whoever the scene was about.
 - Somebody whose name comes out is no longer also kept in the notes under the old description.

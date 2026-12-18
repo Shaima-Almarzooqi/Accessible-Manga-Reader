@@ -1,8 +1,10 @@
 import pytest
 import wx
 
-from core import app_settings
+from core import app_settings, series
 from gui.settings_dialog import SettingsDialog
+
+from .conftest import Keep, Questions
 
 
 def shown_keys(settings: dict[str, object]) -> list[str]:
@@ -41,3 +43,40 @@ def test_choosing_a_known_address_shows_its_key(
     finally:
         dialog.Destroy()
     assert shown == ["From the environment variable TOGETHER_API_KEY, ending 1234"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "names", "said"),
+    [
+        ("Walking Dead", ["Other", "Walking Dead"], []),
+        ("other", ["Other", "Walking Deed"], ["other is already here."]),
+        ("  ", ["Other", "Walking Deed"], []),
+    ],
+)
+def test_a_series_gets_the_name_that_was_typed_unless_it_is_taken(
+    keep: Keep,
+    questions: Questions,
+    monkeypatch: pytest.MonkeyPatch,
+    typed: str,
+    names: list[str],
+    said: list[str],
+) -> None:
+    class Typing:
+        def __init__(self, *_anything: object) -> None: ...
+
+        def ShowModal(self) -> int:
+            return int(wx.ID_OK)
+
+        def GetValue(self) -> str:
+            return typed
+
+        def Destroy(self) -> None: ...
+
+    for name in ("Other", "Walking Deed"):
+        series.save_series(series.blank_series(name))
+    monkeypatch.setattr(wx, "TextEntryDialog", Typing)
+    dialog = keep(SettingsDialog(None, app_settings.load()))
+    dialog.series_list.SetSelection(1)
+    dialog.on_bank_rename(None)
+    assert [summary["name"] for summary in series.list_series()] == names
+    assert questions.asked == said

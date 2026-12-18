@@ -25,7 +25,7 @@ import os
 
 import wx
 
-from core import diagnostics, languages, series
+from core import diagnostics, languages, library, series
 from core.services import api_keys, catalog, connect
 from core.services.errors import ApiError
 
@@ -457,13 +457,17 @@ class SettingsDialog(wx.Dialog):
         if pressed != wx.ID_OK or not new_name or new_name == name:
             self.series_list.SetFocus()
             return
-        record = series.load_series(name)
-        record["name"] = new_name
-        series.save_series(record)
-        # Renaming moves the folder, so the pictures of the old name
-        # are left behind unless the old record goes with it.
-        if series.slug(new_name) != series.slug(name):
-            series.delete_series(name)
+        try:
+            library.rename_series(name, new_name)
+        except FileExistsError:
+            wx.MessageBox(
+                "%s is already here." % new_name,
+                "Character bank",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
+            self.series_list.SetFocus()
+            return
         names = self._series_names()
         self._show_series(names.index(new_name) if new_name in names else 0)
         self.series_list.SetFocus()
