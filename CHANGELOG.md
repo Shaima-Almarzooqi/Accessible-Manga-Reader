@@ -42,6 +42,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Services, models and languages are data files in `data/` instead of code. Adding a model is one line there.
 - The prompts are text files in `data/prompts/`, with the reason for a rule beside it. Models still get the
   same text, word for word.
+- Reading a book was one function of 400 lines. It is a package now, `core/reading`, with a module for the run,
+  the batches, the character bank and the reference pictures.
 - The three service clients are one, with a small part per protocol. A service that speaks a known protocol is
   data: its name, address and the names of its models.
 - `quality/` measures how well a model reads a comic, on public-domain pages with known answers.

@@ -46,7 +46,7 @@ lets the packaged app test itself (`self_test.py`): a library that PyInstaller c
 ## Architecture
 
 Now: `core` and `gui` are cleanly separated, but inside them the largest units
-do too much: `process_book` is about 400 lines and `main_frame.py` 1,340. About 760 sentences of text sit in 30 files, settings are read
+do too much: `main_frame.py` has 1,340 lines. About 760 sentences of text sit in 30 files, settings are read
 by string key in about 100 places, and almost nothing has type hints.
 
 Target, one package per capability:
@@ -61,7 +61,8 @@ Target, one package per capability:
                       openai each write a request and read an answer in their protocol
                       rotation: several keys as one; connect: from settings to a client
     core/prompts/     build a request, read an answer, repair labels    done
-    core/reading/     the run over a book: batches, page images, character bank, reference pictures
+    core/reading/     run: one run over a book; batches; bank: what the    done
+                      series knows about its people; pictures of them
     core/library/     books and their order
     core/speech/      one interface, Gemini and Kokoro behind it, MP3 writing
     core/export/      one module per format over one shared document model
@@ -133,8 +134,8 @@ been fixed; `CHANGELOG.md` says how.
 Who is who:
 
 1. Reference pictures are PNG but sent as `image/jpeg`. Claude answers 400 (confirmed against the API), so
-   a run with a character bank stops at the first saved picture. `capture.crop_from_page`, and `_part` in
-   each protocol of `core/services`.
+   a run with a character bank stops at the first saved picture. `reading/pictures.cut_out`, and `_part`
+   in each protocol of `core/services`.
 2. With more than 12 characters the pictures sent are the first 12 in the bank, not the people on these
    pages (30 characters: 0 of the 12 present were sent). `series.pictures_for_prompt`.
 3. "The man" and "The old man" become one person: a name whose words are a subset counts as the same.
@@ -142,9 +143,9 @@ Who is who:
 4. A character who gets a name stays in the notes under the old description too, because
    `series.notes_with_dropped_characters` puts it back.
 5. In panel style a request carries nothing of the previous page; only story style does. A scene that
-   crosses a request loses who was talking. `processor.previous_ending`.
+   crosses a request loses who was talking. `_ending_before` in `core/reading/run.py`.
 6. The model that mixes people up also picks their reference picture. Nobody checks it and
-   `capture.store` never replaces it, so one mistake is repeated through a whole series.
+   `pictures.add_pictures` never replaces it, so one mistake is repeated through a whole series.
 7. The prompt tells the model to use names from the reader's own instructions before the story reveals
    them: a spoiler. `data/prompts/panel.txt`, CHARACTER CONSISTENCY.
 
@@ -163,7 +164,8 @@ Services:
     allowance.
 13. A model that cannot see is left out of the list only when its service says so, and Together does not.
     GLM-5.3 answers politely that it sees no image; the app reports that pages "could not be parsed".
-14. An answer that does not parse is dropped without keeping it or saying why. `processor`, `ValueError`.
+14. An answer that does not parse is dropped without keeping it or saying why. `_read_batch` in
+    `core/reading/run.py`, `ValueError`.
 
 The app itself:
 

@@ -1,0 +1,336 @@
+"""One run over a book: a batch of pages to the model, its scripts into the book, and on.
+
+The book is saved after every batch, so whatever happens, what was read stays.
+It runs on the thread that calls it and tells what it does through on_progress.
+"""
+
+import time
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Any
+
+from core import diagnostics, library, prompts, series
+from core.services import connect
+from core.services.content import build_content
+from core.services.errors import ApiError, CancelledError
+
+from .bank import Bank
+from .batches import align_to_batch, make_batches
+
+# Called with a sentence for the reader, the pages done so far, and the pages to do.
+OnProgress = Callable[[str, int, int], None]
+
+# What a script of one page may need, so that a batch is never cut off halfway.
+_TOKENS_PER_PAGE = {"concise": 700, "detailed": 1500, "extensive": 3200}
+_TOKENS_FOR_NOTES = 1000
+
+# How much of the last page goes along, so that a story reads on. Enough for the
+# final moment and who spoke, and no more than that to pay for.
+_ENDING = 1600
+
+
+@dataclass
+class ProcessResult:
+    pages_done: int = 0
+    pages_failed: list[int] = field(default_factory=list)
+    cancelled: bool = False
+    error: str = ""
+
+
+def process_book(
+    book: library.Book,
+    settings: Mapping[str, Any],
+    on_progress: OnProgress | None = None,
+    cancel_check: Callable[[], bool] | None = None,
+    pages: Sequence[int] | None = None,
+) -> ProcessResult:
+    """Read the pages of a book that have no script yet, or only those named in pages.
+
+    To read pages again, the caller takes away their scripts first.
+    """
+    unread = book.unprocessed_pages()
+    chosen = unread if pages is None else [page for page in pages if page in unread]
+    if not chosen:
+        return ProcessResult()
+    run = _Run(book, settings, chosen, on_progress, cancel_check)
+    run.read()
+    return run.result
+
+
+class _Run:
+    def __init__(
+        self,
+        book: library.Book,
+        settings: Mapping[str, Any],
+        pages: Sequence[int],
+        on_progress: OnProgress | None,
+        cancel_check: Callable[[], bool] | None,
+    ) -> None:
+        self.book = book
+        # A book that is partly read keeps its style, whatever the settings say.
+        self.settings = library.processing_settings(book, settings)
+        self.style: str = self.settings["script_style"]
+        self.batches = make_batches(pages, max(1, int(self.settings["pages_per_request"])))
+        self.total = len(pages)
+        self.on_progress = on_progress
+        self.cancel_check = cancel_check
+        self.result = ProcessResult()
+        self.bank = Bank(book)
+        comic_type = self.settings["comic_type"]
+        self.system_prompt = prompts.build_system_prompt(
+            comic_type,
+            self.settings["verbosity"],
+            self.settings["output_language"],
+            custom_prompt=self.settings["custom_prompts"].get(comic_type, ""),
+            script_style=self.style,
+        )
+
+    def read(self) -> None:
+        try:
+            self.client = connect.create_client(self._settings_for_client())
+        except ApiError as error:
+            self.result.error = str(error)
+            return
+        self.client.on_key_switch = self._announce_key
+        self._say(
+            f"Starting: {self.total} pages to process in {len(self.batches)} batches. Each batch "
+            "is one AI request and typically takes 20 to 90 seconds, so quiet gaps between "
+            "announcements are normal."
+        )
+        self._say(self.bank.status())
+        try:
+            for index, batch in enumerate(self.batches):
+                if index:
+                    self._pause()
+                self._stop_if_cancelled()
+                self._say(
+                    f"Processing pages {batch[0]} to {batch[-1]} "
+                    f"(batch {index + 1} of {len(self.batches)})..."
+                )
+                self._read_batch(batch)
+                if self.result.error:
+                    break
+        except CancelledError:
+            self.result.cancelled = True
+
+    def _settings_for_client(self) -> dict[str, Any]:
+        most_pages = max(1, int(self.settings["pages_per_request"]))
+        needed = _TOKENS_PER_PAGE[self.settings["verbosity"]] * most_pages + _TOKENS_FOR_NOTES
+        return {**self.settings, "max_tokens": max(int(self.settings["max_tokens"]), needed)}
+
+    # One batch.
+
+    def _read_batch(self, batch: list[int]) -> None:
+        try:
+            scripts, notes = self._ask(batch)
+        except CancelledError:
+            raise
+        except ValueError:
+            # They stay unread, so the next run takes them along.
+            self.result.pages_failed += batch
+            self._say(
+                f"Pages {batch[0]} to {batch[-1]} could not be parsed; they will be retried on "
+                "Resume."
+            )
+            return
+        except Exception as error:  # noqa: BLE001 the result has to say what was read before this
+            diagnostics.failure("processing", "batch failed", error, pages=_span(batch))
+            self.result.pages_failed += batch
+            self.result.error = (
+                str(error)
+                if isinstance(error, ApiError)
+                else f"Unexpected error on pages {batch[0]} to {batch[-1]}: {error}"
+            )
+            return
+        if self._cancelled():
+            self._keep_late_answer(batch, scripts, notes)
+            raise CancelledError
+        self._ask_again_for_missing(batch, scripts)
+        self._store(batch, scripts, notes)
+        self._learn_people(batch)
+        self.book.save()
+        percent = round(100 * self.result.pages_done / self.total)
+        self._say(
+            f"Saved pages {batch[0]} to {batch[-1]}. {self.result.pages_done} of {self.total} "
+            f"pages done, {percent} percent."
+        )
+
+    def _ask(self, pages: list[int]) -> tuple[dict[int, str], str]:
+        """The script of each page, and the character notes. ValueError: no scripts in it."""
+        notes, references = self.bank.notes(), self.bank.references()
+        text = prompts.build_user_text(
+            pages,
+            notes,
+            self.book.title,
+            user_instructions=self.book.user_instructions,
+            script_style=self.style,
+            previous_ending=self._ending_before(pages[0]),
+        )
+        started = time.time()
+        provider = self.settings["provider"]
+        diagnostics.write(
+            "processing",
+            "batch sent",
+            book=self.book.title,
+            pages=_span(pages),
+            model=self.settings[f"{provider}_model"],
+            provider=provider,
+            script_style=self.style,
+            pictures=len(references),
+            notes_characters=len(series.names_in_notes(notes)),
+        )
+        content = build_content(pages, self._images(pages).values(), text, references)
+        answer = self.client.request_scripts(self.system_prompt, content, self.cancel_check)
+        scripts, new_notes = prompts.parse_response(answer, self.book.character_notes)
+        diagnostics.write(
+            "processing",
+            "batch answered",
+            pages=_span(pages),
+            seconds=time.time() - started,
+            pages_returned=len(scripts),
+            characters=len(answer),
+        )
+        return align_to_batch(scripts, pages), new_notes
+
+    def _images(self, pages: Sequence[int]) -> dict[int, str]:
+        return {page: self.book.page_image_path(page) for page in pages}
+
+    def _ending_before(self, page: int) -> str:
+        """Only a story uses it: prompts.build_user_text decides that."""
+        previous = self.book.scripts.get(page - 1, "")
+        return prompts.strip_panel_labels(previous).strip()[-_ENDING:]
+
+    def _ask_again_for_missing(self, batch: list[int], scripts: dict[int, str]) -> None:
+        """Models sometimes put two pages under one header. Sent alone, a page cannot be merged."""
+        if len(batch) == 1:
+            return
+        for page in batch:
+            if page in scripts:
+                continue
+            self._stop_if_cancelled()
+            self._say(
+                f"Page {page} came back combined with another page; asking for it on its own."
+            )
+            try:
+                alone, _notes = self._ask([page])
+            except (ApiError, ValueError, OSError) as error:
+                diagnostics.failure("processing", "page still missing", error, pages=page)
+            else:
+                if script := alone.get(page):
+                    scripts[page] = script
+
+    def _store(self, batch: list[int], scripts: dict[int, str], notes: str) -> None:
+        for page in batch:
+            if page in scripts:
+                self.book.scripts[page] = scripts[page]
+                self.result.pages_done += 1
+            else:
+                self.result.pages_failed.append(page)
+        _describe(self.book, self.settings, notes)
+
+    def _keep_late_answer(self, batch: list[int], scripts: dict[int, str], notes: str) -> None:
+        """Save pages that came back after the reader stopped: they are paid for.
+
+        Into the book as it is on disk, and only where nothing is written: a newer
+        run may have been there since.
+        """
+        try:
+            on_disk = library.Book.load(self.book.workspace)
+            late = [
+                page
+                for page in batch
+                if page in scripts and not (on_disk.scripts.get(page) or "").strip()
+            ]
+            if not late:
+                return
+            for page in late:
+                on_disk.scripts[page] = self.book.scripts[page] = scripts[page]
+            _describe(on_disk, self.settings, notes)
+            on_disk.save()
+        except OSError as error:
+            diagnostics.failure("processing", "late answer not kept", error)
+            return
+        self.result.pages_done += len(late)
+        pages = ", ".join(map(str, late))
+        diagnostics.write("processing", "late answer kept", pages=pages)
+        self._say(f"Pages {pages} came back as you cancelled and were saved.")
+
+    # The people of the series. A bonus: the reading goes on without it.
+
+    def _learn_people(self, batch: list[int]) -> None:
+        """Before the next request, so the rest of the book is read with what this one taught."""
+        if not self.bank.in_use:
+            return
+        try:
+            added = self.bank.learn()
+        except OSError as error:
+            diagnostics.failure("bank", "characters not saved", error)
+        else:
+            if added:
+                self._say(
+                    f"Character bank: added {len(added)} character{_s(added)} to {self.bank.name}."
+                )
+        # Asked as long as somebody has none: people also turn up halfway a book.
+        if missing := self.bank.without_picture():
+            self._say(
+                f"Character bank: looking for pictures of {len(missing)} character{_s(missing)}."
+            )
+            self._take_pictures(batch)
+
+    def _take_pictures(self, batch: list[int]) -> None:
+        images = self._images(batch)
+        question = f"{prompts.PICTURES}\n\nCHARACTER NOTES:\n{self.bank.notes()}"
+        try:
+            answer = self.client.request_scripts(
+                "You look at comic pages and answer with JSON only.",
+                build_content(images, images.values(), question),
+                self.cancel_check,
+            )
+            added = self.bank.add_pictures(answer, images)
+        except (ApiError, OSError) as error:
+            diagnostics.failure("bank", "no pictures", error)
+            self._say("Character bank: no new reference pictures were saved. Processing continues.")
+            return
+        if added:
+            self._say(f"Character bank: saved {len(added)} new reference picture{_s(added)}.")
+        else:
+            self._say("Character bank: no new reference pictures were saved.")
+
+    # Talking to the reader, and listening.
+
+    def _say(self, message: str) -> None:
+        if self.on_progress:
+            self.on_progress(message, self.result.pages_done, self.total)
+
+    def _announce_key(self, number: int, total: int, reason: str) -> None:
+        self._say(f"Switching to API key {number} of {total}. Previous key: {reason}")
+
+    def _cancelled(self) -> bool:
+        return bool(self.cancel_check and self.cancel_check())
+
+    def _stop_if_cancelled(self) -> None:
+        if self._cancelled():
+            raise CancelledError
+
+    def _pause(self) -> None:
+        """What the reader set between requests, to stay under a service's limit per minute."""
+        left = float(self.settings["request_delay_seconds"])
+        while left > 0:
+            self._stop_if_cancelled()
+            time.sleep(min(1.0, left))
+            left -= 1.0
+
+
+def _describe(book: library.Book, settings: Mapping[str, Any], notes: str) -> None:
+    """Note what the scripts in a book were made with; the settings may change later."""
+    book.output_language = settings["output_language"]
+    book.script_style = settings["script_style"]
+    book.character_notes = series.notes_with_dropped_characters(book.character_notes, notes)
+
+
+def _span(pages: Sequence[int]) -> str:
+    return f"{pages[0]}-{pages[-1]}"
+
+
+def _s(several: Sequence[object]) -> str:
+    return "" if len(several) == 1 else "s"

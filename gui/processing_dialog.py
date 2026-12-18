@@ -1,6 +1,6 @@
 """Processing dialog.
 
-Runs processor.process_book on a worker thread and shows progress in a
+Runs reading.process_book on a worker thread and shows progress in a
 read-only log control plus a gauge (which feeds NVDA's progress bar
 output) and a live percentage in the window title (so NVDA+T always
 answers "how far along?").
@@ -27,7 +27,7 @@ import threading
 
 import wx
 
-from core import jobs, library, processor, prompts
+from core import diagnostics, jobs, library, prompts, reading
 
 from . import appicon
 from . import keys as keyhelp
@@ -170,7 +170,7 @@ class ProcessingWindow(wx.Frame):
             self._post(self._append, message, done, total)
 
         try:
-            result = processor.process_book(
+            result = reading.process_book(
                 self.book,
                 self.settings,
                 on_progress=on_progress,
@@ -180,7 +180,8 @@ class ProcessingWindow(wx.Frame):
         except Exception as error:
             # The dialog must always be told the run is over, or it
             # would wait for a worker that is no longer running.
-            result = processor.ProcessResult()
+            diagnostics.failure("processing", "run ended", error)
+            result = reading.ProcessResult()
             result.error = "Unexpected error: %s" % error
         self._post(self._finished, result)
 

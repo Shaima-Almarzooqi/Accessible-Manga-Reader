@@ -10,7 +10,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 # one by one, because a pattern such as core/*.py also covers subfolders.
 [tool.ruff.lint.per-file-ignores]
 "core/ask.py" = ["E402", "UP031"]
-"core/capture.py" = ["BLE001", "PTH", "UP031"]
 "core/diagnostics.py" = ["BLE001", "PTH", "UP031"]
 "core/export.py" = ["BLE001", "E501", "PTH", "SIM105", "UP022", "UP031"]
 "core/extract.py" = ["B904", "PTH", "UP031"]
@@ -18,7 +17,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "core/install.py" = ["PTH", "UP031"]
 "core/kokoro.py" = ["B904", "BLE001", "E501", "PTH", "RUF001", "SIM105", "UP031"]
 "core/library.py" = ["PTH", "SIM105", "UP031"]
-"core/processor.py" = ["B905", "BLE001", "RUF046", "UP031"]
 "core/series.py" = ["PTH", "RUF001", "UP031"]
 "core/tts.py" = ["B904", "BLE001", "E731", "PTH", "RUF001", "RUF059", "SIM105", "UP031"]
 "core/updates.py" = ["BLE001"]
@@ -41,7 +39,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "tests/helpers.py" = ["PTH"]
 "tests/test_appicon.py" = ["PTH"]
 "tests/test_ask.py" = ["PTH", "UP031"]
-"tests/test_capture.py" = ["PTH"]
 "tests/test_diagnostics.py" = ["B017", "PTH", "UP031"]
 "tests/test_export.py" = ["PTH", "SIM115", "UP031"]
 "tests/test_extract.py" = ["PTH", "RUF015", "UP031"]
@@ -49,7 +46,7 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "tests/test_keys.py" = ["RUF015"]
 "tests/test_kokoro.py" = ["PTH", "SIM115", "UP031"]
 "tests/test_library.py" = ["PTH", "RUF001", "RUF005", "RUF015", "UP031"]
-"tests/test_processor.py" = ["PTH", "RUF059", "UP031"]
+"tests/test_reading_bank.py" = ["E501"]
 "tests/test_series.py" = ["PTH", "UP031"]
 "tests/test_tts.py" = ["PTH", "RUF059", "SIM115", "UP031"]
 "tests/test_updates.py" = ["UP031"]
@@ -63,7 +60,6 @@ files = ["core", "gui", "quality", "main.py", "check.py", "self_test.py", "tests
 [[tool.mypy.overrides]]
 module = [
     "core.ask",
-    "core.capture",
     "core.diagnostics",
     "core.export",
     "core.extract",
@@ -72,7 +68,6 @@ module = [
     "core.jobs",
     "core.kokoro",
     "core.library",
-    "core.processor",
     "core.series",
     "core.tts",
     "core.updates",
@@ -95,7 +90,6 @@ module = [
     "tests.helpers",
     "tests.test_appicon",
     "tests.test_ask",
-    "tests.test_capture",
     "tests.test_diagnostics",
     "tests.test_export",
     "tests.test_extract",
@@ -107,7 +101,6 @@ module = [
     "tests.test_kokoro",
     "tests.test_library",
     "tests.test_main_frame",
-    "tests.test_processor",
     "tests.test_series",
     "tests.test_speech_window",
     "tests.test_tts",
@@ -117,7 +110,7 @@ ignore_errors = true
 
 # Until the last module is typed, these call into untyped code.
 [[tool.mypy.overrides]]
-module = ["tests.*", "self_test"]
+module = ["tests.*", "self_test", "core.reading.*"]
 disallow_untyped_calls = false
 
 # Comes without types.

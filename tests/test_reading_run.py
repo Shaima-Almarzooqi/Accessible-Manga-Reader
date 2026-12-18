@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from core import app_settings, library, processor
+from core import app_settings, library, reading
 from core.services import connect
 from core.services.errors import ApiError, CancelledError
 
@@ -19,8 +19,10 @@ class Model:
     def __init__(self, *answers: str | Exception) -> None:
         self.answers = list(answers)
         self.asked: list[str] = []
+        self.told = ""
 
-    def request_scripts(self, _system: str, content: list[Any], cancel_check: Any = None) -> str:
+    def request_scripts(self, system: str, content: list[Any], cancel_check: Any = None) -> str:
+        self.told = system
         self.asked.append("\n".join(block.get("text", "") for block in content))
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
@@ -38,12 +40,13 @@ class Run:
     def __init__(self) -> None:
         self.said: list[str] = []
         self.paused = 0.0
+        self.max_tokens = 0
 
     def __call__(
         self, book: Any, model: Model, cancel: Callable[[], bool] | None = None, **settings: Any
     ) -> Any:
         self.model = model
-        return processor.process_book(
+        return reading.process_book(
             book,
             {**app_settings.DEFAULTS, "request_delay_seconds": 0, **settings},
             on_progress=lambda message, _done, _total: self.said.append(message),
@@ -58,15 +61,19 @@ def run(monkeypatch: pytest.MonkeyPatch) -> Run:
     def sleep(seconds: float) -> None:
         current.paused += seconds
 
-    monkeypatch.setattr(connect, "create_client", lambda _settings: current.model)
+    def create_client(settings: dict[str, Any]) -> Model:
+        current.max_tokens = settings["max_tokens"]
+        return current.model
+
+    monkeypatch.setattr(connect, "create_client", create_client)
     monkeypatch.setattr(time, "sleep", sleep)
     return current
 
 
 def test_it_pauses_between_requests_but_not_after_the_last(run: Run, make_book: MakeBook) -> None:
     book = make_book("A book", pages=3)
-    run(book, Model(pages(1), pages(2), pages(3)), pages_per_request=1, request_delay_seconds=4)
-    assert run.paused == 8
+    run(book, Model(pages(1), pages(2), pages(3)), pages_per_request=1, request_delay_seconds=2.5)
+    assert run.paused == 5
 
 
 def test_it_pauses_after_an_answer_it_could_not_read_too(run: Run, make_book: MakeBook) -> None:
@@ -93,3 +100,220 @@ def test_a_service_that_says_cancelled_is_not_the_reader(run: Run, make_book: Ma
     assert not result.cancelled
     assert "HTTP 499" in result.error
     assert result.pages_failed == [1]
+
+
+NOTES = "\n=== CHARACTER NOTES ===\nAnn: red hair"
+
+
+def test_what_was_read_is_in_the_book_on_disk(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=3)
+    result = run(
+        book,
+        Model(pages(1, 2) + NOTES, pages(3)),
+        pages_per_request=2,
+        script_style="story",
+        output_language="Dutch",
+    )
+    saved = library.Book.load(book.workspace)
+    assert saved.scripts == {n: f"Panel 1 (top): Page {n} as read." for n in (1, 2, 3)}
+    assert saved.character_notes == "Ann: red hair"
+    assert (saved.script_style, saved.output_language) == ("panel", "Dutch")
+    assert (result.pages_done, result.pages_failed, result.error) == (3, [], "")
+
+
+def test_the_reader_hears_how_far_it_is(run: Run, make_book: MakeBook) -> None:
+    run(make_book("A book", pages=3), Model(pages(1, 2), pages(3)), pages_per_request=2)
+    assert run.said[0].startswith("Starting: 3 pages to process in 2 batches.")
+    assert run.said[1].startswith("Character bank: not used")
+    assert run.said[2:] == [
+        "Processing pages 1 to 2 (batch 1 of 2)...",
+        "Saved pages 1 to 2. 2 of 3 pages done, 67 percent.",
+        "Processing pages 3 to 3 (batch 2 of 2)...",
+        "Saved pages 3 to 3. 3 of 3 pages done, 100 percent.",
+    ]
+
+
+def test_a_story_goes_on_from_the_page_before(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=2, read=1, script_style="story")
+    model = Model(pages(2))
+    run(book, model)
+    assert "continuous story" in model.told
+    assert "PREVIOUS ENDING FOR CONTINUITY ONLY" in model.asked[0]
+    assert 'A door.\nAnn: "Page 1."' in model.asked[0]
+
+
+def test_the_rules_for_the_kind_of_comic_are_the_ones_sent(run: Run, make_book: MakeBook) -> None:
+    model = Model(pages(1))
+    custom = {"manga": "Name the weather.", "western": "Name the cars."}
+    run(make_book("A book", pages=1), model, comic_type="western", custom_prompts=custom)
+    assert "Name the cars." in model.told
+    assert "Name the weather." not in model.told
+
+
+@pytest.mark.parametrize(
+    ("chosen", "verbosity", "allowed"),
+    [(8000, "extensive", 13800), (8000, "concise", 8000), (20000, "extensive", 20000)],
+)
+def test_long_scripts_get_room_for_every_page(
+    run: Run, make_book: MakeBook, chosen: int, verbosity: str, allowed: int
+) -> None:
+    book = make_book("A book", pages=1)
+    run(book, Model(pages(1)), pages_per_request=4, max_tokens=chosen, verbosity=verbosity)
+    assert run.max_tokens == allowed
+
+
+@pytest.mark.parametrize(
+    ("asked", "sent"),
+    [(None, [2, 4]), ([4], [4]), ([1, 2], [2]), ([9, 4, 0], [4]), ([], []), ([1], [])],
+)
+def test_only_pages_without_a_script_are_read(
+    run: Run, make_book: MakeBook, asked: list[int] | None, sent: list[int]
+) -> None:
+    book = make_book("A book", pages=4)
+    book.scripts = {1: "read", 3: "read"}
+    run.model = Model(*(pages(page) for page in sent))
+    result = reading.process_book(
+        book, {**app_settings.DEFAULTS, "request_delay_seconds": 0}, pages=asked
+    )
+    assert result.pages_done == len(sent)
+    assert len(run.model.asked) == len(sent)
+
+
+def test_with_nothing_to_read_nothing_is_said(run: Run, make_book: MakeBook) -> None:
+    result = run(make_book("A book", pages=2, read=2), Model())
+    assert (result.pages_done, result.error, run.said) == (0, "", [])
+
+
+def test_a_page_that_came_back_merged_is_asked_for_alone(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=2)
+    model = Model("=== PAGE 1 ===\nBoth pages.", pages(1))
+    result = run(book, model, pages_per_request=2)
+    assert "Page 2:" in model.asked[1]
+    assert "Page 1:" not in model.asked[1]
+    assert book.scripts[2] == "Panel 1 (top): Page 1 as read."  # numbered from one again
+    assert (result.pages_done, result.pages_failed) == (2, [])
+    assert any(said.startswith("Page 2 came back combined") for said in run.said)
+
+
+@pytest.mark.parametrize("second", ["No pages here.", ApiError("too busy"), OSError("gone")])
+def test_a_page_that_stays_away_is_left_for_the_next_run(
+    run: Run, make_book: MakeBook, second: str | Exception
+) -> None:
+    book = make_book("A book", pages=2)
+    result = run(book, Model(pages(1), second), pages_per_request=2)
+    assert (result.pages_done, result.pages_failed, result.error) == (1, [2], "")
+    assert library.Book.load(book.workspace).unprocessed_pages() == [2]
+
+
+@pytest.mark.parametrize(
+    ("trouble", "says"),
+    [
+        (ApiError("Out of credit."), "Out of credit."),
+        (OSError("page is gone"), "Unexpected error on pages 2 to 2: page is gone"),
+        (RuntimeError("what?"), "Unexpected error on pages 2 to 2: what?"),
+    ],
+)
+def test_trouble_ends_the_run_and_keeps_what_was_read(
+    run: Run, make_book: MakeBook, trouble: Exception, says: str
+) -> None:
+    book = make_book("A book", pages=3)
+    result = run(book, Model(pages(1), trouble), pages_per_request=1)
+    assert (result.error, result.pages_failed, result.pages_done) == (says, [2], 1)
+    assert library.Book.load(book.workspace).scripts.keys() == {1}
+
+
+def test_a_service_that_is_not_set_up_is_said_and_nothing_else(
+    run: Run, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_key(_settings: Any) -> None:
+        raise ApiError("No key is set.")
+
+    monkeypatch.setattr(connect, "create_client", no_key)
+    result = run(make_book("A book", pages=1), Model())
+    assert (result.error, run.said) == ("No key is set.", [])
+
+
+class StoppedWhileAsking(Model):
+    """The reader stops after the request went out; somebody else may save a page by then."""
+
+    stopped = False
+    meanwhile: Callable[[], None] | None = None
+
+    def request_scripts(self, system: str, content: list[Any], cancel_check: Any = None) -> str:
+        self.stopped = True
+        if self.meanwhile:
+            self.meanwhile()
+        return super().request_scripts(system, content, cancel_check)
+
+
+def test_pages_that_come_back_after_the_reader_stopped_are_kept(
+    run: Run, make_book: MakeBook
+) -> None:
+    book = make_book("A book", pages=2)
+    model = StoppedWhileAsking(pages(1, 2) + NOTES)
+
+    def newer_run() -> None:
+        newer = library.Book.load(book.workspace)
+        newer.scripts[1] = "newer"
+        newer.save()
+
+    model.meanwhile = newer_run
+    result = run(book, model, cancel=lambda: model.stopped, pages_per_request=2)
+    saved = library.Book.load(book.workspace)
+    assert result.cancelled
+    assert result.pages_done == 1
+    assert saved.scripts == {1: "newer", 2: "Panel 1 (top): Page 2 as read."}
+    assert saved.character_notes == "Ann: red hair"
+    assert run.said[-1] == "Pages 2 came back as you cancelled and were saved."
+
+
+def test_the_reader_can_stop_during_a_pause(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=2)
+    result = run(
+        book,
+        Model(pages(1)),
+        cancel=lambda: run.paused >= 3,
+        pages_per_request=1,
+        request_delay_seconds=60,
+    )
+    assert result.cancelled
+    assert run.paused == 3
+
+
+def test_the_readers_instructions_go_with_every_request(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=2, user_instructions="Call the dog Rex.")
+    model = Model(pages(1), pages(2))
+    run(book, model, pages_per_request=1)
+    assert all("Call the dog Rex." in asked for asked in model.asked)
+
+
+def test_the_labels_of_a_book_stay_the_same(run: Run, make_book: MakeBook) -> None:
+    labels = "LABELS: gedachte, verteller, geluid, tekst"
+    first = f"=== PAGE 1 ===\nA door.\n=== CHARACTER NOTES ===\n{labels}\nAnn: red hair"
+    book = make_book("A book", pages=2)
+    run(book, Model(first, "=== PAGE 2 ===\n<SFX>: boom"), pages_per_request=1)
+    assert book.scripts[2] == "geluid: boom"
+
+
+def test_an_answer_without_notes_leaves_the_notes_alone(run: Run, make_book: MakeBook) -> None:
+    notes = "- Ann: red hair\nSomething else."
+    book = make_book("A book", pages=1, character_notes=notes)
+    run(book, Model(pages(1)))
+    assert book.character_notes == notes
+
+
+def test_a_single_page_is_not_asked_for_twice(run: Run, make_book: MakeBook) -> None:
+    result = run(make_book("A book", pages=1), Model(pages(7, 8)))
+    assert (result.pages_done, result.pages_failed) == (0, [1])
+
+
+def test_the_reader_hears_that_another_key_is_used(run: Run, make_book: MakeBook) -> None:
+    class Switching(Model):
+        on_key_switch: Callable[[int, int, str], None]
+
+        def request_scripts(self, system: str, content: list[Any], cancel_check: Any = None) -> str:
+            self.on_key_switch(2, 3, "used up")
+            return super().request_scripts(system, content, cancel_check)
+
+    run(make_book("A book", pages=1), Switching(pages(1)))
+    assert "Switching to API key 2 of 3. Previous key: used up" in run.said
