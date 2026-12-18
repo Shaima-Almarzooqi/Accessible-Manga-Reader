@@ -3,6 +3,7 @@
 A window takes the focus even when it is never shown, as soon as something in it is
 given the focus, and screen readers follow. On a desktop of their own the windows
 of the tests cannot reach whoever is working: not the screen, the focus or NVDA.
+The tests also let every other program go first.
 """
 
 import ctypes
@@ -11,6 +12,7 @@ from ctypes import wintypes
 NAME = "Manga reader tests"
 _GENERIC_ALL = 0x10000000
 _UOI_NAME = 2
+_BELOW_NORMAL = 0x4000
 
 
 def move_there() -> None:
@@ -21,6 +23,10 @@ def move_there() -> None:
     desktop = user32.CreateDesktopW(NAME, None, None, 0, _GENERIC_ALL, None)
     if not desktop or not user32.SetThreadDesktop(desktop):
         raise ctypes.WinError(ctypes.get_last_error())
+    kernel32 = ctypes.WinDLL("kernel32")
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    kernel32.SetPriorityClass.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    kernel32.SetPriorityClass(kernel32.GetCurrentProcess(), _BELOW_NORMAL)
 
 
 def where_am_i() -> str:
