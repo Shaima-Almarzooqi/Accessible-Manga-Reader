@@ -145,10 +145,10 @@ class _Run:
         if self._cancelled():
             self._keep_late_answer(batch, scripts, notes)
             raise CancelledError
-        self._ask_again_for_missing(batch, scripts)
         self._store(batch, scripts, notes)
+        self._ask_again_for_missing(batch)
+        self.result.pages_failed += [page for page in batch if page not in self.book.scripts]
         self._learn_people(batch)
-        self.book.save()
         percent = round(100 * self.result.pages_done / self.total)
         self._say(
             f"Saved pages {batch[0]} to {batch[-1]}. {self.result.pages_done} of {self.total} "
@@ -200,12 +200,12 @@ class _Run:
         previous = self.book.scripts.get(page - 1, "")
         return prompts.strip_panel_labels(previous).strip()[-_ENDING:]
 
-    def _ask_again_for_missing(self, batch: list[int], scripts: dict[int, str]) -> None:
+    def _ask_again_for_missing(self, batch: list[int]) -> None:
         """Models sometimes put two pages under one header. Sent alone, a page cannot be merged."""
         if len(batch) == 1:
             return
         for page in batch:
-            if page in scripts:
+            if page in self.book.scripts:
                 continue
             self._stop_if_cancelled()
             self._say(
@@ -216,17 +216,16 @@ class _Run:
             except (ApiError, ValueError, OSError) as error:
                 diagnostics.failure("processing", "page still missing", error, pages=page)
             else:
-                if script := alone.get(page):
-                    scripts[page] = script
+                self._store([page], alone, notes="")
 
-    def _store(self, batch: list[int], scripts: dict[int, str], notes: str) -> None:
-        for page in batch:
+    def _store(self, pages: list[int], scripts: dict[int, str], notes: str) -> None:
+        """Into the book and onto the disk at once. They are paid for, whatever comes next."""
+        for page in pages:
             if page in scripts:
                 self.book.scripts[page] = scripts[page]
                 self.result.pages_done += 1
-            else:
-                self.result.pages_failed.append(page)
         _describe(self.book, self.settings, notes)
+        self.book.save()
 
     def _keep_late_answer(self, batch: list[int], scripts: dict[int, str], notes: str) -> None:
         """Save pages that came back after the reader stopped: they are paid for.

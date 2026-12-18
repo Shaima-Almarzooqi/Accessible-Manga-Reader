@@ -317,3 +317,18 @@ def test_the_reader_hears_that_another_key_is_used(run: Run, make_book: MakeBook
 
     run(make_book("A book", pages=1), Switching(pages(1)))
     assert "Switching to API key 2 of 3. Previous key: used up" in run.said
+
+
+def test_pages_are_safe_before_anything_else_is_asked(run: Run, make_book: MakeBook) -> None:
+    """Whether the reader stops while a missing page is asked for, or something breaks."""
+    book = make_book("A book", pages=3)
+    model = Model(pages(1, 2), pages(3))
+    result = run(book, model, cancel=lambda: len(model.asked) == 1 and bool(book.scripts))
+    assert result.cancelled
+    assert (result.pages_done, result.pages_failed) == (2, [])
+    assert library.Book.load(book.workspace).scripts.keys() == {1, 2}
+
+    with pytest.raises(RuntimeError):
+        run(make_book("Another", pages=2), Model(pages(1), RuntimeError("what?")))
+    (another,) = [book for book in library.list_books() if book.title == "Another"]
+    assert another.scripts.keys() == {1}
