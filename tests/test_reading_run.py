@@ -84,6 +84,7 @@ def test_it_pauses_after_an_answer_it_could_not_read_too(run: Run, make_book: Ma
     )
     assert run.paused == 4
     assert (result.pages_done, result.pages_failed) == (1, [1])
+    assert any(said.endswith("The model said: I see no image.") for said in run.said)
 
 
 def test_a_reader_who_stops_gets_no_error(run: Run, make_book: MakeBook) -> None:

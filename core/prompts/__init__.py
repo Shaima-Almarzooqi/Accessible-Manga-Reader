@@ -16,7 +16,7 @@ The notes go along with the next batch, so names stay the same through a book.
 The texts are in data/prompts/.
 """
 
-from .answer import panel_position, parse_response, split_panels, strip_panel_labels
+from .answer import NoScriptError, panel_position, parse_response, split_panels, strip_panel_labels
 from .build import (
     PICTURES,
     build_ask_system_prompt,
@@ -26,6 +26,7 @@ from .build import (
 
 __all__ = [
     "PICTURES",
+    "NoScriptError",
     "build_ask_system_prompt",
     "build_system_prompt",
     "build_user_text",

@@ -37,8 +37,15 @@ def test_notes_may_be_missing() -> None:
 
 
 def test_an_answer_without_pages_is_an_error() -> None:
-    with pytest.raises(ValueError, match="no page headers"):
-        prompts.parse_response("Sorry, I chatted instead of working.")
+    with pytest.raises(prompts.NoScriptError) as caught:
+        prompts.parse_response("Sorry,\nI see  no image.")
+    assert caught.value.start == "Sorry, I see no image."
+
+
+def test_of_a_long_answer_only_the_start_is_for_the_reader() -> None:
+    start = prompts.NoScriptError("word " * 100).start
+    assert len(start) <= 203
+    assert start.endswith("word...")
 
 
 def test_names_in_place_of_words_are_not_kept_in_the_notes() -> None:

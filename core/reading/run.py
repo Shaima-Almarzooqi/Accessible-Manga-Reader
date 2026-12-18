@@ -125,12 +125,15 @@ class _Run:
             scripts, notes = self._ask(batch)
         except CancelledError:
             raise
-        except ValueError:
+        except prompts.NoScriptError as error:
             # They stay unread, so the next run takes them along.
+            diagnostics.write(
+                "processing", "no script in answer", pages=_span(batch), answer=error.answer
+            )
             self.result.pages_failed += batch
             self._say(
-                f"Pages {batch[0]} to {batch[-1]} could not be parsed; they will be retried on "
-                "Resume."
+                f"Pages {batch[0]} to {batch[-1]} did not come back as a script. They are tried "
+                f"again the next time you process this book. The model said: {error.start}"
             )
             return
         except Exception as error:  # noqa: BLE001 the result has to say what was read before this
@@ -156,7 +159,7 @@ class _Run:
         )
 
     def _ask(self, pages: list[int]) -> tuple[dict[int, str], str]:
-        """The script of each page, and the character notes. ValueError: no scripts in it."""
+        """The script of each page, and the character notes. NoScriptError: no scripts in it."""
         notes, references = self.bank.notes(), self.bank.references()
         text = prompts.build_user_text(
             pages,
@@ -213,7 +216,7 @@ class _Run:
             )
             try:
                 alone, _notes = self._ask([page])
-            except (ApiError, ValueError, OSError) as error:
+            except (ApiError, prompts.NoScriptError, OSError) as error:
                 diagnostics.failure("processing", "page still missing", error, pages=page)
             else:
                 self._store([page], alone, notes="")

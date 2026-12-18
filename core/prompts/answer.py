@@ -9,6 +9,23 @@ _NOTES = re.compile(r"^===\s*CHARACTER NOTES\s*===\s*$", re.MULTILINE)
 # "Panel 2 (top left): ", the place being optional in scripts of older versions.
 _PANEL = re.compile(r"^Panel\s+\d+\s*(?:\(([^)\n]*)\))?\s*:\s*", re.MULTILINE)
 
+# Characters: a sentence or two, the reader is listening.
+_ENOUGH = 200
+
+
+class NoScriptError(ValueError):
+    """The model answered with something else than a script, such as that it sees no picture."""
+
+    def __init__(self, answer: str) -> None:
+        super().__init__("no page headers in the answer")
+        self.answer = answer
+
+    @property
+    def start(self) -> str:
+        """The first words of the answer, for the reader to hear what went wrong."""
+        said = " ".join(self.answer.split())
+        return said if len(said) <= _ENOUGH else said[:_ENOUGH].rsplit(" ", 1)[0] + "..."
+
 
 def parse_response(text: str, previous_notes: str = "") -> tuple[dict[int, str], str]:
     """The script of each page, and the character notes ("" when there are none).
@@ -16,13 +33,13 @@ def parse_response(text: str, previous_notes: str = "") -> tuple[dict[int, str],
     previous_notes gives the words for the labels when this answer reports none,
     so they stay the same through a book.
 
-    Raises ValueError when there is no page in the answer at all.
+    Raises NoScriptError when there is no page in the answer at all.
     """
     body, _header, notes = _partition(_NOTES, text)
     notes = clean_character_notes(notes.strip())
     pages = list(_PAGE.finditer(body))
     if not pages:
-        raise ValueError("Model response contained no page headers")
+        raise NoScriptError(text)
     labels = labels_from_notes(notes) or labels_from_notes(previous_notes) or FALLBACK
     ends = [page.start() for page in pages[1:]] + [len(body)]
     return {

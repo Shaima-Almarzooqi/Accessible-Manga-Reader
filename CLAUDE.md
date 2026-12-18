@@ -160,9 +160,7 @@ Services:
     and return nothing; GLM-5.3-Flash did so in 9 of 9 runs on a hard page with four times the app's
     allowance.
 13. A model that cannot see is left out of the list only when its service says so, and Together does not.
-    GLM-5.3 answers politely that it sees no image; the app reports that pages "could not be parsed".
-14. An answer that does not parse is dropped without keeping it or saying why. `_read_batch` in
-    `core/reading/run.py`, `ValueError`.
+    GLM-5.3 answers politely that it sees no image, which the reader hears only after paying for a batch.
 
 The app itself:
 

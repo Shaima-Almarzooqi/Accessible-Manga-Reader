@@ -28,6 +28,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   speak or sort are left out when the service says so, and so are models that take no images.
 - Every service is treated alike when something goes wrong. An overloaded service and an empty answer are
   asked again everywhere; before, that depended on the service, so a run could stop where another went on.
+- When a model answers with something else than a script, such as that it sees no image, the reader hears what
+  it said. The whole answer is in the detailed log. Before, such pages "could not be parsed".
 - Pages are saved as soon as they come back. Before, stopping while a missing page or reference pictures were
   being asked for threw away a batch that was already paid for.
 - The pause between requests is kept after an answer that could not be read, since the service counts that
