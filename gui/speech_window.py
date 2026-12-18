@@ -21,6 +21,8 @@ from core.texts import tr
 
 from . import appicon
 from . import keys as keyhelp
+from .bases import WorkWindow
+from .messages import ask
 
 
 def _describe(seconds):
@@ -44,7 +46,7 @@ def start_audio_export(parent, book, settings, path, pages=None):
     return True
 
 
-class AudioExportWindow(wx.Frame):
+class AudioExportWindow(WorkWindow):
     def __init__(self, parent, book, settings, path, pages=None):
         super().__init__(
             parent,
@@ -58,7 +60,6 @@ class AudioExportWindow(wx.Frame):
         self.pages = pages
         self._cancel = threading.Event()
         self._save_partial = threading.Event()
-        self._closed = False
         self._finished = False
         self._started = time.time()
 
@@ -117,17 +118,6 @@ class AudioExportWindow(wx.Frame):
             self._post(self._done, None, str(error))
             return
         self._post(self._done, seconds, None)
-
-    def _post(self, fn, *args):
-        def safe():
-            if self._closed:
-                return
-            try:
-                fn(*args)
-            except RuntimeError:
-                pass
-
-        wx.CallAfter(safe)
 
     # ----- UI thread ------------------------------------------------------
 
@@ -234,13 +224,10 @@ class AudioExportWindow(wx.Frame):
             self._shut()
             return
         if self._cancel.is_set():
-            answer = wx.MessageBox(
-                tr("speech-audio-still-being-stopped"),
-                tr("speech-close-audio-progress"),
-                wx.YES_NO | wx.ICON_QUESTION,
-                self,
+            answer = ask(
+                self, tr("speech-audio-still-being-stopped"), tr("speech-close-audio-progress")
             )
-            if answer == wx.YES:
+            if answer:
                 self._shut()
             return
         self._ask_to_stop()

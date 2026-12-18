@@ -17,6 +17,7 @@ from core.texts import tr
 
 from . import keys as keyhelp
 from .html_view import make_web_view
+from .messages import complain
 
 
 class AskDialog(wx.Dialog):
@@ -242,7 +243,7 @@ class AskDialog(wx.Dialog):
         if error:
             self.pending = (question, tr("ask-question-could-not-answered", error=error))
             self._render()
-            wx.MessageBox(error, tr("common-ask-about-page"), wx.OK | wx.ICON_ERROR, self)
+            complain(self, error, tr("common-ask-about-page"))
             return
         self.history.append((question, answer))
         self.pending = None

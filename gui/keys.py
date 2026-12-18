@@ -51,7 +51,7 @@ COMPOSITE_ARROW_CONTROLS = (wx.RadioBox,)
 ACTIVATE_KEYS = frozenset({wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER, wx.WXK_SPACE})
 
 
-def activate_focused_button(event, focus):
+def activate_focused_button(event: wx.KeyEvent, focus: wx.Window | None) -> bool:
     """Press the button the reader is actually on. True when handled.
 
     A dialog's Enter goes to its default button, which is right until
@@ -80,7 +80,7 @@ def activate_focused_button(event, focus):
     return True
 
 
-def _needs_arrows(focus):
+def _needs_arrows(focus: wx.Window | None) -> bool:
     """True when the focused window, or a composite control containing
     it, uses arrow keys itself."""
     if isinstance(focus, ARROW_USING_CONTROLS):
@@ -97,7 +97,7 @@ def _needs_arrows(focus):
     return False
 
 
-def consume_arrow_navigation(event, focus):
+def consume_arrow_navigation(event: wx.KeyEvent, focus: wx.Window | None) -> bool:
     """True when this arrow key press should be swallowed so that Tab
     remains the only way to move between controls."""
     if event.GetKeyCode() not in ARROW_KEYS:
@@ -115,7 +115,7 @@ def consume_arrow_navigation(event, focus):
     return True
 
 
-def consume_list_arrow(event, listbox):
+def consume_list_arrow(event: wx.KeyEvent, listbox: wx.ListBox) -> bool:
     """True when this arrow key press in `listbox` should be swallowed.
 
     Left and Right do nothing in a vertical list. Up on the first item

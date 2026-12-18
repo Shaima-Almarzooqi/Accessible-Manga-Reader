@@ -18,6 +18,7 @@ from core import library
 from core.texts import tr
 
 from . import keys as keyhelp
+from .messages import ask, tell
 
 # ShowModal returns one of these.
 SCOPE_CANCEL = 0
@@ -163,16 +164,16 @@ class ReprocessDialog(wx.Dialog):
             self.EndModal(wx.ID_OK)
             return
         if scope == "whole":
-            answer = wx.MessageBox(
+            answer = ask(
+                self,
                 tr(
                     "reprocess-reprocess-whole-book-replaces",
                     processed_count=self.book.processed_count(),
                 ),
                 tr("reprocess-reprocess-whole-book"),
-                wx.YES_NO | wx.ICON_WARNING,
-                self,
+                danger=True,
             )
-            if answer != wx.YES:
+            if not answer:
                 return
             self._scope = SCOPE_WHOLE_BOOK
             self.EndModal(wx.ID_OK)
@@ -185,7 +186,8 @@ class ReprocessDialog(wx.Dialog):
             # span of pages, so read it the way round they meant.
             first, last = last, first
         if first > self.book.page_count:
-            wx.MessageBox(
+            tell(
+                self,
                 tr(
                     "reprocess-only-has-pages-so",
                     title=self.book.title or "This book",
@@ -193,8 +195,6 @@ class ReprocessDialog(wx.Dialog):
                     first=first,
                 ),
                 tr("reprocess-page-range"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
             )
             self.from_ctrl.SetFocus()
             return

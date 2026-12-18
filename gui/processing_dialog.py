@@ -32,6 +32,8 @@ from core.texts import tr
 
 from . import appicon
 from . import keys as keyhelp
+from .bases import WorkWindow
+from .messages import ask, tell
 
 
 def prepare_script_style(parent, book, settings):
@@ -59,7 +61,7 @@ def start_processing(parent, book, settings, pages=None, on_finished=None):
     """
     reason = jobs.registry.busy_reason()
     if reason:
-        wx.MessageBox(reason, tr("common-already-processing"), wx.OK | wx.ICON_INFORMATION, parent)
+        tell(parent, reason, tr("common-already-processing"))
         return False
     if not jobs.registry.start(book):
         return False
@@ -68,7 +70,7 @@ def start_processing(parent, book, settings, pages=None, on_finished=None):
     return True
 
 
-class ProcessingWindow(wx.Frame):
+class ProcessingWindow(WorkWindow):
     def __init__(self, parent, book, settings, pages=None, on_finished=None):
         """pages: explicit 1-based page numbers to process, or None for
         every page that is still unprocessed. Used when reprocessing a
@@ -84,7 +86,6 @@ class ProcessingWindow(wx.Frame):
         self.pages = pages
         self.on_finished = on_finished
         self._cancel = threading.Event()
-        self._closed = False
         self._finished_flag = False
         self._notified = False
         self.result = None
@@ -180,21 +181,6 @@ class ProcessingWindow(wx.Frame):
             result = reading.ProcessResult()
             result.error = tr("common-unexpected-error", error=error)
         self._post(self._finished, result)
-
-    def _post(self, fn, *args):
-        """Marshal a callback to the UI thread, silently dropping it if
-        the dialog has already been closed (the worker may outlive it
-        when the user chooses Close now)."""
-
-        def safe():
-            if self._closed:
-                return
-            try:
-                fn(*args)
-            except RuntimeError:
-                pass  # underlying window already destroyed
-
-        wx.CallAfter(safe)
 
     # ----- UI thread ---------------------------------------------------------
 
@@ -378,13 +364,12 @@ class ProcessingWindow(wx.Frame):
             return
         # Still running: closing stops the run, so say so rather than
         # abandoning it silently.
-        answer = wx.MessageBox(
+        answer = ask(
+            self,
             tr("processing-still-being-processed-stop", title=self.book.title or "This book"),
             tr("processing-stop-processing"),
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
         )
-        if answer != wx.YES:
+        if not answer:
             return
         self._cancel.set()
         self._close_now()

@@ -24,7 +24,9 @@ from core import library, series
 from core.texts import tr
 
 from . import keys as keyhelp
+from .bases import Dialog
 from .file_types import file_type
+from .messages import ask, complain, tell
 
 
 def _describe_character(character):
@@ -33,7 +35,7 @@ def _describe_character(character):
     return tr(key, name=character["name"], pictures=len(character["pictures"]))
 
 
-class PicturesDialog(wx.Dialog):
+class PicturesDialog(Dialog):
     """The pictures held for one character."""
 
     def __init__(self, parent, record, character_name):
@@ -78,7 +80,6 @@ class PicturesDialog(wx.Dialog):
         # looking for a Cancel that does not exist.
         self.SetEscapeId(wx.ID_OK)
         close_button.Bind(wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_OK))
-        self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         self._show(0)
 
     def _entries(self):
@@ -95,12 +96,7 @@ class PicturesDialog(wx.Dialog):
         index = self.pictures.GetSelection()
         entries = self._entries()
         if index == wx.NOT_FOUND or index >= len(entries):
-            wx.MessageBox(
-                tr("bank-choose-picture-from-list"),
-                tr("bank-picture-files"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("bank-choose-picture-from-list"), tr("bank-picture-files"))
             self.pictures.SetFocus()
             return None
         return index
@@ -141,12 +137,7 @@ class PicturesDialog(wx.Dialog):
         try:
             shutil.copyfile(chosen, target)
         except OSError as error:
-            wx.MessageBox(
-                tr("bank-could-not-copy-picture", error=error),
-                tr("bank-picture-files"),
-                wx.OK | wx.ICON_ERROR,
-                self,
-            )
+            complain(self, tr("bank-could-not-copy-picture", error=error), tr("bank-picture-files"))
             return
         series.add_picture(
             self.record, self.character_name, name, description, tr("bank-added-by-hand")
@@ -169,14 +160,10 @@ class PicturesDialog(wx.Dialog):
             return
         entries = self._entries()
         picture = entries[index]
-        if (
-            wx.MessageBox(
-                tr("bank-remove", describe_picture=series.describe_picture(picture)),
-                tr("bank-remove-picture"),
-                wx.YES_NO | wx.ICON_QUESTION,
-                self,
-            )
-            != wx.YES
+        if not ask(
+            self,
+            tr("bank-remove", describe_picture=series.describe_picture(picture)),
+            tr("bank-remove-picture"),
         ):
             self.pictures.SetFocus()
             return
@@ -184,18 +171,8 @@ class PicturesDialog(wx.Dialog):
         self._show(index)
         self.pictures.SetFocus()
 
-    def on_char_hook(self, event):
-        if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_OK)
-            return
-        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
-            return
-        if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
-            return
-        event.Skip()
 
-
-class CharactersDialog(wx.Dialog):
+class CharactersDialog(Dialog):
     """The characters one series holds."""
 
     def __init__(self, parent, series_name):
@@ -239,7 +216,6 @@ class CharactersDialog(wx.Dialog):
         ok_button.SetDefault()
         self.SetAffirmativeId(wx.ID_OK)
         self.SetEscapeId(wx.ID_CANCEL)
-        self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         ok_button.Bind(wx.EVT_BUTTON, self.on_ok)
         cancel_button.Bind(wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_CANCEL))
         self._show(0)
@@ -254,12 +230,7 @@ class CharactersDialog(wx.Dialog):
         index = self.characters.GetSelection()
         entries = self.record.get("characters", [])
         if index == wx.NOT_FOUND or index >= len(entries):
-            wx.MessageBox(
-                tr("bank-choose-character-from-list"),
-                tr("common-character-bank"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("bank-choose-character-from-list"), tr("common-character-bank"))
             self.characters.SetFocus()
             return None
         return index
@@ -288,12 +259,7 @@ class CharactersDialog(wx.Dialog):
             self.characters.SetFocus()
             return
         if series.find_character(self.record, name) is not None:
-            wx.MessageBox(
-                tr("bank-already-series", name=name),
-                tr("common-character-bank"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("bank-already-series", name=name), tr("common-character-bank"))
             self.characters.SetFocus()
             return
         series.set_character(self.record, name, description, chosen_by_reader=True)
@@ -336,15 +302,7 @@ class CharactersDialog(wx.Dialog):
             return
         character = self.record["characters"][index]
         name = character.get("name", "")
-        if (
-            wx.MessageBox(
-                tr("bank-remove-from-series", name=name),
-                tr("bank-remove-character"),
-                wx.YES_NO | wx.ICON_QUESTION,
-                self,
-            )
-            != wx.YES
-        ):
+        if not ask(self, tr("bank-remove-from-series", name=name), tr("bank-remove-character")):
             self.characters.SetFocus()
             return
         series.remove_character(self.record, name)
@@ -355,24 +313,9 @@ class CharactersDialog(wx.Dialog):
         try:
             series.save_series(self.record)
         except (OSError, ValueError) as error:
-            wx.MessageBox(
-                tr("common-could-not-save", error=error),
-                tr("common-character-bank"),
-                wx.OK | wx.ICON_ERROR,
-                self,
-            )
+            complain(self, tr("common-could-not-save", error=error), tr("common-character-bank"))
             return
         self.EndModal(wx.ID_OK)
-
-    def on_char_hook(self, event):
-        if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_CANCEL)
-            return
-        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
-            return
-        if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
-            return
-        event.Skip()
 
 
 class ChooseSeriesDialog(wx.Dialog):
@@ -436,12 +379,7 @@ class ChooseSeriesDialog(wx.Dialog):
         elif index != wx.NOT_FOUND and index < len(self.names):
             self.series_name = self.names[index]
         else:
-            wx.MessageBox(
-                tr("bank-choose-series-or-type"),
-                tr("common-character-bank"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("bank-choose-series-or-type"), tr("common-character-bank"))
             self.choices.SetFocus()
             return
         self.EndModal(wx.ID_OK)
@@ -478,7 +416,7 @@ def choose_series(parent, book):
         dialog.Destroy()
 
 
-class BooksDialog(wx.Dialog):
+class BooksDialog(Dialog):
     """Which books belong to one series, ticked off in a list.
 
     A bank built by hand does nothing until a book points at it, and
@@ -521,7 +459,6 @@ class BooksDialog(wx.Dialog):
         self.SetEscapeId(wx.ID_CANCEL)
         ok_button.Bind(wx.EVT_BUTTON, self.on_ok)
         cancel_button.Bind(wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_CANCEL))
-        self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         self.list.SetFocus()
 
     def _entry(self, book):
@@ -547,14 +484,3 @@ class BooksDialog(wx.Dialog):
                 book.series = ""
                 book.save()
         self.EndModal(wx.ID_OK)
-
-    def on_char_hook(self, event):
-        focus = wx.Window.FindFocus()
-        if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_CANCEL)
-            return
-        if keyhelp.activate_focused_button(event, focus):
-            return
-        if keyhelp.consume_arrow_navigation(event, focus):
-            return
-        event.Skip()

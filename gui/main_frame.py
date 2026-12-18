@@ -17,8 +17,10 @@ from core.texts import document, tr
 
 from . import appicon, character_bank, export_menu, reading_options
 from . import keys as keyhelp
+from .bases import Dialog, WorkWindow
 from .file_types import COMICS, IMAGES
 from .html_view import show_html_view
+from .messages import ask, complain, tell
 from .processing_dialog import prepare_script_style, start_processing
 from .reader_frame import ReaderFrame
 from .reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
@@ -137,16 +139,15 @@ class MainFrame(wx.Frame):
         """Quitting while a book is being processed would abandon the
         run, so say so first. Pages already converted are safe."""
         if jobs.registry.is_busy():
-            answer = wx.MessageBox(
+            answer = ask(
+                self,
                 tr(
                     "library-still-being-processed-quit",
                     current_title=jobs.registry.current_title() or tr("library-a-book"),
                 ),
                 tr("library-still-processing"),
-                wx.YES_NO | wx.ICON_QUESTION,
-                self,
             )
-            if answer != wx.YES:
+            if not answer:
                 return
         event.Skip()
 
@@ -342,12 +343,7 @@ class MainFrame(wx.Frame):
         return api_keys.for_service(self.settings, self.settings["provider"])
 
     def _first_run_notice(self):
-        wx.MessageBox(
-            tr("library-welcome-accessible-manga-reader"),
-            tr("library-welcome"),
-            wx.OK | wx.ICON_INFORMATION,
-            self,
-        )
+        tell(self, tr("library-welcome-accessible-manga-reader"), tr("library-welcome"))
 
     # ----- library list ------------------------------------------------------
 
@@ -392,20 +388,10 @@ class MainFrame(wx.Frame):
         """Exactly one selected book, or None with an explanation."""
         selected = self._selected_books()
         if not selected:
-            wx.MessageBox(
-                tr("library-select-book-library-first"),
-                config.APP_NAME,
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-select-book-library-first"))
             return None
         if len(selected) > 1:
-            wx.MessageBox(
-                tr("library-several-items-selected-select"),
-                config.APP_NAME,
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-several-items-selected-select"))
             return None
         return selected[0]
 
@@ -544,12 +530,7 @@ class MainFrame(wx.Frame):
                 already.append(name)
             else:
                 failed.append("%s (%s)" % (name, detail))
-        wx.MessageBox(
-            import_summary(imported, already, failed),
-            tr("library-import"),
-            wx.OK | wx.ICON_INFORMATION,
-            self,
-        )
+        tell(self, import_summary(imported, already, failed), tr("library-import"))
 
     def _import(self, source, source_description, title, kind="book", quiet=False):
         """Import one book. Returns (outcome, detail).
@@ -564,12 +545,7 @@ class MainFrame(wx.Frame):
             book.save()
             self.refresh_books(select_book=book)
             if not quiet:
-                wx.MessageBox(
-                    tr("library-book-already-your-library"),
-                    tr("library-already-imported"),
-                    wx.OK | wx.ICON_INFORMATION,
-                    self,
-                )
+                tell(self, tr("library-book-already-your-library"), tr("library-already-imported"))
             return "already", ""
 
         progress = wx.ProgressDialog(
@@ -613,11 +589,8 @@ class MainFrame(wx.Frame):
 
         if state["error"]:
             if not quiet:
-                wx.MessageBox(
-                    tr("library-import-failed", error=state["error"]),
-                    tr("library-import"),
-                    wx.OK | wx.ICON_ERROR,
-                    self,
+                complain(
+                    self, tr("library-import-failed", error=state["error"]), tr("library-import")
                 )
             return "failed", state["error"]
 
@@ -626,13 +599,12 @@ class MainFrame(wx.Frame):
         self.refresh_books(select_book=book)
         if quiet:
             return "imported", ""
-        answer = wx.MessageBox(
+        answer = ask(
+            self,
             tr("library-imported-pages-process-book", count=state["count"]),
             tr("library-import-complete"),
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
         )
-        if answer == wx.YES:
+        if answer:
             self.on_process(None)
         return "imported", ""
 
@@ -644,31 +616,16 @@ class MainFrame(wx.Frame):
             return
         busy = jobs.registry.busy_reason()
         if busy:
-            wx.MessageBox(busy, tr("common-already-processing"), wx.OK | wx.ICON_INFORMATION, self)
+            tell(self, busy, tr("common-already-processing"))
             return
         if not self._active_api_keys():
-            wx.MessageBox(
-                tr("library-enter-api-key-settings"),
-                tr("library-api-key-required"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-enter-api-key-settings"), tr("library-api-key-required"))
             return
         if book.is_complete():
-            wx.MessageBox(
-                tr("library-book-already-fully-processed"),
-                config.APP_NAME,
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-book-already-fully-processed"))
             return
         if not book.has_page_images():
-            wx.MessageBox(
-                tr("library-has-unprocessed-pages-but", title=book.title),
-                config.APP_NAME,
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-has-unprocessed-pages-but", title=book.title))
             return
         if book.processed_count() == 0 and self.settings.get("show_reading_options", True):
             # Everything a run needs settled, asked once and now: the
@@ -695,9 +652,7 @@ class MainFrame(wx.Frame):
         must not be changed underneath the run."""
         reason = jobs.registry.blocked_reason(book)
         if reason:
-            wx.MessageBox(
-                reason, tr("common-processing-in-progress"), wx.OK | wx.ICON_INFORMATION, self
-            )
+            tell(self, reason, tr("common-processing-in-progress"))
             return True
         return False
 
@@ -716,35 +671,27 @@ class MainFrame(wx.Frame):
         if self._busy_with(book):
             return
         if not book.has_page_images():
-            wx.MessageBox(
-                tr("library-books-page-images-have"),
-                tr("library-free-up-space"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-books-page-images-have"), tr("library-free-up-space"))
             return
         if not book.is_complete():
-            wx.MessageBox(
+            tell(
+                self,
                 tr("library-not-fully-processed-yet", title=book.title),
                 tr("library-free-up-space"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
             )
             return
         size_mb = book.page_images_size() / (1024.0 * 1024.0)
-        answer = wx.MessageBox(
+        answer = ask(
+            self,
             tr("library-remove-stored-page-images", title=book.title, size_mb="%.1f" % size_mb),
             tr("library-free-up-space"),
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
         )
-        if answer == wx.YES:
+        if answer:
             book.delete_page_images()
-            wx.MessageBox(
+            tell(
+                self,
                 tr("library-removed-mb", size_mb="%.1f" % size_mb),
                 tr("library-free-up-space"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
             )
 
     def on_reprocess(self, event):
@@ -755,26 +702,20 @@ class MainFrame(wx.Frame):
             return
         busy = jobs.registry.busy_reason()
         if busy:
-            wx.MessageBox(busy, tr("common-already-processing"), wx.OK | wx.ICON_INFORMATION, self)
+            tell(self, busy, tr("common-already-processing"))
             return
         if not book.has_page_images():
-            wx.MessageBox(
+            tell(
+                self,
                 tr("library-has-no-stored-page", title=book.title),
                 tr("common-reprocess-pages"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
             )
             return
         if book.processed_count() == 0:
             self.on_process(event)
             return
         if not self._active_api_keys():
-            wx.MessageBox(
-                tr("library-enter-api-key-settings-first"),
-                tr("library-api-key-required"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-enter-api-key-settings-first"), tr("library-api-key-required"))
             return
         dialog = ReprocessDialog(self, book, current_page=library.current_page_of(book))
         proceed = dialog.ShowModal() == wx.ID_OK
@@ -802,12 +743,7 @@ class MainFrame(wx.Frame):
             return
         cleared = book.clear_pages(pages)
         if not cleared:
-            wx.MessageBox(
-                tr("library-those-pages-have-not"),
-                tr("common-reprocess-pages"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-those-pages-have-not"), tr("common-reprocess-pages"))
             return
         book.save()
         self.refresh_books(select_book=book)
@@ -827,13 +763,12 @@ class MainFrame(wx.Frame):
             return
         done = book.processed_count()
         if done == 0:
-            answer = wx.MessageBox(
+            answer = ask(
+                self,
                 tr("library-has-not-been-processed", title=book.title),
                 tr("library-not-processed-yet"),
-                wx.YES_NO | wx.ICON_QUESTION,
-                self,
             )
-            if answer == wx.YES:
+            if answer:
                 self.on_process(event)
             return
         if not book.is_complete():
@@ -934,12 +869,7 @@ class MainFrame(wx.Frame):
         if became != wanted:
             # The line did not change, so there is nothing to hear
             # and silence would read as success.
-            wx.MessageBox(
-                tr("library-mark-could-not-saved"),
-                config.APP_NAME,
-                wx.OK | wx.ICON_WARNING,
-                self,
-            )
+            complain(self, tr("library-mark-could-not-saved"))
 
     def on_move_up(self, event):
         self._move_selected(-1)
@@ -983,24 +913,19 @@ class MainFrame(wx.Frame):
     def on_delete(self, event):
         selected = self._selected_books()
         if not selected:
-            wx.MessageBox(
-                tr("library-select-at-least-item"),
-                config.APP_NAME,
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-select-at-least-item"))
             return
         for book in selected:
             if self._busy_with(book):
                 return
         if len(selected) > 1:
-            answer = wx.MessageBox(
+            answer = ask(
+                self,
                 tr("library-remove-these-items-all", selected=len(selected)),
                 tr("library-remove-from-library"),
-                wx.YES_NO | wx.ICON_WARNING,
-                self,
+                danger=True,
             )
-            if answer == wx.YES:
+            if answer:
                 above = self._book_above_selection()
                 for book in selected:
                     library.delete_book(book)
@@ -1012,10 +937,8 @@ class MainFrame(wx.Frame):
             "images": tr("library-remove-images", title=book.title),
             "folder": tr("library-remove-folder", title=book.title),
         }.get(book.source_kind, tr("library-remove-book", title=book.title))
-        answer = wx.MessageBox(
-            question, tr("library-remove-from-library"), wx.YES_NO | wx.ICON_WARNING, self
-        )
-        if answer == wx.YES:
+        answer = ask(self, question, tr("library-remove-from-library"), danger=True)
+        if answer:
             above = self._book_above_selection()
             library.delete_book(book)
             self.refresh_books(select_book=above)
@@ -1038,15 +961,14 @@ class MainFrame(wx.Frame):
         self.refresh_books(select_book=selected[0] if selected else None)
 
     def on_about(self, event):
-        wx.MessageBox(
+        tell(
+            self,
             tr(
                 "library-about-text",
                 app_name=config.APP_NAME,
                 app_version=config.APP_VERSION,
             ),
             tr("library-about-title", app_name=config.APP_NAME),
-            wx.OK | wx.ICON_INFORMATION,
-            self,
         )
 
     # ----- help menu ---------------------------------------------------------
@@ -1062,20 +984,14 @@ class MainFrame(wx.Frame):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(html)
         except OSError as error:
-            wx.MessageBox(
+            complain(
+                self,
                 tr("library-could-not-open-manual", error=error),
                 tr("library-user-manual-title"),
-                wx.OK | wx.ICON_ERROR,
-                self,
             )
             return
         webbrowser.open("file:///" + path.replace(os.sep, "/"))
-        wx.MessageBox(
-            tr("library-built-view-not-available"),
-            tr("library-user-manual-title"),
-            wx.OK | wx.ICON_INFORMATION,
-            self,
-        )
+        tell(self, tr("library-built-view-not-available"), tr("library-user-manual-title"))
 
     def on_visit_project(self, event):
         webbrowser.open(PROJECT_URL)
@@ -1122,14 +1038,13 @@ class MainFrame(wx.Frame):
         closing partway through would throw that work away.
         """
         if jobs.registry.is_busy():
-            wx.MessageBox(
+            tell(
+                self,
                 tr(
                     "library-still-being-processed-update",
                     current_title=jobs.registry.current_title() or tr("library-a-book"),
                 ),
                 tr("update-update"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
             )
             return
         window = UpdateDownloadWindow(self, update, asset, kind)
@@ -1193,7 +1108,7 @@ class MainFrame(wx.Frame):
         menu.Destroy()
 
 
-class ContactDialog(wx.Dialog):
+class ContactDialog(Dialog):
     """Shows the developer's email address as selectable text with a
     button to copy it and a button to open the default email program.
     Focus starts on the address so a screen reader reads it immediately;
@@ -1222,43 +1137,24 @@ class ContactDialog(wx.Dialog):
         sizer.Add(buttons, 0, wx.ALL, 8)
 
         self.SetEscapeId(wx.ID_CANCEL)
-        self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         self.SetSizerAndFit(sizer)
         self.address.SetFocus()
-
-    def on_char_hook(self, event):
-        if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_CANCEL)
-            return
-        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
-            return
-        if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
-            return
-        event.Skip()
 
     def on_copy(self, event):
         if wx.TheClipboard.Open():
             wx.TheClipboard.SetData(wx.TextDataObject(CONTACT_EMAIL))
             wx.TheClipboard.Close()
-            wx.MessageBox(
-                tr("library-email-address-copied"),
-                tr("library-contact-developer"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("library-email-address-copied"), tr("library-contact-developer"))
         else:
-            wx.MessageBox(
-                tr("library-could-not-access-clipboard"),
-                tr("library-contact-developer"),
-                wx.OK | wx.ICON_ERROR,
-                self,
+            complain(
+                self, tr("library-could-not-access-clipboard"), tr("library-contact-developer")
             )
 
     def on_mail(self, event):
         webbrowser.open("mailto:%s" % CONTACT_EMAIL)
 
 
-class UpdateDownloadWindow(wx.Frame):
+class UpdateDownloadWindow(WorkWindow):
     """Downloads an update and hands over to it.
 
     A frame rather than a dialog so it has its own place in Alt+Tab and
@@ -1278,7 +1174,6 @@ class UpdateDownloadWindow(wx.Frame):
         self.asset = asset
         self.kind = kind
         self._cancel = threading.Event()
-        self._closed = False
         self._finished = False
 
         panel = wx.Panel(self)
@@ -1330,17 +1225,6 @@ class UpdateDownloadWindow(wx.Frame):
             return
         self._post(self._hand_over)
 
-    def _post(self, function, *args):
-        def safe():
-            if self._closed:
-                return
-            try:
-                function(*args)
-            except RuntimeError:
-                pass
-
-        wx.CallAfter(safe)
-
     # ----- UI thread ------------------------------------------------------
 
     def _progress(self, percent):
@@ -1389,7 +1273,7 @@ class UpdateDownloadWindow(wx.Frame):
         self.Destroy()
 
 
-class UpdateDialog(wx.Dialog):
+class UpdateDialog(Dialog):
     """Tells the reader a newer version exists and offers the download
     page. Standard modal dialog: Escape closes it (as No), and the
     release notes are in a read-only text area so they can be read and
@@ -1473,19 +1357,8 @@ class UpdateDialog(wx.Dialog):
 
         if not self.can_install:
             yes_button.SetDefault()
-        self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         self.SetSizerAndFit(sizer)
         self.notes.SetFocus()
 
     def dismissed(self):
         return self.dismiss_box.GetValue()
-
-    def on_char_hook(self, event):
-        if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_NO)
-            return
-        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
-            return
-        if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
-            return
-        event.Skip()

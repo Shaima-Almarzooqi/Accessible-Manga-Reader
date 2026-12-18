@@ -42,6 +42,7 @@ from . import keys as keyhelp
 from .ask_dialog import AskDialog
 from .file_types import IMAGES
 from .html_view import show_html_view
+from .messages import ask, complain, tell
 from .processing_dialog import prepare_script_style, start_processing
 from .reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
 
@@ -419,22 +420,16 @@ class ReaderFrame(wx.Frame):
             if 1 <= number <= self.book.page_count:
                 self._jump_to_page(number)
             else:
-                wx.MessageBox(
+                tell(
+                    self,
                     tr("reader-no-such-page", typed=dialog.GetValue()),
                     tr("reader-go-page-title"),
-                    wx.OK | wx.ICON_INFORMATION,
-                    self,
                 )
         dialog.Destroy()
 
     def on_find(self, event):
         if self.view != VIEW_BOOK:
-            wx.MessageBox(
-                tr("reader-find-searches-whole-book"),
-                tr("reader-find-title"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("reader-find-searches-whole-book"), tr("reader-find-title"))
             return
         dialog = wx.TextEntryDialog(self, tr("reader-find-text"), tr("reader-find-title"))
         if dialog.ShowModal() == wx.ID_OK:
@@ -449,12 +444,7 @@ class ReaderFrame(wx.Frame):
                     self.text.ShowPosition(index)
                     self.text.SetSelection(index, index + len(needle))
                 else:
-                    wx.MessageBox(
-                        tr("reader-was-not-found", needle=needle),
-                        tr("reader-find-title"),
-                        wx.OK | wx.ICON_INFORMATION,
-                        self,
-                    )
+                    tell(self, tr("reader-was-not-found", needle=needle), tr("reader-find-title"))
         dialog.Destroy()
 
     # ----- export and close ---------------------------------------------------
@@ -467,12 +457,7 @@ class ReaderFrame(wx.Frame):
 
     def on_ask_page(self, event):
         if not self.book.has_page_images():
-            wx.MessageBox(
-                tr("reader-asking-needs-original-page"),
-                tr("common-ask-about-page"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("reader-asking-needs-original-page"), tr("common-ask-about-page"))
             return
         if self.view == VIEW_BOOK:
             self.current_page = self._page_at_caret()
@@ -510,11 +495,10 @@ class ReaderFrame(wx.Frame):
         try:
             added = extract.append_image_files(paths, self.book.workspace)
         except Exception as exc:
-            wx.MessageBox(
+            complain(
+                self,
                 tr("reader-those-images-could-not", error=exc),
                 tr("reader-import-more-pages-title"),
-                wx.OK | wx.ICON_ERROR,
-                self,
             )
             return
         if not added:
@@ -528,7 +512,8 @@ class ReaderFrame(wx.Frame):
         self.book.save()
 
         new_pages = list(range(first_new, self.book.page_count + 1))
-        answer = wx.MessageBox(
+        answer = ask(
+            self,
             tr(
                 "reader-pages-added",
                 added=added,
@@ -536,17 +521,13 @@ class ReaderFrame(wx.Frame):
                 page_count=self.book.page_count,
             ),
             tr("reader-import-more-pages-title"),
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
         )
-        if answer == wx.YES:
+        if answer:
             # Modeless, so this reader stays usable while the new pages
             # are converted; the refresh happens when that window closes.
             busy = jobs.registry.busy_reason()
             if busy:
-                wx.MessageBox(
-                    busy, tr("common-already-processing"), wx.OK | wx.ICON_INFORMATION, self
-                )
+                tell(self, busy, tr("common-already-processing"))
                 self._after_processing()
                 return
             run_settings, reprocess_all = prepare_script_style(self, self.book, self.settings)
@@ -567,9 +548,7 @@ class ReaderFrame(wx.Frame):
         must not be changed underneath the run."""
         reason = jobs.registry.blocked_reason(self.book)
         if reason:
-            wx.MessageBox(
-                reason, tr("common-processing-in-progress"), wx.OK | wx.ICON_INFORMATION, self
-            )
+            tell(self, reason, tr("common-processing-in-progress"))
             return True
         return False
 
@@ -597,18 +576,13 @@ class ReaderFrame(wx.Frame):
         reading is the usual reason to want this.
         """
         if not self.book.has_page_images():
-            wx.MessageBox(
-                tr("reader-reprocessing-needs-original-page"),
-                tr("common-reprocess-pages"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("reader-reprocessing-needs-original-page"), tr("common-reprocess-pages"))
             return
         if self._busy_with_book():
             return
         busy = jobs.registry.busy_reason()
         if busy:
-            wx.MessageBox(busy, tr("common-already-processing"), wx.OK | wx.ICON_INFORMATION, self)
+            tell(self, busy, tr("common-already-processing"))
             return
         if self.view == VIEW_BOOK:
             self.current_page = self._page_at_caret()
@@ -628,12 +602,7 @@ class ReaderFrame(wx.Frame):
         else:
             cleared = self.book.clear_pages(pages)
             if not cleared:
-                wx.MessageBox(
-                    tr("reader-those-pages-have-not"),
-                    tr("common-reprocess-pages"),
-                    wx.OK | wx.ICON_INFORMATION,
-                    self,
-                )
+                tell(self, tr("reader-those-pages-have-not"), tr("common-reprocess-pages"))
                 return
             pages_to_do = cleared
         self.book.save()
@@ -690,20 +659,12 @@ class ReaderFrame(wx.Frame):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(html)
         except OSError as error:
-            wx.MessageBox(
-                tr("reader-could-not-create-html", error=error),
-                tr("reader-html-view-title"),
-                wx.OK | wx.ICON_ERROR,
-                self,
+            complain(
+                self, tr("reader-could-not-create-html", error=error), tr("reader-html-view-title")
             )
             return
         webbrowser.open("file:///" + path.replace(os.sep, "/"))
-        wx.MessageBox(
-            tr("reader-built-html-view-not"),
-            tr("reader-html-view-title"),
-            wx.OK | wx.ICON_INFORMATION,
-            self,
-        )
+        tell(self, tr("reader-built-html-view-not"), tr("reader-html-view-title"))
 
     def on_close(self, event):
         if self.view == VIEW_BOOK:

@@ -16,6 +16,7 @@ from core.texts import tr
 from . import appicon
 from . import keys as keyhelp
 from .file_types import file_type
+from .messages import complain, tell
 
 try:
     import wx.html2
@@ -108,17 +109,11 @@ class HtmlViewFrame(wx.Frame):
             try:
                 with open(dialog.GetPath(), "w", encoding="utf-8") as f:
                     f.write(self.html)
-                wx.MessageBox(
-                    tr("document-saved-successfully"),
-                    tr("document-save-as-html-title"),
-                    wx.OK | wx.ICON_INFORMATION,
-                    self,
-                )
+                tell(self, tr("document-saved-successfully"), tr("document-save-as-html-title"))
             except OSError as error:
-                wx.MessageBox(
+                complain(
+                    self,
                     tr("document-saving-failed", error=error),
                     tr("document-save-as-html-title"),
-                    wx.OK | wx.ICON_ERROR,
-                    self,
                 )
         dialog.Destroy()

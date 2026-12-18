@@ -31,7 +31,8 @@ from core.services.errors import ApiError
 from core.texts import tr
 
 from . import character_bank
-from . import keys as keyhelp
+from .bases import Dialog
+from .messages import ask, complain, tell
 
 
 def add_labeled(parent, sizer, label_text, control_factory):
@@ -45,7 +46,7 @@ def add_labeled(parent, sizer, label_text, control_factory):
     return control
 
 
-class SettingsDialog(wx.Dialog):
+class SettingsDialog(Dialog):
     def __init__(self, parent, settings):
         super().__init__(parent, title=tr("settings-settings"))
         self.settings = dict(settings)
@@ -325,7 +326,6 @@ class SettingsDialog(wx.Dialog):
         self.SetAffirmativeId(wx.ID_OK)
         self.SetEscapeId(wx.ID_CANCEL)
         self.Bind(wx.EVT_BUTTON, self.on_ok, id=wx.ID_OK)
-        self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
 
         self._load_service_fields()
         self.SetSizerAndFit(main_sizer)
@@ -404,12 +404,7 @@ class SettingsDialog(wx.Dialog):
         index = self.series_list.GetSelection()
         names = self._series_names()
         if index == wx.NOT_FOUND or index >= len(names):
-            wx.MessageBox(
-                tr("settings-choose-series-from-list"),
-                tr("common-character-bank"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("settings-choose-series-from-list"), tr("common-character-bank"))
             self.series_list.SetFocus()
             return None
         return names[index]
@@ -436,12 +431,7 @@ class SettingsDialog(wx.Dialog):
             self.series_list.SetFocus()
             return
         if series.slug(name) in [series.slug(n) for n in self._series_names()]:
-            wx.MessageBox(
-                tr("settings-already-here", name=name),
-                tr("common-character-bank"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("settings-already-here", name=name), tr("common-character-bank"))
             self.series_list.SetFocus()
             return
         series.save_series(series.blank_series(name))
@@ -465,12 +455,7 @@ class SettingsDialog(wx.Dialog):
         try:
             library.rename_series(name, new_name)
         except FileExistsError:
-            wx.MessageBox(
-                tr("settings-already-here", name=new_name),
-                tr("common-character-bank"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("settings-already-here", name=new_name), tr("common-character-bank"))
             self.series_list.SetFocus()
             return
         names = self._series_names()
@@ -481,14 +466,10 @@ class SettingsDialog(wx.Dialog):
         name = self._selected_series()
         if name is None:
             return
-        if (
-            wx.MessageBox(
-                tr("settings-remove-character-bank-pictures", name=name),
-                tr("settings-remove-series"),
-                wx.YES_NO | wx.ICON_QUESTION,
-                self,
-            )
-            != wx.YES
+        if not ask(
+            self,
+            tr("settings-remove-character-bank-pictures", name=name),
+            tr("settings-remove-series"),
         ):
             self.series_list.SetFocus()
             return
@@ -514,12 +495,7 @@ class SettingsDialog(wx.Dialog):
         try:
             os.startfile(folder)
         except Exception:
-            wx.MessageBox(
-                tr("settings-logs", folder=folder),
-                tr("settings-log-folder"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("settings-logs", folder=folder), tr("settings-log-folder"))
         self.open_logs.SetFocus()
 
     def on_preset_chosen(self, event):
@@ -617,9 +593,7 @@ class SettingsDialog(wx.Dialog):
         keys = self.service_state[self.current_service]["api_keys"]
         index = self.api_keys.GetSelection()
         if index == wx.NOT_FOUND or index >= len(keys):
-            wx.MessageBox(
-                tr("settings-choose-key-from-list"), title, wx.OK | wx.ICON_INFORMATION, self
-            )
+            tell(self, tr("settings-choose-key-from-list"), title)
             self.api_keys.SetFocus()
             return None
         return index
@@ -627,14 +601,13 @@ class SettingsDialog(wx.Dialog):
     def _already_listed(self, key, state, index, title):
         """True, with a message said, when another entry holds this key."""
         if key in state["api_keys"] and state["api_keys"].index(key) != index:
-            wx.MessageBox(
+            tell(
+                self,
                 tr(
                     "settings-key-already-list",
                     describe=api_keys.describe(state["api_keys"].index(key) + 1, key),
                 ),
                 title,
-                wx.OK | wx.ICON_INFORMATION,
-                self,
             )
             self.api_keys.SetFocus()
             return True
@@ -659,12 +632,7 @@ class SettingsDialog(wx.Dialog):
         if not key:
             # Emptying the box would otherwise store a blank key, which
             # the app would then take its turn trying to use.
-            wx.MessageBox(
-                tr("settings-key-cannot-empty-use"),
-                tr("settings-edit-key"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("settings-key-cannot-empty-use"), tr("settings-edit-key"))
             self.api_keys.SetFocus()
             return
         if self._already_listed(key, state, index, tr("settings-edit-key")):
@@ -680,15 +648,7 @@ class SettingsDialog(wx.Dialog):
         if index is None:
             return
         described = api_keys.describe(index + 1, state["api_keys"][index])
-        if (
-            wx.MessageBox(
-                tr("settings-remove", described=described),
-                tr("settings-remove-key"),
-                wx.YES_NO | wx.ICON_QUESTION,
-                self,
-            )
-            != wx.YES
-        ):
+        if not ask(self, tr("settings-remove", described=described), tr("settings-remove-key")):
             self.api_keys.SetFocus()
             return
         del state["api_keys"][index]
@@ -697,11 +657,10 @@ class SettingsDialog(wx.Dialog):
 
     def on_key_counts(self, event):
         """Say how many keys each service has."""
-        wx.MessageBox(
+        tell(
+            self,
             tr("settings-keys-saved", counts_text=self._counts_text()),
             tr("settings-keys-saved-title"),
-            wx.OK | wx.ICON_INFORMATION,
-            self,
         )
         self.key_counts.SetFocus()
 
@@ -713,12 +672,7 @@ class SettingsDialog(wx.Dialog):
         busy = wx.BusyCursor()
         results = connect.check_keys(service, self._usable_keys(service), address=state["base_url"])
         del busy
-        wx.MessageBox(
-            connect.describe_key_check(results),
-            tr("settings-test-these-keys-title"),
-            wx.OK | wx.ICON_INFORMATION,
-            self,
-        )
+        tell(self, connect.describe_key_check(results), tr("settings-test-these-keys-title"))
         self.test_button.SetFocus()
 
     def on_refresh_models(self, event):
@@ -732,9 +686,7 @@ class SettingsDialog(wx.Dialog):
             models = connect.fetch_models(service, key, address=state["base_url"])
         except ApiError as error:
             del busy
-            wx.MessageBox(
-                str(error), tr("settings-refresh-model-list"), wx.OK | wx.ICON_ERROR, self
-            )
+            complain(self, str(error), tr("settings-refresh-model-list"))
             return
         del busy
         state = self.service_state[service]
@@ -742,25 +694,14 @@ class SettingsDialog(wx.Dialog):
         if state["model"] not in models:
             state["model"] = models[0]
         self._load_service_fields()
-        wx.MessageBox(
+        tell(
+            self,
             tr("settings-found-models-service-model", models=len(models)),
             tr("settings-refresh-model-list"),
-            wx.OK | wx.ICON_INFORMATION,
-            self,
         )
         self.model.SetFocus()
 
     # ----- closing -----------------------------------------------------------
-
-    def on_char_hook(self, event):
-        if event.GetKeyCode() == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_CANCEL)
-            return
-        if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
-            return
-        if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
-            return  # Tab moves between controls; arrows do not
-        event.Skip()
 
     def _validate_number(self, control, name, minimum, maximum, integer):
         text = control.GetValue().strip()
@@ -770,11 +711,10 @@ class SettingsDialog(wx.Dialog):
                 raise ValueError
             return value
         except ValueError:
-            wx.MessageBox(
+            complain(
+                self,
                 tr("settings-must-number-between", name=name, minimum=minimum, maximum=maximum),
                 tr("settings-settings"),
-                wx.OK | wx.ICON_ERROR,
-                self,
             )
             control.SetFocus()
             control.SelectAll()
@@ -798,12 +738,7 @@ class SettingsDialog(wx.Dialog):
             and self.service_state[self.current_service]["api_keys"]
             and not self.service_state[self.current_service]["base_url"]
         ):
-            wx.MessageBox(
-                tr("settings-service-needs-endpoint-url"),
-                tr("settings-settings"),
-                wx.OK | wx.ICON_ERROR,
-                self,
-            )
+            complain(self, tr("settings-service-needs-endpoint-url"), tr("settings-settings"))
             self.notebook.SetSelection(0)
             self.base_url.SetFocus()
             return

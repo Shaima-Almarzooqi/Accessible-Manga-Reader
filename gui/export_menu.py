@@ -17,6 +17,7 @@ from core.services import api_keys
 from core.texts import tr
 
 from .file_types import file_type
+from .messages import complain, tell
 
 
 class Format(NamedTuple):
@@ -47,12 +48,7 @@ def save_book_as(parent, book, settings, extension):
     if book is None:
         return
     if book.processed_count() == 0:
-        wx.MessageBox(
-            tr("export-book-has-no-processed"),
-            tr("export-export"),
-            wx.OK | wx.ICON_INFORMATION,
-            parent,
-        )
+        tell(parent, tr("export-book-has-no-processed"), tr("export-export"))
         return
     dialog = wx.FileDialog(
         parent,
@@ -80,27 +76,12 @@ def save_book_as(parent, book, settings, extension):
             ),
         )
     except ImportError:
-        wx.MessageBox(
-            tr("export-saving-as-not-available", label=label),
-            tr("export-export"),
-            wx.OK | wx.ICON_ERROR,
-            parent,
-        )
+        complain(parent, tr("export-saving-as-not-available", label=label), tr("export-export"))
         return
     except Exception as error:
-        wx.MessageBox(
-            tr("common-could-not-save", error=error),
-            tr("export-export"),
-            wx.OK | wx.ICON_ERROR,
-            parent,
-        )
+        complain(parent, tr("common-could-not-save", error=error), tr("export-export"))
         return
-    wx.MessageBox(
-        tr("export-saved", basename=os.path.basename(path)),
-        tr("export-export"),
-        wx.OK | wx.ICON_INFORMATION,
-        parent,
-    )
+    tell(parent, tr("export-saved", basename=os.path.basename(path)), tr("export-export"))
 
 
 def build_export_menu(frame, get_book, get_settings):
@@ -139,12 +120,7 @@ def save_book_as_audio(parent, book, settings):
     if book is None:
         return
     if book.processed_count() == 0:
-        wx.MessageBox(
-            tr("export-book-has-no-processed-pages"),
-            tr("common-save-as-audio"),
-            wx.OK | wx.ICON_INFORMATION,
-            parent,
-        )
+        tell(parent, tr("export-book-has-no-processed-pages"), tr("common-save-as-audio"))
         return
     from . import audio_dialog
 
@@ -161,12 +137,7 @@ def save_book_as_audio(parent, book, settings):
     if not proceed:
         return
     if engine == tts.ENGINE_GEMINI and not api_keys.for_service(settings, "gemini"):
-        wx.MessageBox(
-            tr("export-gemini-requires-gemini-api"),
-            tr("common-save-as-audio"),
-            wx.OK | wx.ICON_INFORMATION,
-            parent,
-        )
+        tell(parent, tr("export-gemini-requires-gemini-api"), tr("common-save-as-audio"))
         return
     # Remembered so the next book starts from the same choice.
     settings["tts_engine"] = engine

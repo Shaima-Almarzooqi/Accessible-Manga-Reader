@@ -11,6 +11,7 @@ from core import config, export, kokoro, library, tts
 from core.texts import tr
 
 from . import keys as keyhelp
+from .messages import ask, complain, tell
 
 
 def samples_dir():
@@ -345,13 +346,12 @@ class AudioOptionsDialog(wx.Dialog):
             after()
             return
         size_mb = round(kokoro.MODEL_DOWNLOAD_BYTES / (1024 * 1024))
-        answer = wx.MessageBox(
+        answer = ask(
+            self,
             tr("audio-kokoro-model-voice-files-required", size_mb=size_mb),
             tr("audio-kokoro-model-voice-files-title"),
-            wx.YES_NO | wx.ICON_QUESTION,
-            self,
         )
-        if answer == wx.YES:
+        if answer:
             self._start_download(after)
 
     def on_download(self, event):
@@ -426,9 +426,7 @@ class AudioOptionsDialog(wx.Dialog):
             return
         if error:
             self._say(tr("audio-kokoro-model-voice-files-not"))
-            wx.MessageBox(
-                error, tr("audio-kokoro-model-voice-files-title"), wx.OK | wx.ICON_ERROR, self
-            )
+            complain(self, error, tr("audio-kokoro-model-voice-files-title"))
             return
         self._say(tr("common-kokoro-ready"))
         if after:
@@ -526,11 +524,10 @@ class AudioOptionsDialog(wx.Dialog):
         if error:
             self._say(tr("audio-could-not-play-sample"))
             service = "Kokoro" if engine == tts.ENGINE_KOKORO else "Gemini"
-            wx.MessageBox(
+            tell(
+                self,
                 tr("audio-could-not-generate-sample", service=service, error=error),
                 tr("audio-play-sample-title"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
             )
             return
         self._play(path, voice_name)
@@ -543,12 +540,7 @@ class AudioOptionsDialog(wx.Dialog):
             self._say(tr("audio-playing", voice_name=voice_name))
         else:
             self._say(tr("audio-sample-could-not-played"))
-            wx.MessageBox(
-                tr("audio-sample-could-not-played-on"),
-                tr("audio-play-sample-title"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("audio-sample-could-not-played-on"), tr("audio-play-sample-title"))
 
     def _say(self, message):
         if not self._closed:

@@ -21,7 +21,8 @@ from core import library, series
 from core.texts import tr
 
 from . import character_bank
-from . import keys as keyhelp
+from .bases import Dialog
+from .messages import tell
 
 STYLES = ["panel", "story"]
 STYLE_LABELS = [tr("options-panel-by-panel-description"), tr("options-continuous-story-narration")]
@@ -42,7 +43,7 @@ def describe_series(name):
     )
 
 
-class ReadingOptionsDialog(wx.Dialog):
+class ReadingOptionsDialog(Dialog):
     """Script style, series, character bank and AI instructions."""
 
     def __init__(self, parent, book, before_processing=False):
@@ -136,7 +137,6 @@ class ReadingOptionsDialog(wx.Dialog):
         self.SetEscapeId(wx.ID_CANCEL)
         panel.SetSizer(sizer)
         sizer.SetSizeHints(self)
-        self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         self.style.SetFocus()
 
     # ----- what the reader chose -------------------------------------
@@ -180,32 +180,13 @@ class ReadingOptionsDialog(wx.Dialog):
 
     def on_ok(self, event):
         if self.use_bank.GetValue() and not self.chosen_series:
-            wx.MessageBox(
-                tr("options-enter-series-name-use"),
-                tr("options-reading-options"),
-                wx.OK | wx.ICON_INFORMATION,
-                self,
-            )
+            tell(self, tr("options-enter-series-name-use"), tr("options-reading-options"))
             self.series_name.SetFocus()
             return
         self.EndModal(wx.ID_OK)
 
     def on_cancel(self, event):
         self.EndModal(wx.ID_CANCEL)
-
-    def on_char_hook(self, event):
-        code = event.GetKeyCode()
-        if code == wx.WXK_ESCAPE:
-            self.EndModal(wx.ID_CANCEL)
-            return
-        focused = wx.Window.FindFocus()
-        # Enter is not routed to OK from anywhere here: the
-        # instructions box needs it for a new line.
-        if keyhelp.activate_focused_button(event, focused):
-            return
-        if keyhelp.consume_arrow_navigation(event, focused):
-            return
-        event.Skip()
 
 
 def apply_choices(dialog, book):
@@ -263,12 +244,7 @@ def confirm_conversion(parent, book, chosen):
     if answer == wx.NO:
         return True
     if not book.has_all_page_images():
-        wx.MessageBox(
-            tr("options-changing-script-style-needs"),
-            tr("options-page-images-required"),
-            wx.OK | wx.ICON_INFORMATION,
-            parent,
-        )
+        tell(parent, tr("options-changing-script-style-needs"), tr("options-page-images-required"))
         return False
     book.scripts = {}
     book.character_notes = ""
