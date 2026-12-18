@@ -46,9 +46,7 @@ data file must be added there with `--add-data`, or it is missing from the packa
 Now: `core` (7,700 lines) and `gui` (6,100) are cleanly separated, but inside them the largest units
 do too much: `process_book` is 402 lines, `main_frame.py` 1,340, and three service clients repeat
 about half of one another's request loop. About 760 sentences of text sit in 30 files, settings are read
-by string key in 107 places, nothing has type hints, and all 785 tests are in one file. They cover
-`core` for 82% and the windows hardly at all, and about 20 of them read source code instead of
-calling it.
+by string key in about 100 places, and almost nothing has type hints.
 
 Target, one package per capability:
 
@@ -84,6 +82,11 @@ every language; Project Fluent (`.ftl`) is the candidate, to be settled in its s
 - `ruff` and strict `mypy` must pass. Modules from before the refactor are listed as debt in
   `pyproject.toml`; a module leaves that list when its package is refactored and never returns.
 - Tests call the code, they do not read it as text.
+- `tests/test_windows.py` opens every window unseen and checks that each control has a name to read out and
+  that Enter, Space and Escape reach a button. A new window fails there until it is added.
+- No test may put a window on the screen: `conftest.py` makes it fail at once, because it would wait forever
+  and take the focus of whoever is working. Use the `questions` fixture for message boxes.
+- A new test is tried once against broken code, to see that it notices.
 
 ## Steps
 
@@ -103,7 +106,7 @@ the app for what a reader can do, this file for architecture, rules and what is 
 9. Speech, export and update.
 10. The defects that remain, then the improvements, one commit each.
 
-Done: 1.
+Done: 1 and 2.
 
 ## Defects
 
@@ -155,7 +158,9 @@ The app itself:
     `core/api_keys.py`, the one place that decides which keys a service can use.
 17. The updater's address is upstream's, so a build of this fork would "update" itself to upstream.
 18. Dependencies have lower bounds only, so two builds of one commit can differ.
-19. Reported by a user: NVDA freezes briefly when the app opens or returns with Alt+Tab. Not reproduced. The
+19. The text field in the reader and in the contact window has no name; NVDA says only that it is a field.
+    `NAMELESS_SO_FAR` in `tests/test_windows.py`.
+20. Reported by a user: NVDA freezes briefly when the app opens or returns with Alt+Tab. Not reproduced. The
     first suspects are loading every book's scripts to fill the library list, and one rich edit control
     holding the whole book.
 

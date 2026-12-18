@@ -86,3 +86,11 @@ def test_a_bank_that_cannot_be_saved_does_not_stop_the_reading(
     monkeypatch.setattr(series, "save_series", full_disk)
     result = read(make_book("Volume 1", pages=2, series=DIARY), Reader("Ann Vale"))
     assert (result.pages_done, result.error) == (2, "")
+
+
+def test_somebody_without_a_picture_is_remembered_too(read: Any, make_book: MakeBook) -> None:
+    """The stand-in cannot point Cora out, so only the notes bring her into the bank."""
+    read(make_book("Volume 1", pages=1, series=DIARY), Reader("Cora Finch"))
+    (cora,) = series.load_series(DIARY)["characters"]
+    assert (cora["name"], cora["description"]) == ("Cora Finch", "red hair and a hat")
+    assert cora["pictures"] == []

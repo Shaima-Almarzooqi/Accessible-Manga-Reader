@@ -25,6 +25,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   replaces `run_tests.py` and also runs on GitHub for every push and pull request.
 - Development tools are pinned in `requirements-dev.txt`; their settings are in `pyproject.toml`.
 - The tests no longer read or write the reader's own books and settings.
+- The tests are split per module, and every window is opened and checked for names and working keys. No test
+  can put a window on the screen.
 - `quality/` measures how well a model reads a comic, on public-domain pages with known answers.
   `quality/README.md` reports which models we tried and how they did.
 - Golden files hold what the app sends to a model, word for word, so a refactor cannot change it unnoticed.

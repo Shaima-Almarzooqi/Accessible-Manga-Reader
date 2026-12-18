@@ -118,7 +118,7 @@ def test_it_has_a_title(window: Any) -> None:
 NAMED_BY_THE_TEXT_BEFORE = (wx.TextCtrl, wx.ComboBox, wx.Choice, wx.ListBox, wx.SpinCtrl)
 NAMED_BY_THEMSELVES = (wx.Button, wx.CheckBox, wx.RadioBox)
 
-# Defect 20 in CLAUDE.md. A window leaves this list when its field gets a name.
+# Defect 19 in CLAUDE.md. A window leaves this list when its field gets a name.
 NAMELESS_SO_FAR = {"ContactDialog": ["TextCtrl"], "ReaderFrame": ["TextCtrl"]}
 
 
