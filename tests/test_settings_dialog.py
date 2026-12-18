@@ -1,82 +1,515 @@
+"""The settings window, used as a reader does: through its fields, lists and buttons."""
+
+import os
+from collections.abc import Callable
+from typing import Any
+
 import pytest
 import wx
 
-from core import app_settings, series
+from core import app_settings, diagnostics, library, series
+from gui import character_bank
 from gui.settings_dialog import SettingsDialog
 
-from .conftest import Keep, Questions
+from .conftest import Keep, MakeBook, Questions, answers_with, inside
+from .internet import TOGETHER, Internet, refusal, reply
+
+OpenSettings = Callable[..., Any]
+
+SERVICE = "AI service:"
+MODEL = "Model:"
+KEYS = "API keys for this service."
+ADDRESS = "Endpoint URL"
+PAGES = "Pages per request:"
+DELAY = "Delay between requests"
+COMIC = "Comic type:"
+INSTRUCTIONS = "Custom instructions"
+SERIES = "Series with a character bank."
+
+GEMINI = "Gemini by Google (free tier available)"
+CLAUDE = "Claude by Anthropic"
+CUSTOM = "Other OpenAI-compatible service"
+MANGA = "Manga (Japanese, right to left)"
+WEBTOON = "Webtoon (vertical scroll)"
 
 
-def shown_keys(settings: dict[str, object]) -> list[str]:
-    dialog = SettingsDialog(None, {**app_settings.DEFAULTS, **settings})
-    try:
-        return list(dialog.api_keys.GetStrings())
-    finally:
-        dialog.Destroy()
+@pytest.fixture
+def open_settings(keep: Keep) -> OpenSettings:
+    """The window, with these settings on top of what was saved."""
+
+    def start(**settings: Any) -> Any:
+        return keep(SettingsDialog(None, {**app_settings.load(), **settings}))
+
+    return start
 
 
-def test_the_key_list_says_when_the_environment_has_the_key(
-    app: wx.App, monkeypatch: pytest.MonkeyPatch
+def find(dialog: Any, label: str) -> Any:
+    """The control a screen reader calls this: by its own label, or the text before it."""
+    before = ""
+    for control in inside(dialog):
+        own = wx.Control.RemoveMnemonics(control.GetLabel())
+        if isinstance(control, wx.StaticText):
+            before = own
+            continue
+        if (own if isinstance(control, wx.Button | wx.CheckBox) else before).startswith(label):
+            return control
+        before = ""
+    raise AssertionError(f"nothing is called {label!r}")
+
+
+def press(dialog: Any, label: str) -> None:
+    button = find(dialog, label)
+    button.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, button.GetId()))
+
+
+def pick(dialog: Any, label: str, choice: str) -> None:
+    control = find(dialog, label)
+    assert control.SetStringSelection(choice)
+    control.ProcessEvent(wx.CommandEvent(wx.wxEVT_CHOICE, control.GetId()))
+
+
+def keys(dialog: Any) -> list[str]:
+    return list(find(dialog, KEYS).GetStrings())
+
+
+# Saving.
+
+CHANGED = {
+    "provider": "custom",
+    "gemini_api_keys": ["gemini-key-1234"],
+    "gemini_model": "gemini-of-tomorrow",
+    "custom_api_keys": ["one-key-1111", "two-key-2222"],
+    "custom_model": "some/model",
+    "custom_base_url": TOGETHER,
+    "pages_per_request": 7,
+    "request_delay_seconds": 2.5,
+    "output_language": "Frisian",
+    "verbosity": "extensive",
+    "comic_type": "webtoon",
+    "custom_prompts": {"manga": "", "manhwa": "", "webtoon": "Name the sounds.", "western": "Hm"},
+    "reader_view": "panel",
+    "show_panel_labels": False,
+    "show_reading_options": False,
+    "converted_pages_one_page": False,
+    "detailed_log": True,
+    "check_updates_on_start": False,
+    "include_beta_updates": False,
+}
+
+
+@pytest.mark.parametrize("settings", [{}, CHANGED])
+def test_ok_without_changing_anything_changes_nothing(
+    open_settings: OpenSettings, settings: dict[str, Any]
 ) -> None:
-    monkeypatch.setenv("GEMINI_API_KEY", "secret-1234")
-    assert shown_keys({}) == ["From the environment variable GEMINI_API_KEY, ending 1234"]
+    dialog = open_settings(**settings)
+    before = dict(dialog.settings)
+    press(dialog, "OK")
+    assert dialog.settings == before
 
 
-def test_saved_keys_are_listed_instead(app: wx.App, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GEMINI_API_KEY", "secret-1234")
-    assert shown_keys({"gemini_api_keys": ["saved-key-9876"]}) == ["Key 1, ending 9876"]
+def test_what_is_chosen_is_in_the_settings(open_settings: OpenSettings) -> None:
+    dialog = open_settings()
+    find(dialog, MODEL).SetValue(" my-own-model ")
+    find(dialog, PAGES).SetValue(" 7 ")
+    find(dialog, DELAY).SetValue("2.5")
+    find(dialog, "Output language").SetValue(" ")
+    pick(dialog, "Verbosity:", "Extensive (maximum detail)")
+    pick(dialog, COMIC, WEBTOON)
+    pick(dialog, "Reader displays:", "One panel at a time")
+    boxes = {
+        "Show panel numbers": "show_panel_labels",
+        "Show reading options": "show_reading_options",
+        "Show one page at a time": "converted_pages_one_page",
+        "Save a detailed log": "detailed_log",
+        "Check for updates": "check_updates_on_start",
+        "Include beta versions": "include_beta_updates",
+    }
+    before = dict(dialog.settings)
+    for label in boxes:
+        box = find(dialog, label)
+        box.SetValue(not box.GetValue())
+    press(dialog, "OK")
+    assert {
+        "gemini_model": "my-own-model",
+        "pages_per_request": 7,
+        "request_delay_seconds": 2.5,
+        "output_language": "English",
+        "verbosity": "extensive",
+        "comic_type": "webtoon",
+        "reader_view": "panel",
+    }.items() <= dialog.settings.items()
+    for setting in boxes.values():
+        assert dialog.settings[setting] is not before[setting], setting
 
 
-def test_without_a_key_the_list_is_empty(app: wx.App) -> None:
-    assert shown_keys({}) == []
+def test_every_comic_type_keeps_its_own_instructions(open_settings: OpenSettings) -> None:
+    dialog = open_settings()
+    find(dialog, INSTRUCTIONS).SetValue(" Keep the honorifics. ")
+    pick(dialog, COMIC, WEBTOON)
+    assert find(dialog, INSTRUCTIONS).GetValue() == ""
+    find(dialog, INSTRUCTIONS).SetValue("Name the sounds.")
+    pick(dialog, COMIC, MANGA)
+    assert find(dialog, INSTRUCTIONS).GetValue() == "Keep the honorifics."
+    press(dialog, "OK")
+    assert dialog.settings["custom_prompts"] == {
+        "manga": "Keep the honorifics.",
+        "manhwa": "",
+        "webtoon": "Name the sounds.",
+        "western": "",
+    }
 
 
-def test_choosing_a_known_address_shows_its_key(
-    app: wx.App, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("TOGETHER_API_KEY", "secret-1234")
-    dialog = SettingsDialog(None, {**app_settings.DEFAULTS, "provider": "custom"})
-    try:
-        dialog.preset.SetStringSelection("Together")
-        dialog.on_preset_chosen(None)
-        shown = list(dialog.api_keys.GetStrings())
-    finally:
-        dialog.Destroy()
-    assert shown == ["From the environment variable TOGETHER_API_KEY, ending 1234"]
+def test_every_service_keeps_its_own_model_and_keys(open_settings: OpenSettings) -> None:
+    dialog = open_settings(anthropic_api_keys=["claude-key-9999"])
+    find(dialog, MODEL).SetValue("my-own-gemini")
+    pick(dialog, SERVICE, CLAUDE)
+    assert keys(dialog) == ["Key 1, ending 9999"]
+    find(dialog, MODEL).SetValue("my-own-claude")
+    pick(dialog, SERVICE, GEMINI)
+    assert (find(dialog, MODEL).GetValue(), keys(dialog)) == ("my-own-gemini", ["Key 1"])
+    pick(dialog, SERVICE, CLAUDE)
+    press(dialog, "OK")
+    saved = dialog.settings
+    assert (saved["provider"], saved["gemini_model"]) == ("anthropic", "my-own-gemini")
+    assert saved["anthropic_model"] == "my-own-claude"
+
+
+def test_an_address_is_only_for_a_service_that_has_none(open_settings: OpenSettings) -> None:
+    dialog = open_settings()
+    fields = [find(dialog, ADDRESS), find(dialog, "Endpoint preset:")]
+    assert [field.IsEnabled() for field in fields] == [False, False]
+    pick(dialog, SERVICE, CUSTOM)
+    assert [field.IsEnabled() for field in fields] == [True, True]
+    pick(dialog, "Endpoint preset:", "Together")
+    press(dialog, "OK")
+    assert dialog.settings["custom_base_url"] == TOGETHER
 
 
 @pytest.mark.parametrize(
+    ("label", "typed", "said"),
+    [
+        (PAGES, "0", "Pages per request must be a number between 1 and 20."),
+        (PAGES, "2.5", "Pages per request must be a number between 1 and 20."),
+        (DELAY, "often", "Delay between requests must be a number between 0 and 120."),
+        (DELAY, "121", "Delay between requests must be a number between 0 and 120."),
+    ],
+)
+def test_a_number_that_cannot_be_is_refused(
+    open_settings: OpenSettings, questions: Questions, label: str, typed: str, said: str
+) -> None:
+    dialog = open_settings()
+    before = dict(dialog.settings)
+    find(dialog, label).SetValue(typed)
+    press(dialog, "OK")
+    assert (questions.asked, dialog.settings) == ([said], before)
+
+
+def test_a_key_without_an_address_is_refused(
+    open_settings: OpenSettings, questions: Questions
+) -> None:
+    dialog = open_settings(provider="custom", custom_api_keys=["some-key-1234"])
+    press(dialog, "OK")
+    assert "needs an endpoint URL" in questions.asked[0]
+    find(dialog, ADDRESS).SetValue(TOGETHER)
+    press(dialog, "OK")
+    assert len(questions.asked) == 1
+    assert dialog.settings["custom_base_url"] == TOGETHER
+
+
+# The keys of a service.
+
+
+@pytest.mark.parametrize(
+    ("settings", "shown"),
+    [
+        ({}, ["From the environment variable GEMINI_API_KEY, ending 1234"]),
+        ({"gemini_api_keys": ["saved-key-9876"]}, ["Key 1, ending 9876"]),
+    ],
+)
+def test_a_key_in_the_environment_counts_until_one_is_saved(
+    open_settings: OpenSettings,
+    monkeypatch: pytest.MonkeyPatch,
+    settings: dict[str, Any],
+    shown: list[str],
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "secret-1234")
+    assert keys(open_settings(**{"gemini_api_keys": [], **settings})) == shown
+
+
+def test_choosing_a_known_address_shows_its_key(
+    open_settings: OpenSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("TOGETHER_API_KEY", "secret-1234")
+    dialog = open_settings(provider="custom")
+    assert keys(dialog) == []
+    pick(dialog, "Endpoint preset:", "Together")
+    assert keys(dialog) == ["From the environment variable TOGETHER_API_KEY, ending 1234"]
+
+
+@pytest.mark.parametrize(
+    ("typed", "result", "kept", "said"),
+    [
+        (" new-key-3333 ", wx.ID_OK, ["1111", "2222", "3333"], []),
+        ("two-key-2222", wx.ID_OK, ["1111", "2222"], ["already Key 2, ending 2222 in the list"]),
+        ("  ", wx.ID_OK, ["1111", "2222"], []),
+        ("new-key-3333", wx.ID_CANCEL, ["1111", "2222"], []),
+    ],
+)
+def test_adding_a_key(
+    open_settings: OpenSettings,
+    questions: Questions,
+    monkeypatch: pytest.MonkeyPatch,
+    typed: str,
+    result: int,
+    kept: list[str],
+    said: list[str],
+) -> None:
+    dialog = open_settings(gemini_api_keys=["one-key-1111", "two-key-2222"])
+    answers_with(monkeypatch, "TextEntryDialog", result, GetValue=typed)
+    press(dialog, "Add a key")
+    assert keys(dialog) == [f"Key {n}, ending {end}" for n, end in enumerate(kept, 1)]
+    assert len(questions.asked) == len(said)
+    assert all(words in asked for words, asked in zip(said, questions.asked, strict=True))
+
+
+@pytest.mark.parametrize(
+    ("typed", "result", "kept", "said"),
+    [
+        ("new-key-3333", wx.ID_OK, ["1111", "3333"], []),
+        ("two-key-2222", wx.ID_OK, ["1111", "2222"], []),
+        ("one-key-1111", wx.ID_OK, ["1111", "2222"], ["already Key 1, ending 1111 in the list"]),
+        ("  ", wx.ID_OK, ["1111", "2222"], ["A key cannot be empty."]),
+        ("new-key-3333", wx.ID_CANCEL, ["1111", "2222"], []),
+    ],
+)
+def test_editing_a_key(
+    open_settings: OpenSettings,
+    questions: Questions,
+    monkeypatch: pytest.MonkeyPatch,
+    typed: str,
+    result: int,
+    kept: list[str],
+    said: list[str],
+) -> None:
+    dialog = open_settings(gemini_api_keys=["one-key-1111", "two-key-2222"])
+    find(dialog, KEYS).SetSelection(1)
+    answers_with(monkeypatch, "TextEntryDialog", result, GetValue=typed)
+    press(dialog, "Edit the selected key")
+    assert keys(dialog) == [f"Key {n}, ending {end}" for n, end in enumerate(kept, 1)]
+    assert len(questions.asked) == len(said)
+    assert all(words in asked for words, asked in zip(said, questions.asked, strict=True))
+
+
+def test_removing_a_key_asks_first_and_lands_on_the_next(
+    open_settings: OpenSettings, questions: Questions
+) -> None:
+    dialog = open_settings(gemini_api_keys=["one-key-1111", "two-key-2222", "new-key-3333"])
+    find(dialog, KEYS).SetSelection(1)
+    questions.answers = [wx.NO, wx.YES]
+    press(dialog, "Remove the selected key")
+    assert len(keys(dialog)) == 3
+    press(dialog, "Remove the selected key")
+    assert questions.asked == ["Remove Key 2, ending 2222?"] * 2
+    assert find(dialog, KEYS).GetStringSelection() == "Key 2, ending 3333"
+    press(dialog, "OK")
+    assert dialog.settings["gemini_api_keys"] == ["one-key-1111", "new-key-3333"]
+
+
+@pytest.mark.parametrize("label", ["Edit the selected key", "Remove the selected key"])
+def test_without_a_selected_key_it_says_so(
+    open_settings: OpenSettings, questions: Questions, label: str
+) -> None:
+    press(open_settings(gemini_api_keys=[]), label)
+    assert questions.asked == ["Choose a key from the list first."]
+
+
+def test_the_number_of_keys_names_every_service_and_the_environment(
+    open_settings: OpenSettings, questions: Questions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    press(open_settings(gemini_api_keys=[]), "How many keys are saved")
+    monkeypatch.setenv("OPENAI_API_KEY", "secret-1234")
+    dialog = open_settings(gemini_api_keys=["a", "b"], anthropic_api_keys=["c"])
+    press(dialog, "How many keys are saved")
+    assert questions.asked == [
+        "Keys saved: none",
+        "Keys saved: Gemini 2, Claude 1. Found in the environment: OPENAI_API_KEY",
+    ]
+
+
+def test_the_keys_can_be_tried(
+    open_settings: OpenSettings, questions: Questions, internet: Internet
+) -> None:
+    internet.answers = [reply(body={"models": []}), refusal(403)]
+    press(open_settings(gemini_api_keys=["one-key-1111", "two-key-2222"]), "Test these keys")
+    assert len(internet.asked) >= 2
+    assert "Key 1" in questions.asked[0]
+    assert "Key 2" in questions.asked[0]
+
+
+def test_the_models_come_from_the_service(
+    open_settings: OpenSettings, questions: Questions, internet: Internet
+) -> None:
+    internet.answers = [reply(body={"data": [{"id": "new/model"}, {"id": "other/model"}]})]
+    dialog = open_settings(
+        provider="custom", custom_api_keys=["some-key-1234"], custom_base_url=TOGETHER
+    )
+    press(dialog, "Refresh model list")
+    assert internet.asked[0][0].startswith(TOGETHER)
+    assert list(find(dialog, MODEL).GetStrings()) == ["new/model", "other/model"]
+    assert find(dialog, MODEL).GetValue() == "new/model"
+    assert questions.asked[0].startswith("Found 2 models for this service.")
+
+
+def test_without_a_key_there_are_no_models_to_ask_for(
+    open_settings: OpenSettings, questions: Questions, internet: Internet
+) -> None:
+    dialog = open_settings(gemini_api_keys=[])
+    model = find(dialog, MODEL).GetValue()
+    press(dialog, "Refresh model list")
+    assert (len(questions.asked), internet.asked) == (1, [])
+    assert find(dialog, MODEL).GetValue() == model
+
+
+# The character bank.
+
+
+def saved_series() -> list[str]:
+    return [summary["name"] for summary in series.list_series()]
+
+
+@pytest.fixture
+def two_series(app_data: object) -> None:
+    for name in ("Other", "Walking Deed"):
+        series.save_series(series.blank_series(name))
+
+
+@pytest.mark.usefixtures("two_series")
+@pytest.mark.parametrize(
     ("typed", "names", "said"),
     [
-        ("Walking Dead", ["Other", "Walking Dead"], []),
+        (" Walking Dead ", ["Other", "Walking Dead"], []),
         ("other", ["Other", "Walking Deed"], ["other is already here."]),
         ("  ", ["Other", "Walking Deed"], []),
     ],
 )
-def test_a_series_gets_the_name_that_was_typed_unless_it_is_taken(
-    keep: Keep,
+def test_renaming_a_series(
+    open_settings: OpenSettings,
     questions: Questions,
     monkeypatch: pytest.MonkeyPatch,
     typed: str,
     names: list[str],
     said: list[str],
 ) -> None:
-    class Typing:
-        def __init__(self, *_anything: object) -> None: ...
+    dialog = open_settings()
+    find(dialog, SERIES).SetSelection(1)
+    answers_with(monkeypatch, "TextEntryDialog", wx.ID_OK, GetValue=typed)
+    press(dialog, "Rename the selected series")
+    assert (saved_series(), questions.asked) == (names, said)
 
-        def ShowModal(self) -> int:
-            return int(wx.ID_OK)
 
-        def GetValue(self) -> str:
-            return typed
+@pytest.mark.usefixtures("two_series")
+@pytest.mark.parametrize(
+    ("typed", "result", "names", "said"),
+    [
+        (" Riverside ", wx.ID_OK, ["Other", "Riverside", "Walking Deed"], []),
+        ("OTHER", wx.ID_OK, ["Other", "Walking Deed"], ["OTHER is already here."]),
+        ("Riverside", wx.ID_CANCEL, ["Other", "Walking Deed"], []),
+    ],
+)
+def test_adding_a_series(
+    open_settings: OpenSettings,
+    questions: Questions,
+    monkeypatch: pytest.MonkeyPatch,
+    typed: str,
+    result: int,
+    names: list[str],
+    said: list[str],
+) -> None:
+    dialog = open_settings()
+    answers_with(monkeypatch, "TextEntryDialog", result, GetValue=typed)
+    press(dialog, "Add a series")
+    assert (saved_series(), questions.asked) == (names, said)
+    if len(names) == 3:
+        selected = find(dialog, SERIES).GetStringSelection()
+        assert selected == "Riverside, 0 characters, 0 pictures"
 
-        def Destroy(self) -> None: ...
 
-    for name in ("Other", "Walking Deed"):
-        series.save_series(series.blank_series(name))
-    monkeypatch.setattr(wx, "TextEntryDialog", Typing)
-    dialog = keep(SettingsDialog(None, app_settings.load()))
-    dialog.series_list.SetSelection(1)
-    dialog.on_bank_rename(None)
-    assert [summary["name"] for summary in series.list_series()] == names
-    assert questions.asked == said
+@pytest.mark.usefixtures("two_series")
+def test_removing_a_series_asks_first(open_settings: OpenSettings, questions: Questions) -> None:
+    dialog = open_settings()
+    find(dialog, SERIES).SetSelection(1)
+    questions.answers = [wx.NO, wx.YES]
+    press(dialog, "Remove the selected series")
+    assert saved_series() == ["Other", "Walking Deed"]
+    press(dialog, "Remove the selected series")
+    assert saved_series() == ["Other"]
+    assert "Remove the character bank for Walking Deed?" in questions.asked[0]
+
+
+@pytest.mark.usefixtures("two_series")
+def test_the_characters_and_books_of_a_series_open(
+    open_settings: OpenSettings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened: list[tuple[str, str]] = []
+
+    def characters(dialog: Any) -> int:
+        opened.append(("characters", dialog.record["name"]))
+        record = series.load_series("Other")
+        series.set_character(record, "Ann", "Red hair.")
+        series.save_series(record)
+        return int(wx.ID_OK)
+
+    def books(dialog: Any) -> int:
+        opened.append(("books", dialog.series_name))
+        return int(wx.ID_OK)
+
+    monkeypatch.setattr(character_bank.CharactersDialog, "ShowModal", characters)
+    monkeypatch.setattr(character_bank.BooksDialog, "ShowModal", books)
+    dialog = open_settings()
+    find(dialog, SERIES).SetSelection(0)
+    press(dialog, "Characters in the selected series")
+    assert find(dialog, SERIES).GetStringSelection() == "Other, 1 character, 0 pictures"
+    press(dialog, "Books in the selected series")
+    assert opened == [("characters", "Other"), ("books", "Other")]
+
+
+@pytest.mark.parametrize(
+    "label",
+    ["Characters in", "Books in", "Rename the selected series", "Remove the selected series"],
+)
+def test_without_a_selected_series_it_says_so(
+    open_settings: OpenSettings, questions: Questions, label: str
+) -> None:
+    press(open_settings(), label)
+    assert questions.asked == ["Choose a series from the list first."]
+
+
+def test_renaming_a_series_takes_its_books_along(
+    open_settings: OpenSettings, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    series.save_series(series.blank_series("Old"))
+    make_book("A", series="Old")
+    dialog = open_settings()
+    find(dialog, SERIES).SetSelection(0)
+    answers_with(monkeypatch, "TextEntryDialog", wx.ID_OK, GetValue="New")
+    press(dialog, "Rename the selected series")
+    assert [book.series for book in library.list_books()] == ["New"]
+
+
+# The log.
+
+
+def test_the_folder_with_the_logs_opens_or_is_named(
+    open_settings: OpenSettings, questions: Questions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened: list[str] = []
+    monkeypatch.setattr(os, "startfile", lambda folder: opened.append(str(folder)))
+    press(open_settings(), "Open the log folder")
+    assert (opened, questions.asked) == ([str(diagnostics.logs_dir())], [])
+
+    def refuse(_folder: str) -> None:
+        raise OSError("no Explorer")
+
+    monkeypatch.setattr(os, "startfile", refuse)
+    press(open_settings(), "Open the log folder")
+    assert questions.asked == [f"The logs are in {diagnostics.logs_dir()}"]

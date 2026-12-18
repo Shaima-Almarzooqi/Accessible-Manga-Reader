@@ -9,9 +9,9 @@ from core import jobs
 from gui import character_bank, reading_options
 from gui.library import reading
 from gui.reprocess_dialog import SCOPE_WHOLE_BOOK
-from tests.conftest import MakeBook, Questions
+from tests.conftest import MakeBook, Questions, answers_with
 
-from .conftest import OpenApp, answers_with, choose, only_book
+from .conftest import OpenApp, choose, only_book
 
 
 def test_a_new_book_gets_its_reading_options_first(

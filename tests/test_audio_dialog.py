@@ -1,8 +1,7 @@
 from core import app_settings
 from gui import audio_dialog
 
-from .conftest import Keep, MakeBook
-from .test_windows import inside
+from .conftest import Keep, MakeBook, inside
 
 
 def test_the_window_explains_both_engines_without_ranking_them(

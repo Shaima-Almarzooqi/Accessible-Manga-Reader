@@ -4,7 +4,7 @@ and for a screen reader. A new window is found by itself and has to be added her
 import importlib
 import inspect
 import pkgutil
-from collections.abc import Callable, Iterable, Iterator
+from collections.abc import Callable, Iterable
 from typing import Any
 
 import pytest
@@ -30,7 +30,7 @@ from gui import (
 from gui.library import MainFrame
 
 from . import own_desktop
-from .conftest import Keep, MakeBook
+from .conftest import Keep, MakeBook, inside
 
 SERIES = "Riverside Diary"
 UPDATE = updates.Update("9.9.9", "Better.", "https://example.com", [])
@@ -90,12 +90,6 @@ def classes_in_the_app() -> dict[str, type]:
             ):
                 found[name] = value
     return found
-
-
-def inside(window: Any) -> Iterator[Any]:
-    for child in window.GetChildren():
-        yield child
-        yield from inside(child)
 
 
 def open_window(name: str, keep: Keep, make_book: MakeBook) -> Any:

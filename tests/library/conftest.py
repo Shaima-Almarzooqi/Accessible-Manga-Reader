@@ -86,16 +86,6 @@ def pages_on_the_web(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return opened
 
 
-def answers_with(monkeypatch: pytest.MonkeyPatch, dialog: str, result: int, **values: Any) -> Any:
-    """Replace a dialog of wxWidgets by one that is closed at once with this result."""
-    opened = MagicMock()
-    opened.ShowModal.return_value = result
-    for name, value in values.items():
-        getattr(opened, name).return_value = value
-    monkeypatch.setattr(wx, dialog, MagicMock(return_value=opened))
-    return opened
-
-
 def titles() -> list[str]:
     return [book.title for book in library.list_books()]
 

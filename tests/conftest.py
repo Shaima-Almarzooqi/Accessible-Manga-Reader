@@ -1,6 +1,7 @@
 """Keeps every test away from the reader's own books, settings and keys."""
 
 import os
+import sys
 import tempfile
 import threading
 import time
@@ -8,6 +9,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 import requests
@@ -59,6 +61,16 @@ def nothing_on_screen(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(wx.TopLevelWindow, "Show", refuse)
     # Each would start Edge behind the scenes, on the normal desktop.
     monkeypatch.setattr(wx.html2.WebView, "New", WebViewStandIn)
+
+
+@pytest.fixture(autouse=True)
+def mistakes_in_windows(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """What goes wrong in the handler of a key or button, which wxWidgets only prints."""
+    raised: list[BaseException] = []
+    monkeypatch.setattr(sys, "excepthook", lambda _kind, error, _trace: raised.append(error))
+    yield
+    if raised:
+        raise raised[0]
 
 
 @pytest.fixture(autouse=True)
@@ -172,3 +184,19 @@ def ended(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     codes: list[int] = []
     monkeypatch.setattr(wx.Dialog, "EndModal", lambda self, code: codes.append(code))
     return codes
+
+
+def answers_with(monkeypatch: pytest.MonkeyPatch, dialog: str, result: int, **values: Any) -> Any:
+    """Replace a dialog of wxWidgets by one that is closed at once with this result."""
+    opened = MagicMock()
+    opened.ShowModal.return_value = result
+    for name, value in values.items():
+        getattr(opened, name).return_value = value
+    monkeypatch.setattr(wx, dialog, MagicMock(return_value=opened))
+    return opened
+
+
+def inside(window: Any) -> Iterator[Any]:
+    for child in window.GetChildren():
+        yield child
+        yield from inside(child)

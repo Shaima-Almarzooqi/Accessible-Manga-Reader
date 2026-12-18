@@ -12,11 +12,10 @@ from PIL import Image
 from core import library
 from gui import reading_options
 from gui.library.importing import Result, archive, folder, loose_images, summary
-from tests.conftest import Keep, Questions
+from tests.conftest import Keep, Questions, answers_with
 
 from .conftest import (
     OpenApp,
-    answers_with,
     choose,
     only_book,
     titles,
