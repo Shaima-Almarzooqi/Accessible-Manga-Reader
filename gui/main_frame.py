@@ -15,13 +15,13 @@ from core import app_settings, config, diagnostics, extract, install, jobs, libr
 from core.services import api_keys
 from core.texts import document, tr
 
-from . import appicon, character_bank, export_menu, reading_options
+from . import appicon, busy, character_bank, export_menu, reading_options
 from . import keys as keyhelp
 from .bases import Dialog, WorkWindow
 from .file_types import COMICS, IMAGES
 from .html_view import show_html_view
 from .messages import ask, complain, tell
-from .processing_dialog import prepare_script_style, start_processing
+from .processing_dialog import start_processing
 from .reader_frame import ReaderFrame
 from .reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
 from .settings_dialog import SettingsDialog
@@ -614,9 +614,7 @@ class MainFrame(wx.Frame):
         book = self._selected_book()
         if not book:
             return
-        busy = jobs.registry.busy_reason()
-        if busy:
-            tell(self, busy, tr("common-already-processing"))
+        if busy.any_book(self):
             return
         if not self._active_api_keys():
             tell(self, tr("library-enter-api-key-settings"), tr("library-api-key-required"))
@@ -636,7 +634,7 @@ class MainFrame(wx.Frame):
             if not reading_options.show(self, book, before_processing=True):
                 return
             self.refresh_books(select_book=book)
-        run_settings, _ = prepare_script_style(self, book, self.settings)
+        run_settings = library.processing_settings(book, self.settings)
         # Modeless: the library stays usable while this runs, so another
         # book can be read meanwhile.
         if start_processing(
@@ -646,15 +644,6 @@ class MainFrame(wx.Frame):
             on_finished=lambda result, read_now: self._after_processing(book, read_now),
         ):
             self.refresh_books(select_book=book)
-
-    def _busy_with(self, book):
-        """True, after saying so, when this book is being processed and
-        must not be changed underneath the run."""
-        reason = jobs.registry.blocked_reason(book)
-        if reason:
-            tell(self, reason, tr("common-processing-in-progress"))
-            return True
-        return False
 
     def _after_processing(self, book, read_now):
         """Runs when a processing window closes, since the work no
@@ -668,7 +657,7 @@ class MainFrame(wx.Frame):
         book = self._selected_book()
         if not book:
             return
-        if self._busy_with(book):
+        if busy.this_book(self, book):
             return
         if not book.has_page_images():
             tell(self, tr("library-books-page-images-have"), tr("library-free-up-space"))
@@ -698,11 +687,7 @@ class MainFrame(wx.Frame):
         book = self._selected_book()
         if not book:
             return
-        if self._busy_with(book):
-            return
-        busy = jobs.registry.busy_reason()
-        if busy:
-            tell(self, busy, tr("common-already-processing"))
+        if busy.this_book(self, book) or busy.any_book(self):
             return
         if not book.has_page_images():
             tell(
@@ -830,7 +815,7 @@ class MainFrame(wx.Frame):
         book = self._selected_book()
         if not book:
             return
-        if self._busy_with(book):
+        if busy.this_book(self, book):
             return
         before = library.script_style_of(book)
         if not reading_options.show(self, book):
@@ -916,7 +901,7 @@ class MainFrame(wx.Frame):
             tell(self, tr("library-select-at-least-item"))
             return
         for book in selected:
-            if self._busy_with(book):
+            if busy.this_book(self, book):
                 return
         if len(selected) > 1:
             answer = ask(

@@ -34,16 +34,16 @@ import webbrowser
 
 import wx
 
-from core import app_settings, config, extract, html_export, jobs, library, prompts
+from core import app_settings, config, extract, html_export, library, prompts
 from core.texts import tr
 
-from . import appicon, export_menu
+from . import appicon, busy, export_menu
 from . import keys as keyhelp
 from .ask_dialog import AskDialog
 from .file_types import IMAGES
 from .html_view import show_html_view
 from .messages import ask, complain, tell
-from .processing_dialog import prepare_script_style, start_processing
+from .processing_dialog import start_processing
 from .reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
 
 PAGE_MARKER_RE = re.compile(r"^Page (\d+) of \d+$", re.MULTILINE)
@@ -475,7 +475,7 @@ class ReaderFrame(wx.Frame):
         """
         if self.book.source_kind != "images":
             return
-        if self._busy_with_book():
+        if busy.this_book(self, self.book):
             return
         dialog = wx.FileDialog(
             self,
@@ -525,32 +525,14 @@ class ReaderFrame(wx.Frame):
         if answer:
             # Modeless, so this reader stays usable while the new pages
             # are converted; the refresh happens when that window closes.
-            busy = jobs.registry.busy_reason()
-            if busy:
-                tell(self, busy, tr("common-already-processing"))
-                self._after_processing()
-                return
-            run_settings, reprocess_all = prepare_script_style(self, self.book, self.settings)
-            if run_settings is None:
-                self._after_processing()
-                return
             start_processing(
                 self,
                 self.book,
-                run_settings,
-                pages=None if reprocess_all else new_pages,
+                library.processing_settings(self.book, self.settings),
+                pages=new_pages,
                 on_finished=lambda result, read_now: self._after_processing(),
             )
         self._after_processing()
-
-    def _busy_with_book(self):
-        """True, after saying so, when this book is being processed and
-        must not be changed underneath the run."""
-        reason = jobs.registry.blocked_reason(self.book)
-        if reason:
-            tell(self, reason, tr("common-processing-in-progress"))
-            return True
-        return False
 
     def _after_processing(self):
         """Rebuild this reader from the book's new scripts and refresh
@@ -578,11 +560,9 @@ class ReaderFrame(wx.Frame):
         if not self.book.has_page_images():
             tell(self, tr("reader-reprocessing-needs-original-page"), tr("common-reprocess-pages"))
             return
-        if self._busy_with_book():
+        if busy.this_book(self, self.book):
             return
-        busy = jobs.registry.busy_reason()
-        if busy:
-            tell(self, busy, tr("common-already-processing"))
+        if busy.any_book(self):
             return
         if self.view == VIEW_BOOK:
             self.current_page = self._page_at_caret()

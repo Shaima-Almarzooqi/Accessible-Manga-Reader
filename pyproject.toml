@@ -103,7 +103,7 @@ ignore_errors = true
 
 # Until the last module is typed, these call into untyped code.
 [[tool.mypy.overrides]]
-module = ["tests.*", "self_test", "core.reading.*"]
+module = ["tests.*", "self_test", "core.reading.*", "gui.*"]
 disallow_untyped_calls = false
 
 # These come without types.

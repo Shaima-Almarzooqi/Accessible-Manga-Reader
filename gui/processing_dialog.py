@@ -30,21 +30,10 @@ import wx
 from core import diagnostics, jobs, library, prompts, reading
 from core.texts import tr
 
-from . import appicon
+from . import appicon, busy
 from . import keys as keyhelp
 from .bases import WorkWindow
-from .messages import ask, tell
-
-
-def prepare_script_style(parent, book, settings):
-    """The settings one run uses, with this book's own style in them.
-
-    The style belongs to the book, so there is nothing to reconcile
-    with a global preference here; the reading options window settles
-    it, and converts a book that is already partly read. This keeps
-    every caller on one path to the resolved settings.
-    """
-    return library.processing_settings(book, settings), False
+from .messages import ask
 
 
 def start_processing(parent, book, settings, pages=None, on_finished=None):
@@ -59,9 +48,7 @@ def start_processing(parent, book, settings, pages=None, on_finished=None):
     window closes, with read_now True if the user asked to start
     reading. It is called exactly once.
     """
-    reason = jobs.registry.busy_reason()
-    if reason:
-        tell(parent, reason, tr("common-already-processing"))
+    if busy.any_book(parent):
         return False
     if not jobs.registry.start(book):
         return False
