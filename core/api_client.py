@@ -1098,12 +1098,14 @@ def parse_openai_compatible_model_list(data, vision_only=False):
 
     When vision_only is set, entries are kept only if they declare image
     input. Entries that declare nothing are kept, since silence is not
-    proof of absence. Free models are listed first.
+    proof of absence. The same goes for the type some services give, such as
+    image or audio. Free models are listed first.
     """
     models = []
-    for entry in data.get("data", []):
+    # Together sends the list itself, others wrap it.
+    for entry in data if isinstance(data, list) else data.get("data", []):
         model_id = entry.get("id", "")
-        if not model_id:
+        if not model_id or entry.get("type", "chat") not in ("chat", "model"):
             continue
         if vision_only:
             modalities = entry.get("architecture", {}).get("input_modalities")
