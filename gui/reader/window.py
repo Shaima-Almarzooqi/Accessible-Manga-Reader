@@ -29,10 +29,12 @@ class ReaderFrame(wx.Frame):
         self.settings = settings
 
         panel = wx.Panel(self)
+        label = wx.StaticText(panel, label=tr("reader-text"))
         field = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
         self.pages = Pages(self, field)
         self.work = Work(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(label, 0, wx.LEFT | wx.TOP, 6)
         sizer.Add(field, 1, wx.EXPAND)
         sizer.Add(self._buttons(panel), 0, wx.ALL, 6)
         panel.SetSizer(sizer)

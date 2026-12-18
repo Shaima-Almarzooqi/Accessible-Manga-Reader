@@ -1,3 +1,4 @@
+reader-text = &Text:
 reader-first = &First
 reader-previous = &Previous
 reader-next = &Next
