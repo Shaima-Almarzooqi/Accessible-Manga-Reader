@@ -154,7 +154,7 @@ def test_a_whole_book_is_read_again_from_nothing(
     make_book("A", pages=2, read=2, character_notes="Ann: red hair", script_style="story")
     choose(open_app("A"), "Reprocess pages...")
     book = only_book()
-    assert (book.scripts, book.character_notes, book.script_style) == ({}, "", "")
+    assert (book.scripts, book.character_notes, book.script_style) == ({}, "", "story")
     assert runs == [("A", None)]
 
 
@@ -182,7 +182,8 @@ def test_another_style_means_reading_the_book_again(
     make_book("A", pages=2, read=2)
 
     def to_a_story(_parent: Any, book: Any) -> str:
-        book.scripts, book.script_style = {1: "Once"}, "story"
+        """Not called as before_processing: the same questions are not asked twice."""
+        book.scripts, book.script_style = {}, "story"
         book.save()
         return "story"
 
@@ -282,3 +283,18 @@ def test_the_library_knows_where_the_reader_stopped(
     choose(reader, "Next")
     reader.Close()
     assert frame.book_list.books[0].last_page == 2
+
+
+def test_changing_the_options_of_an_unread_book_does_not_start_reading_it(
+    open_app: OpenApp, make_book: MakeBook, runs: list[Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make_book("A", script_style="panel")
+
+    def to_a_story(_parent: Any, book: Any, before_processing: bool = False) -> str:
+        book.script_style = "story"
+        book.save()
+        return "story"
+
+    monkeypatch.setattr(reading_options, "show", to_a_story)
+    choose(open_app("A"), "Reading options for this book...")
+    assert runs == []

@@ -546,3 +546,12 @@ def test_reading_goes_on_at_the_same_line_when_other_pages_were_read_again(
     book.scripts[1] = "Panel 1 (top): Something much longer than it was before."
     runs.finish()
     assert line(frame) == "Panel 1 (top): A street."
+
+
+def test_a_story_stays_a_story_when_it_is_read_again(
+    open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
+) -> None:
+    book.script_style = "story"
+    reprocess(SCOPE_WHOLE_BOOK, [])
+    choose(open_reader(), AGAIN)
+    assert library.processing_settings(book, {})["script_style"] == "story"

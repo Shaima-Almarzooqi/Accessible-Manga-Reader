@@ -73,8 +73,8 @@ class Reading:
 
     # The model.
 
-    def process(self) -> None:
-        """Read the pages that are not read yet."""
+    def process(self, asked: bool = False) -> None:
+        """Read the pages that are not read yet. asked: the options were just chosen."""
         book = self.list.the_one()
         if not book or busy.any_book(self.window):
             return
@@ -84,7 +84,7 @@ class Reading:
             tell(self.window, tr("library-book-already-fully-processed"))
         elif not book.has_page_images():
             tell(self.window, tr("library-has-unprocessed-pages-but", title=book.title))
-        elif self._options_settled(book):
+        elif asked or self._options_settled(book):
             self._start(book)
 
     def _options_settled(self, book: Book) -> bool:
@@ -138,9 +138,7 @@ class Reading:
                 self._read_again(book, pages)
 
     def _read_all_again(self, book: Book) -> None:
-        book.scripts = {}
-        book.character_notes = ""
-        book.script_style = ""
+        book.start_over()
         book.save()
         self.list.reload(select=book)
         self.process()
@@ -161,13 +159,13 @@ class Reading:
         book = self.list.the_one()
         if not book or busy.this_book(self.window, book):
             return
-        before = library.script_style_of(book)
+        was_read = book.processed_count() > 0
         if not reading_options.show(self.window, book):
             return
         self.list.reload(select=book)
-        if before and library.script_style_of(book) != before:
+        if was_read and not book.processed_count():
             # Another style cleared the pages, so they have to be read again.
-            self.process()
+            self.process(asked=True)
 
     def characters(self) -> None:
         """The character bank of the series. Asks which series, if the book has none."""

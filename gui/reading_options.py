@@ -246,8 +246,7 @@ def confirm_conversion(parent, book, chosen):
     if not book.has_all_page_images():
         tell(parent, tr("options-changing-script-style-needs"), tr("options-page-images-required"))
         return False
-    book.scripts = {}
-    book.character_notes = ""
+    book.start_over()
     book.script_style = chosen
     book.save()
     return True

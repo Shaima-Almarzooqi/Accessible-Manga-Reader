@@ -54,9 +54,7 @@ class Work:
         if not chosen:
             return
         if scope == SCOPE_WHOLE_BOOK:
-            self.book.scripts = {}
-            self.book.character_notes = ""
-            self.book.script_style = ""
+            self.book.start_over()
             cleared = None
         else:
             cleared = self.book.clear_pages(pages)

@@ -205,6 +205,11 @@ class Book:
         """Page numbers (1-based) that do not yet have a cached script."""
         return [n for n in range(1, self.page_count + 1) if n not in self.scripts]
 
+    def start_over(self):
+        """Forget every script, and the notes made of them. The style stays: it was chosen."""
+        self.scripts = {}
+        self.character_notes = ""
+
     def clear_pages(self, page_numbers):
         """Drop the cached scripts for `page_numbers` so they will be
         processed again. Returns the page numbers actually cleared.
