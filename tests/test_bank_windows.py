@@ -1,6 +1,6 @@
 """The windows of the character bank, used as a reader does: through their lists and buttons."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -8,7 +8,7 @@ import pytest
 import wx
 from PIL import Image
 
-from core import library, series
+from core import jobs, library, series
 from gui import bank as bank_windows
 
 from .conftest import Keep, MakeBook, Questions, answers_with, click, find
@@ -337,3 +337,52 @@ def test_books_are_ticked_off_per_series(keep: Keep, make_book: MakeBook, ended:
     click(dialog, "OK")
     # A was unticked, B and C were ticked, D belongs elsewhere and was left alone.
     assert [book.series for book in library.list_books()] == ["", DIARY, DIARY, LIGHTS]
+
+
+# While a book is read.
+
+
+@pytest.fixture
+def being_read(make_book: MakeBook) -> Iterator[Any]:
+    """A book of the series that a model is reading. It has the bank open and saves it."""
+    book = make_book("Volume 2", series=DIARY)
+    jobs.registry.start(book)
+    yield book
+    jobs.registry.finish()
+
+
+def test_the_bank_of_a_series_that_is_read_stays_closed(
+    keep: Keep, being_read: Any, questions: Questions
+) -> None:
+    """The run would put the bank back as it was when it started."""
+    bank_windows.edit_characters(None, DIARY.upper())
+    assert questions.asked[0].startswith("'Volume 2' is being processed right now and adds to")
+
+
+def test_the_bank_of_another_series_opens(
+    keep: Keep, being_read: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened: list[str] = []
+
+    def show(dialog: Any) -> int:
+        opened.append(dialog.record["name"])
+        return int(wx.ID_OK)
+
+    monkeypatch.setattr(bank_windows.CharactersDialog, "ShowModal", show)
+    bank_windows.edit_characters(None, LIGHTS)
+    assert opened == [LIGHTS]
+
+
+def test_a_book_that_is_read_does_not_change_series(
+    keep: Keep, being_read: Any, make_book: MakeBook, questions: Questions, ended: list[int]
+) -> None:
+    make_book("Another")
+    dialog = keep(bank_windows.BooksDialog(None, DIARY))
+    books = find(dialog, f"Books in {DIARY}:")
+    books.SetCheckedItems([0])
+    click(dialog, "OK")
+    assert "'Volume 2' is being processed right now" in questions.asked[0]
+    assert ([book.series for book in library.list_books()], ended) == (["", DIARY], [])
+    books.SetCheckedItems([0, 1])
+    click(dialog, "OK")
+    assert ([book.series for book in library.list_books()], ended) == ([DIARY, DIARY], [wx.ID_OK])

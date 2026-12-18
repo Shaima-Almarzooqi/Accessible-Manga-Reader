@@ -1,94 +1,72 @@
-"""Tracks the processing job that is currently running.
+"""Which book a model is reading now.
 
-Processing used to happen in a modal dialog, which blocked the whole
-app: you could not read one book while another was being processed.
-The dialog is now modeless, so the library and readers stay usable --
-but that means the app has to know what is in flight, so it can refuse
-actions that would pull the ground out from under a running job.
-
-Exactly one job may run at a time. That is deliberate: several at once
-would multiply API quota use unpredictably (most people are on a free
-tier) and multiply the ways things can go wrong, for very little gain.
-
-This module holds no wx and no threads of its own, so it can be tested
-directly.
+The app stays in use meanwhile, so whatever would disturb the run asks here first. One book
+at a time: several would use up a free key in no time, and gain little.
 """
 
 import threading
+from typing import TYPE_CHECKING
 
+from .series import same_series
 from .texts import tr
+
+if TYPE_CHECKING:
+    from .library import Book
 
 
 class JobRegistry:
-    """Which book, if any, is being processed right now."""
-
-    def __init__(self):
+    def __init__(self) -> None:
         self._lock = threading.Lock()
-        self._workspace = None
-        self._title = ""
+        self._book: Book | None = None
 
-    # ----- state ---------------------------------------------------------
-
-    def is_busy(self):
+    def start(self, book: "Book") -> bool:
+        """Claim the one place there is. False when it is taken, also by this same book."""
         with self._lock:
-            return self._workspace is not None
-
-    def current_title(self):
-        """Title of the book being processed, or "" when idle."""
-        with self._lock:
-            return self._title
-
-    def is_processing(self, book):
-        """True when this exact book is the one being processed."""
-        if book is None:
-            return False
-        with self._lock:
-            return self._workspace is not None and self._workspace == book.workspace
-
-    # ----- transitions ---------------------------------------------------
-
-    def start(self, book):
-        """Claim the slot for `book`. Returns True on success, False when
-        another job already holds it. Claiming for the same book twice
-        also fails: a second run would fight the first over the same
-        files."""
-        with self._lock:
-            if self._workspace is not None:
+            if self._book is not None:
                 return False
-            self._workspace = book.workspace
-            self._title = book.title or "book"
+            self._book = book
             return True
 
-    def finish(self, book=None):
-        """Release the slot. Passing the book guards against a late
-        finish from an older job clearing a newer one."""
+    def finish(self, book: "Book | None" = None) -> bool:
+        """Give the place back. With a book only its own: a late end must not end the next run."""
         with self._lock:
-            if book is not None and self._workspace != book.workspace:
+            if book and (self._book is None or self._book.workspace != book.workspace):
                 return False
-            self._workspace = None
-            self._title = ""
+            self._book = None
             return True
 
-    # ----- guards --------------------------------------------------------
+    def is_busy(self) -> bool:
+        return self._book is not None
 
-    def blocked_reason(self, book):
-        """Plain-language reason this book cannot be acted on right now,
-        or None when it is free to use.
+    def current_title(self) -> str:
+        """The title of the book that is read, or "" without one."""
+        book = self._book
+        return (book.title or tr("common-book")) if book else ""
 
-        Kept as a message rather than a boolean so every caller phrases
-        the refusal the same way.
-        """
-        if self.is_processing(book):
-            return tr("library-being-processed-right-now", title=book.title or "This book")
-        return None
+    def is_processing(self, book: "Book | None") -> bool:
+        current = self._book
+        return bool(current and book and current.workspace == book.workspace)
 
-    def busy_reason(self):
-        """Reason a NEW job cannot start, or None when one may start."""
-        with self._lock:
-            if self._workspace is None:
-                return None
-            return tr("library-still-being-processed-only", title=self._title or "A book")
+    # Why something has to wait, or None when it does not.
+
+    def busy_reason(self) -> str | None:
+        """For starting another run."""
+        title = self.current_title()
+        return tr("library-still-being-processed-only", title=title) if title else None
+
+    def blocked_reason(self, book: "Book | None") -> str | None:
+        """For changing a book."""
+        if not self.is_processing(book):
+            return None
+        return tr("library-being-processed-right-now", title=self.current_title())
+
+    def series_reason(self, name: str) -> str | None:
+        """For changing a series. The run has its bank open, and would put the old one back."""
+        book = self._book
+        if not book or not same_series(book.series, name):
+            return None
+        return tr("library-series-being-processed", title=self.current_title())
 
 
-# The app uses one shared registry.
+# The one the whole app uses.
 registry = JobRegistry()

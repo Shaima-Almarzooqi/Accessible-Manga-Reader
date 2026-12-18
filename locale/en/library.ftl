@@ -181,6 +181,8 @@ library-yes = &Yes
 library-not-now = &Not now
 library-being-processed-right-now =
     '{ $title }' is being processed right now. Wait for it to finish, or cancel it in the processing window, before changing it.
+library-series-being-processed =
+    '{ $title }' is being processed right now and adds to this series. Wait for it to finish, or cancel it in the processing window, before changing the series.
 library-still-being-processed-only =
     '{ $title }' is still being processed. Only one book is processed at a time, so wait for it to finish or cancel it first.
 library-no-pages = no pages

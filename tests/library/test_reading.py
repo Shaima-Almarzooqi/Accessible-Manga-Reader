@@ -260,16 +260,25 @@ def test_a_book_without_a_series_is_asked_for_one(
     chosen = iter(["", "Harbour Lights"])
     shown: list[str] = []
 
-    def bank(_parent: Any, name: str) -> MagicMock:
-        shown.append(name)
-        return MagicMock()
-
     monkeypatch.setattr(bank_windows, "choose_series", lambda _parent, _book: next(chosen))
-    monkeypatch.setattr(bank_windows, "CharactersDialog", bank)
+    monkeypatch.setattr(bank_windows, "edit_characters", lambda _parent, name: shown.append(name))
     for _ in range(3):
         choose(open_app("Harbour Lights v1"), "Character bank for this series...")
     assert only_book().series == "Harbour Lights"
     assert shown == ["Harbour Lights"] * 2
+
+
+def test_a_book_that_is_read_does_not_get_a_series_meanwhile(
+    open_app: OpenApp, make_book: MakeBook, questions: Questions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The run has the book open and would take the series away again."""
+    monkeypatch.setattr(bank_windows, "choose_series", lambda *_: pytest.fail("asked anyway"))
+    jobs.registry.start(make_book("A"))
+    try:
+        choose(open_app("A"), "Character bank for this series...")
+    finally:
+        jobs.registry.finish()
+    assert "is being processed right now" in questions.asked[0]
 
 
 def test_the_library_knows_where_the_reader_stopped(

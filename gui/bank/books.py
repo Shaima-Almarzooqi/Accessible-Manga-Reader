@@ -5,6 +5,7 @@ import wx
 from core import library, series
 from core.library import Book
 from core.texts import tr
+from gui import busy
 from gui.bases import Dialog
 
 
@@ -40,11 +41,22 @@ class BooksDialog(Dialog):
         return title
 
     def save(self) -> None:
+        changed = []
         for place, book in enumerate(self.books):
-            if self.list.IsChecked(place) and book.series != self.series_name:
-                book.series = self.series_name
-                book.save()
-            elif not self.list.IsChecked(place) and self._is_in(book):
-                book.series = ""
-                book.save()
+            if self.list.IsChecked(place):
+                if book.series != self.series_name:
+                    changed.append((book, self.series_name))
+            elif self._is_in(book):
+                changed.append((book, ""))
+        if any(busy.this_book(self, book) for book, _name in changed):
+            return
+        for book, name in changed:
+            book.series = name
+            book.save()
         self.EndModal(wx.ID_OK)
+
+
+def choose_books(parent: wx.Window | None, series_name: str) -> None:
+    dialog = BooksDialog(parent, series_name)
+    dialog.ShowModal()
+    dialog.Destroy()

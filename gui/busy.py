@@ -10,6 +10,14 @@ from core.texts import tr
 from .messages import tell
 
 
+def this_series(parent: wx.Window | None, name: str) -> bool:
+    """True, after saying so, while a book of this series is being read and adds to its bank."""
+    reason = jobs.registry.series_reason(name)
+    if reason:
+        tell(parent, reason, tr("common-processing-in-progress"))
+    return bool(reason)
+
+
 def any_book(parent: wx.Window | None) -> bool:
     """True, after saying so, while a book is being read: another has to wait."""
     reason = jobs.registry.busy_reason()

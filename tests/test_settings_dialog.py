@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 import wx
 
-from core import app_settings, diagnostics, library, series
+from core import app_settings, diagnostics, jobs, library, series
 from gui import bank as bank_windows
 from gui.settings import SettingsDialog
 
@@ -523,3 +523,20 @@ def test_what_has_to_change_comes_to_the_front(
     find(dialog, PAGES).SetValue("0")
     click(dialog, "OK")
     assert tabs.GetSelection() == 0
+
+
+@pytest.mark.usefixtures("two_series")
+@pytest.mark.parametrize("label", ["Rename the selected", "Remove the selected series"])
+def test_a_series_that_is_read_is_left_alone(
+    open_settings: OpenSettings, make_book: MakeBook, questions: Questions, label: str
+) -> None:
+    """The run would make the old one again."""
+    jobs.registry.start(make_book("A", series="Other"))
+    try:
+        dialog = open_settings()
+        find(dialog, SERIES).SetSelection(0)
+        click(dialog, label)
+    finally:
+        jobs.registry.finish()
+    assert saved_series() == ["Other", "Walking Deed"]
+    assert questions.asked[0].startswith("'A' is being processed right now and adds to")

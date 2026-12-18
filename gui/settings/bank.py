@@ -3,11 +3,14 @@
 What happens here is done at once. Cancel does not take it back.
 """
 
+from collections.abc import Callable
+
 import wx
 
 from core import library, series
 from core.texts import tr
-from gui.bank import BooksDialog, CharactersDialog
+from gui import busy
+from gui.bank import choose_books, edit_characters
 from gui.fields import Lines, button
 from gui.messages import ask, ask_text, tell
 
@@ -21,8 +24,8 @@ class BankPage(wx.Panel):
         self.list = Lines(self, (-1, 150), tr("settings-choose-series-from-list"))
         sizer.Add(self.list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
         for text, press in (
-            (tr("settings-characters-selected-series"), lambda: self._open(CharactersDialog)),
-            (tr("settings-books-selected-series"), lambda: self._open(BooksDialog)),
+            (tr("settings-characters-selected-series"), lambda: self._open(edit_characters)),
+            (tr("settings-books-selected-series"), lambda: self._open(choose_books)),
             (tr("settings-add-series"), self.add),
             (tr("settings-rename-selected-series"), self.rename),
             (tr("settings-remove-selected-series"), self.remove),
@@ -53,14 +56,12 @@ class BankPage(wx.Panel):
         place = self.list.selected(tr("common-character-bank"))
         return None if place is None else series.list_series()[place]["name"]
 
-    def _open(self, window: type[CharactersDialog] | type[BooksDialog]) -> None:
+    def _open(self, window: Callable[[wx.Window, str], None]) -> None:
         name = self._selected()
         if name is None:
             return
         place = self.list.GetSelection()
-        dialog = window(self.TopLevelParent, name)
-        dialog.ShowModal()
-        dialog.Destroy()
+        window(self.TopLevelParent, name)
         self._show(select=place)
         self.list.SetFocus()
 
@@ -78,7 +79,7 @@ class BankPage(wx.Panel):
 
     def rename(self) -> None:
         name = self._selected()
-        if name is None:
+        if name is None or busy.this_series(self.TopLevelParent, name):
             return
         new_name = ask_text(
             self.TopLevelParent, tr("settings-series-name"), tr("settings-rename-series"), name
@@ -99,7 +100,7 @@ class BankPage(wx.Panel):
 
     def remove(self) -> None:
         name = self._selected()
-        if name is None:
+        if name is None or busy.this_series(self.TopLevelParent, name):
             return
         question = tr("settings-remove-character-bank-pictures", name=name)
         if ask(self.TopLevelParent, question, tr("settings-remove-series")):

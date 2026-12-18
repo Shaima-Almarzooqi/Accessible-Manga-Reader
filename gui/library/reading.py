@@ -172,11 +172,12 @@ class Reading:
         book = self.list.the_one()
         if not book:
             return
-        if not book.series and (name := bank.choose_series(self.window, book)):
-            book.series = name
-            book.save()
+        if not book.series:
+            if busy.this_book(self.window, book):
+                return
+            if name := bank.choose_series(self.window, book):
+                book.series = name
+                book.save()
         if book.series:
-            dialog = bank.CharactersDialog(self.window, book.series)
-            dialog.ShowModal()
-            dialog.Destroy()
+            bank.edit_characters(self.window, book.series)
         self.list.SetFocus()

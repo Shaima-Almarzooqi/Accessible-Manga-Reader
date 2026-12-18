@@ -57,7 +57,6 @@ module = [
     "core.extract",
     "core.html_export",
     "core.install",
-    "core.jobs",
     "core.kokoro",
     "core.library",
     "core.tts",

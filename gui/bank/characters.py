@@ -5,6 +5,7 @@ import wx
 from core import series
 from core.series import Character
 from core.texts import tr
+from gui import busy
 from gui.bases import Dialog
 from gui.fields import Lines, button
 from gui.messages import ask, ask_text, complain, tell
@@ -105,3 +106,12 @@ class CharactersDialog(Dialog):
             complain(self, tr("common-could-not-save", error=error), tr("common-character-bank"))
             return
         self.EndModal(wx.ID_OK)
+
+
+def edit_characters(parent: wx.Window | None, series_name: str) -> None:
+    """Open the window, unless a run has this bank open."""
+    if busy.this_series(parent, series_name):
+        return
+    dialog = CharactersDialog(parent, series_name)
+    dialog.ShowModal()
+    dialog.Destroy()
