@@ -74,7 +74,10 @@ when it is done, and a new one never joins it.
 
 Steps, each with its checks green, documents true and a push:
 
-8. Windows: split `main_frame.py` and `settings_dialog.py`. What windows share is done.
+8. Windows. What they share is done. Split `main_frame.py` into the window with its list and keys, one list of
+   commands for both menus, importing, what a reader does with a book, help, and updates. Then split
+   `settings_dialog.py`. Objects that hold each other, no mixins. `OPENS` in `tests/test_main_frame.py` and
+   `HOME` in `tests/test_update_windows.py` name the module a test replaces things in.
 9. Speech, export, import, library and update, a package each.
 10. The defects and improvements below.
 
@@ -92,6 +95,8 @@ Each in the step that touches its part, or in step 10.
 - A folder without images is imported as a book without pages.
 - Pages are shrunk to 1568 px and saved as JPEG again. A webtoon strip of 800 x 12000 becomes unreadable.
 - A transparent page turns black, its lettering too.
+- A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
+  `rmtree` in `core/export.py` ignores that.
 - Only Gemini has a cap on reasoning; elsewhere a model can spend everything on it and answer nothing.
 - Together does not say which models can see, so its list has blind ones.
 - An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
