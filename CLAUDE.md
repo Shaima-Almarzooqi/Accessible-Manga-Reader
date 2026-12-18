@@ -64,6 +64,7 @@ Target, one package per capability:
     gui/              one window per module
     data/             models.toml, services.toml, languages.toml, settings.toml, prompts/
     tests/            mirrors core/, one file per module
+    quality/          measures reading quality, not shipped
 
 Data files are TOML, read with `tomllib`. Settings are a dataclass, so a misspelt key is a type error
 instead of a silent default.
@@ -79,7 +80,7 @@ every language; Project Fluent (`.ftl`) is the candidate, to be settled in its s
   exact request body per service. They are written before the first refactor and may change only in a
   commit that means to change them.
 - A defect gets a failing test first.
-- Tests call no network. Reading quality is measured separately (below): it costs money and varies.
+- Tests call no network. Reading quality is measured separately, in `quality/`: it costs money and varies.
 - `ruff` and strict `mypy` must pass. Modules from before the refactor are listed as debt in
   `pyproject.toml`; a module leaves that list when its package is refactored and never returns.
 - Tests call the code, they do not read it as text.
@@ -100,46 +101,105 @@ the app for what a reader can do, this file for architecture, rules and what is 
 7. Interface text.
 8. Windows: split `main_frame.py` and `settings_dialog.py`.
 9. Speech, export and update.
-10. Defects and improvements below, one commit each.
+10. The defects that remain, then the improvements, one commit each.
 
 Done: 1.
 
 ## Defects
 
-Measured on commit fce1cc1 by calling the app's own functions, unless noted.
+Found by reading the code of commit fce1cc1 and calling its own functions on 18 December 2026. Each gets a
+failing test, then its fix, in the step that touches that part or in step 10.
 
-1. Reference pictures are PNG but sent as `image/jpeg`. Claude answers 400, so a run with a character
-   bank stops at the first saved picture (confirmed against the API, 18 December 2026).
-2. With more than 12 characters the reference pictures sent are the first 12 in the bank, not the
-   people on the current pages (30 characters: 0 of the 12 present were sent).
-3. `find_character` merges "The man" with "The old man": a name whose words are a subset counts as
-   the same person. Right for "Rick" and "Rick Grimes", wrong for descriptions.
-4. A character who gets a name stays in the notes under the old description as well, because
-   `notes_with_dropped_characters` puts it back.
-5. In panel style a batch gets nothing of the previous page; only story style does.
-6. Pages are shrunk to 1568 px whatever the model accepts. Tall webtoon strips become unreadable:
-   800 x 12000 becomes 104 x 1567.
-7. Transparent page images turn black, text included.
-8. A reasoning model can spend the whole token allowance thinking and return nothing; only Gemini has a
-   cap. No service is sent an effort setting.
-9. Names from the reader's own instructions are used before the story reveals them: a spoiler.
-10. Reported by a user: NVDA freezes briefly when the app opens or returns with Alt+Tab. Not reproduced.
+Who is who:
+
+1. Reference pictures are PNG but sent as `image/jpeg`. Claude answers 400 (confirmed against the API), so
+   a run with a character bank stops at the first saved picture. `capture.crop_from_page`, the three
+   `_build_payload`s.
+2. With more than 12 characters the pictures sent are the first 12 in the bank, not the people on these
+   pages (30 characters: 0 of the 12 present were sent). `series.pictures_for_prompt`.
+3. "The man" and "The old man" become one person: a name whose words are a subset counts as the same.
+   Right for "Rick" and "Rick Grimes", wrong for descriptions. `series.find_character`.
+4. A character who gets a name stays in the notes under the old description too, because
+   `series.notes_with_dropped_characters` puts it back.
+5. In panel style a request carries nothing of the previous page; only story style does. A scene that
+   crosses a request loses who was talking. `processor.previous_ending`.
+6. The model that mixes people up also picks their reference picture. Nobody checks it and
+   `capture.store` never replaces it, so one mistake is repeated through a whole series.
+7. The prompt tells the model to use names from the reader's own instructions before the story reveals
+   them: a spoiler. `prompts.build_system_prompt`, CHARACTER CONSISTENCY.
+
+Pages:
+
+8. Every page is shrunk to 1568 px and saved again as JPEG, whatever the model accepts. A double page keeps
+   39% of its size, and a webtoon strip of 800 x 12000 becomes 104 x 1567: unreadable. `extract`.
+9. A page image with a transparent background turns black, lettering included. `extract`.
+10. The western prompt says such comics are usually in full colour; many are not.
+
+Services:
+
+11. Only Gemini has a cap on reasoning. Elsewhere a reasoning model can spend the whole allowance thinking
+    and return nothing; GLM-5.3-Flash did so in 9 of 9 runs on a hard page with four times the app's
+    allowance.
+12. Every self-configured service is called OpenAI in messages, and gets OpenAI's billing advice.
+    `api_client.OpenAIClient`.
+13. The model list of a self-configured service shows models that cannot see. GLM-5.3 answers politely that
+    it sees no image; the app reports that pages "could not be parsed".
+14. An answer that does not parse is dropped without keeping it or saying why. `processor`, `ValueError`.
+
+The app itself:
+
+15. An update is checked by size only, then installed with administrator rights. GitHub publishes a SHA-256
+    for every asset: check that. `install.download`, `updates`.
+16. API keys are stored as plain text in `settings.json`. Windows can encrypt them for the user (DPAPI).
+17. The updater's address is upstream's, so a build of this fork would "update" itself to upstream.
+18. Dependencies have lower bounds only, so two builds of one commit can differ.
+19. Reported by a user: NVDA freezes briefly when the app opens or returns with Alt+Tab. Not reproduced. The
+    first suspects are loading every book's scripts to fill the library list, and one rich edit control
+    holding the whole book.
+
+## Improvements
+
+In order of expected gain for a reader; each is judged with the quality run before and after.
+
+1. **A cast list per book**, entered by the reader or kept in the character bank: looks first, the name only
+   once the story gives it, no plot. The largest gain we measured: Claude Haiku 5.5 went from 58% to 93% of
+   speakers right, the same as the best model at a quarter of its price.
+2. **Recommend what we measured.** Ship a tested choice of model, prompt and effort per service in
+   `data/models.toml`, so that a new reader gets good results without choosing anything.
+3. **A short prompt.** Ours has 135 words instead of 3,034 and scored at least as well for about half the
+   cost. Prompt and effort belong to the model, since what works differs per model. Ours still uses a name
+   before the panel that reveals it; that has to go first (defect 7).
+4. **A second look.** After a scene, ask who speaks in each line again with the whole scene in view, and mark
+   lines where the two answers differ. Today a reader cannot hear what is uncertain.
+5. **Count what came back.** Compare panels and balloons with the page before accepting a script.
+6. **Send the original.** The file's own image when it fits the model's limits; otherwise the largest size it
+   accepts, a long strip in overlapping pieces, small panels enlarged.
+7. **Test this model** in Settings: send a picture with a known word and say whether the model can see.
+8. **Pay less.** Prompt caching for the fixed part, batch requests for whole books, and show what a book cost.
+9. **Structured answers** (JSON by schema) where a service supports it, instead of parsing labels from text. A
+   whole family of label repairs in `prompts` would go.
+10. **Choose pages** before the first processing, to skip adverts and an author's notes that spoil later parts.
+11. **EPUB as input**, since shops sell comics as EPUB; together with CBR, only if readers ask.
+12. More services in the list of known addresses (Together, Fireworks, DeepInfra): data only.
 
 ## Reading quality
 
-What matters, in this order: every word transcribed, the right speaker, the right person in the
-description, nothing invented.
+`quality/` holds test books with their known lines, the run and the score; `quality/README.md` is the
+report: method, the exact models, results. Run it before and after a change to prompts, page images or
+recommended models, and update the report. What counts, in this order: every word transcribed, the right
+speaker, the right person in the description, nothing invented.
 
-The probe of 18 December 2026: two public-domain pages (1954, two clearly different leads), 22 lines of
-speech and thought whose speakers were written down beforehand, in greyscale. One extra question told
-models apart best: an unknown woman watches the leads, and weaker models call her the heroine.
+Measured on 18 December 2026 with Claude Haiku 5.5 and Sonnet 5.5 from Anthropic, and from Together
+DeepSeek V4.1 Flash, Muse Spark, Muse Glimmer, Kimi K3.1 Pro, GLM-5.3-Flash, Inkling 2 Small, glimpse 1.0,
+Hy4, MiniMax M3.1 Flash, Nemotron 3.5 Super VL, Step 5 and Qwen3.5 9B. Not Gemini or OpenAI. What it taught:
 
-- A short prompt did at least as well as the app's long one for about half the cost (Claude Haiku 5.5:
-  4 wrong speakers in 44 with the long prompt, 0 with the short one).
-- More thinking is not better. Haiku and Sonnet were as good at low effort as at high; Haiku got worse
-  at the highest settings.
-- The best prompt and effort differ per model, so both belong in `data/models.toml`.
-- These pages are easy. Choosing a model needs a harder set: a larger cast, crowded panels.
+- Copying the words is solved; knowing who speaks is not. Without help the best model got 70% on a hard
+  page, most about half.
+- With a cast list Haiku 5.5 (medium effort) and DeepSeek V4.1 Flash (default) both reach 93%.
+- An easy page proves nothing: GLM-5.3-Flash did well on one and worst on the other.
+- More thinking helps some models and ruins others.
+- Upstream measured 28% without notes, 50% with notes and 70% with pictures, on one volume; the model is
+  not named.
 
 ## Upstream
 

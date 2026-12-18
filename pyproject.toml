@@ -46,7 +46,7 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["core", "gui", "main.py", "check.py"]
+files = ["core", "gui", "quality", "main.py", "check.py", "tests/conftest.py", "tests/test_quality_score.py"]
 
 # Debt, as above: untyped modules from before the refactor.
 [[tool.mypy.overrides]]

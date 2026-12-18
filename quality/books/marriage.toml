@@ -1,0 +1,112 @@
+title = "My Secret Marriage 8 (1954)"
+source = "https://archive.org/details/my-secret-marriage-008-1954-07.-superior-darwin-ia"
+pages = [
+    "https://archive.org/download/my-secret-marriage-008-1954-07.-superior-darwin-ia/page/n4_w1400.jpg",
+    "https://archive.org/download/my-secret-marriage-008-1954-07.-superior-darwin-ia/page/n5_w1400.jpg",
+]
+note = "Pages 1 and 2 follow each other."
+
+# Given to the model only in runs marked "cast".
+cast = """
+Cast of this story, to recognise people by:
+- Mazie: waitress, wavy red hair, round earrings.
+- Alex: truck driver, dark combed-back hair.
+"""
+
+# How a label shows who it means, by name or by looks.
+[people]
+mazie = 'mazie|woman|girl|waitress|redhead|lady'
+alex = 'alex'
+waiter = 'waiter|ma[iî]tre|server'
+driver_in_hat = '\bhat\b|fedora|turtleneck|older'
+driver_in_cap = '\bcap\b|younger|young (man|driver)'
+
+# Left out: "Let's stop. It's such a beautiful night..." on page 2. Both people
+# are out of sight in the car.
+[[lines]]
+who = "alex"
+text = "CHECK, PLEASE..."
+
+[[lines]]
+who = "waiter"
+text = "YES, SIR..."
+
+[[lines]]
+who = "alex"
+text = "MAZIE... IT'S BEEN A WONDERFUL NIGHT... THANKS..."
+
+[[lines]]
+who = "mazie"
+text = "THANK YOU..."
+
+[[lines]]
+who = "mazie"
+text = "I'M FALLING IN LOVE! SO SOON... WHAT'S WRONG WITH ME?"
+
+[[lines]]
+who = "alex"
+text = "GOODNIGHT... DEAR..."
+
+[[lines]]
+who = "driver_in_hat"
+text = "ACME SURE HAS A LOT OF TOUGH LUCK FOR A NEW LINE! FIRE IN SOME CARGO LAST NIGHT..."
+
+[[lines]]
+who = "driver_in_cap"
+text = "YEAH! AND THAT ACCIDENT LAST WEEK..."
+
+[[lines]]
+who = "driver_in_cap"
+text = "THE OWNER OF THE RED DEVIL LINE DOESN'T LIKE ANY COMPETITION! WONDER IF HE'S AT THE BOTTOM OF THIS?"
+
+[[lines]]
+who = "driver_in_hat"
+text = "WHO KNOWS? HE'D HAVE TO PLANT A SMART BOY WITH THE ACME LINE, AND THAT AIN'T EASY..."
+
+[[lines]]
+who = "mazie"
+text = "I CERTAINLY HOPE ALEX ISN'T INVOLVED IN ANY OF THIS... AND THAT HE DOESN'T GET INTO ANY TROUBLE... OR HURT..."
+
+[[lines]]
+who = "mazie"
+text = "WHAT'S WRONG, ALEX?"
+
+[[lines]]
+who = "alex"
+text = "HIJACKING OF ONE OF THE TRUCKS LAST NIGHT... WHAT LUCK FOR A NEW COMPANY..."
+
+[[lines]]
+who = "alex"
+text = "BUT I MUST BE CRAZY THINKING ABOUT THAT WHEN YOU'RE AROUND! TONIGHT IS OUR NIGHT!"
+
+[[lines]]
+who = "mazie"
+text = "OH, GOOD! I THOUGHT MAYBE THEY'D MAKE YOU WORK AGAIN!"
+
+[[lines]]
+who = "waiter"
+text = "CHAMPAGNE, SIR..."
+
+[[lines]]
+who = "alex"
+text = "THAT'S FINE!"
+
+[[lines]]
+who = "mazie"
+text = "ALEX, PLEASE DON'T SPEND SO MUCH. I'M NOT GOING OUT WITH YOU FOR ANY REASON OTHER THAN YOUR DEAR SELF!"
+
+[[lines]]
+who = "alex"
+text = "THAT'S SOMETHING I BELIEVE, MAZIE..."
+
+[[lines]]
+who = "alex"
+text = "GOOD IDEA. BESIDES, I WANT TO ASK YOU SOMETHING..."
+
+[[lines]]
+who = "alex"
+text = "I LOVE YOU, MAZIE... WILL YOU MARRY ME?"
+
+[[lines]]
+who = "mazie"
+text = "OH, ALEX... I LOVE YOU, TOO... SO MUCH... YES..."

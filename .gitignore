@@ -14,3 +14,4 @@ settings.json
 
 # Reports of the checks
 .coverage
+quality/out/

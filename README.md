@@ -159,6 +159,12 @@ When a command asks for a page range, the first page starts at the page you are 
 - CBR/RAR archives are not supported. Convert them to CBZ first.
 - **Free up space** removes stored page images after a book is fully processed. Reading still works, but reprocessing and page questions require the images.
 
+## How well it reads
+
+Models copy the words on a page almost perfectly, but often mistake who says them. We measured fourteen
+models from Anthropic and Together on pages with known answers; [the report](quality/README.md) names each
+one, with its settings, results and cost.
+
 ## Run from source
 
 ```text
