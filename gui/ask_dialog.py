@@ -17,7 +17,7 @@ from core.texts import tr
 from .bases import Dialog
 from .fields import button
 from .html_view import web_view
-from .messages import complain
+from .messages import complain, copy_text, tell
 
 THIS_PAGE, WITH_ITS_NEIGHBOURS, A_RANGE = range(3)
 
@@ -160,7 +160,8 @@ class AskDialog(Dialog):
             complain(self, error, tr("common-ask-about-page"))
             return
         self.history.append((question, answer))
-        self.question.SetValue("")
+        if self.question.GetValue().strip() == question:
+            self.question.SetValue("")  # and not the next one, typed while waiting
         self._show()
 
     def _wait_no_more(self) -> None:
@@ -180,6 +181,8 @@ class AskDialog(Dialog):
 
     def copy(self) -> None:
         """The last answer, to the clipboard."""
-        if self.history and wx.TheClipboard.Open():
-            wx.TheClipboard.SetData(wx.TextDataObject(self.history[-1][1]))
-            wx.TheClipboard.Close()
+        title = tr("common-ask-about-page")
+        if self.history:
+            copy_text(self, self.history[-1][1], tr("ask-copied"), title)
+        else:
+            tell(self, tr("ask-nothing-to-copy"), title)

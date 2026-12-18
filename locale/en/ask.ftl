@@ -19,3 +19,5 @@ ask-stopped-before-ai-answered =
 ask-no-questions-yet-type =
     No questions yet. Type a question in the box above, choose which pages the AI should look at, then select Ask.
 ask-answer = Answer
+ask-copied = Answer copied.
+ask-nothing-to-copy = There is no answer to copy yet.

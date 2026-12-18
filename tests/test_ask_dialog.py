@@ -228,3 +228,36 @@ def test_the_last_answer_can_be_copied(
     threads.work()
     click(dialog, "Copy answer")
     assert copied == ["It is a door."]
+
+
+def test_what_is_typed_while_waiting_stays(
+    open_dialog: Any, model: Model, threads: Threads
+) -> None:
+    dialog = open_dialog()
+    put(dialog, "What?")
+    find(dialog, QUESTION).SetValue("And whose is it?")
+    threads.work()
+    assert find(dialog, QUESTION).GetValue() == "And whose is it?"
+
+
+def test_copying_says_what_came_of_it(
+    open_dialog: Any,
+    threads: Threads,
+    model: Model,
+    questions: Questions,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clipboard = MagicMock()
+    monkeypatch.setattr(wx, "TheClipboard", clipboard)
+    dialog = open_dialog()
+    click(dialog, "Copy answer")
+    put(dialog, "What?")
+    threads.work()
+    click(dialog, "Copy answer")
+    clipboard.Open.return_value = False
+    click(dialog, "Copy answer")
+    assert questions.asked == [
+        "There is no answer to copy yet.",
+        "Answer copied.",
+        "Could not access the clipboard.",
+    ]

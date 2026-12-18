@@ -7,7 +7,7 @@ import wx
 from core.texts import tr
 
 from .bases import Dialog
-from .messages import complain, tell
+from .messages import copy_text
 
 CONTACT_EMAIL = "sshaima004@gmail.com"
 
@@ -39,13 +39,8 @@ class ContactDialog(Dialog):
         self.address.SetFocus()
 
     def _on_copy(self, _event: wx.CommandEvent) -> None:
-        title = tr("library-contact-developer")
-        if not wx.TheClipboard.Open():
-            complain(self, tr("library-could-not-access-clipboard"), title)
-            return
-        wx.TheClipboard.SetData(wx.TextDataObject(CONTACT_EMAIL))
-        wx.TheClipboard.Close()
-        tell(self, tr("library-email-address-copied"), title)
+        said, title = tr("library-email-address-copied"), tr("library-contact-developer")
+        copy_text(self, CONTACT_EMAIL, said, title)
 
     def _on_mail(self, _event: wx.CommandEvent) -> None:
         webbrowser.open(f"mailto:{CONTACT_EMAIL}")

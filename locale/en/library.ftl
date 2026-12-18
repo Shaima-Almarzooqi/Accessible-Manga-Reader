@@ -144,7 +144,6 @@ library-open-email-program = &Open in email program
 library-close = Close
 library-email-address-copied = Email address copied.
 library-contact-developer = Contact developer
-library-could-not-access-clipboard = Could not access the clipboard.
 library-downloading-version = Downloading version { $version }
 library-progress = &Progress:
 library-downloading = Downloading { $name }.

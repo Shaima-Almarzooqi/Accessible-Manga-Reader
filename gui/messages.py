@@ -3,6 +3,7 @@
 import wx
 
 from core import config
+from core.texts import tr
 
 
 def tell(parent: wx.Window | None, text: str, title: str = config.APP_NAME) -> None:
@@ -28,3 +29,13 @@ def ask_text(parent: wx.Window | None, question: str, title: str, text: str = ""
     typed = dialog.GetValue().strip() if dialog.ShowModal() == wx.ID_OK else None
     dialog.Destroy()
     return typed
+
+
+def copy_text(parent: wx.Window | None, text: str, said: str, title: str) -> None:
+    """Put a text on the clipboard and say so: nobody hears it otherwise."""
+    if not wx.TheClipboard.Open():
+        complain(parent, tr("common-no-clipboard"), title)
+        return
+    wx.TheClipboard.SetData(wx.TextDataObject(text))
+    wx.TheClipboard.Close()
+    tell(parent, said, title)
