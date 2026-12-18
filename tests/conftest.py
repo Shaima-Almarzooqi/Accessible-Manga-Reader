@@ -57,7 +57,11 @@ def nothing_on_screen(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(wx, "MessageBox", refuse)
     monkeypatch.setattr(wx, "ProgressDialog", refuse)
-    monkeypatch.setattr(wx.Dialog, "ShowModal", refuse)
+    # The windows of Windows itself, such as the one that asks for a text, have one of their own.
+    for kind in [
+        kind for kind in vars(wx).values() if "ShowModal" in getattr(kind, "__dict__", ())
+    ]:
+        monkeypatch.setattr(kind, "ShowModal", refuse)
     monkeypatch.setattr(wx.TopLevelWindow, "Show", refuse)
     # Each would start Edge behind the scenes, on the normal desktop.
     monkeypatch.setattr(wx.html2.WebView, "New", WebViewStandIn)
