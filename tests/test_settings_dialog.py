@@ -530,3 +530,15 @@ def test_the_folder_with_the_logs_opens_or_is_named(
     monkeypatch.setattr(os, "startfile", refuse)
     press(open_settings(), "Open the log folder")
     assert questions.asked == [f"The logs are in {diagnostics.logs_dir()}"]
+
+
+def test_what_has_to_change_comes_to_the_front(
+    open_settings: OpenSettings, questions: Questions
+) -> None:
+    """The focus went to a field on a page that was not shown, where typing does nothing."""
+    dialog = open_settings()
+    tabs = find(dialog, PAGES).GetParent().GetParent()
+    tabs.SetSelection(1)
+    find(dialog, PAGES).SetValue("0")
+    press(dialog, "OK")
+    assert tabs.GetSelection() == 0

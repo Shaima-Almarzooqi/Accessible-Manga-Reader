@@ -158,8 +158,7 @@ class ServicePage(wx.Panel):
                 tr("settings-service-needs-endpoint-url"),
                 tr("settings-settings"),
             )
-            self.notebook.SetSelection(0)
-            self.address.SetFocus()
+            self._go_to(self.address)
             return False
         settings |= {
             "provider": self.name,
@@ -194,6 +193,11 @@ class ServicePage(wx.Panel):
             tr("settings-must-number-between", name=name, minimum=lowest, maximum=highest),
             tr("settings-settings"),
         )
-        field.SetFocus()
+        self._go_to(field)
         field.SelectAll()
         return None
+
+    def _go_to(self, field: wx.TextCtrl) -> None:
+        """The reader may have pressed OK on another page."""
+        self.notebook.SetSelection(self.notebook.FindPage(self))
+        field.SetFocus()
