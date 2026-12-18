@@ -86,7 +86,9 @@ every language; Project Fluent (`.ftl`) is the candidate, to be settled in its s
 
 ## Steps
 
-Each step ends with all checks green, this file updated and a push.
+Each step ends with all checks green, the documentation true again, and a push. Documentation is part of
+the step: `CHANGELOG.md` for what changed, `README.md` for how to use and build the app, the manual in
+the app for what a reader can do, this file for architecture, rules and what is done.
 
 1. Tooling: `pyproject.toml` with ruff, mypy and pytest; one check command; the same in CI.
 2. Safety net: golden files; a test that opens every window; behaviour tests instead of the ones that

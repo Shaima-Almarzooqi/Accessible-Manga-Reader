@@ -2,6 +2,19 @@
 
 Notable changes to Accessible Manga Reader are listed below, newest first.
 
+## Unreleased
+
+Work in the fork aradix85/Accessible-Manga-Reader. Nothing here changes what the app does yet.
+
+### Development
+
+- `python check.py` runs every check: layout and lint with ruff, types with mypy, tests with pytest. It
+  replaces `run_tests.py` and also runs on GitHub for every push and pull request.
+- Development tools are pinned in `requirements-dev.txt`; their settings are in `pyproject.toml`.
+- The tests no longer read or write the reader's own books and settings.
+- All code has one layout, made by ruff.
+- `CLAUDE.md` describes the architecture, the rules and the steps of the refactor.
+
 ## 1.1.0
 
 ### Added
