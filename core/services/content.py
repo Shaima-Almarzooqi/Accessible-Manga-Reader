@@ -4,6 +4,10 @@ import base64
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
+from core import data
+
+_WORDS: dict[str, str] = data.load("prompts/message")["images"]
+
 # {"type": "text", "text": ...} or {"type": "image", "path": ...}
 Block = dict[str, str]
 
@@ -22,8 +26,9 @@ _KINDS = {b"\x89PNG": "image/png", b"GIF8": "image/gif", b"RIFF": "image/webp"}
 
 def read_image(path: str) -> tuple[str, str]:
     """What kind of picture it is, which Claude checks, and the picture as text."""
-    data = Path(path).read_bytes()
-    return _KINDS.get(data[:4], "image/jpeg"), base64.standard_b64encode(data).decode("ascii")
+    content = Path(path).read_bytes()
+    kind = _KINDS.get(content[:4], "image/jpeg")
+    return kind, base64.standard_b64encode(content).decode("ascii")
 
 
 def build_content(
@@ -36,24 +41,16 @@ def build_content(
 
     references are (path, name, description) of characters, ahead of the pages.
     Upstream measured on one volume that a model with pictures names the right
-    speaker 70% of the time, against 15% to 62% without. They are fenced in with
-    text, or the model describes them as if they were pages.
+    speaker 70% of the time, against 15% to 62% without.
     """
     content: list[Block] = []
     if references:
-        content.append(
-            _text(
-                f"REFERENCE PICTURES. The next {len(references)} images are pictures of individual "
-                "characters, not pages. Do not describe them. Use them to recognise who is who on "
-                "the pages that follow."
-            )
-        )
+        content.append(_text(_WORDS["references"].format(count=len(references))))
         for path, name, description in references:
-            about = f" ({description})" if description else ""
-            content += [_text(f"This is {name}{about}:"), _image(path)]
-        content.append(
-            _text("END OF REFERENCE PICTURES. The images after this are the pages to describe.")
-        )
+            person = _WORDS["person_described" if description else "person"]
+            content.append(_text(person.format(name=name, description=description)))
+            content.append(_image(path))
+        content.append(_text(_WORDS["end_of_references"]))
     for number, path in zip(page_numbers, image_paths, strict=True):
-        content += [_text(f"Page {number}:"), _image(path)]
+        content += [_text(_WORDS["page"].format(number=number)), _image(path)]
     return [*content, _text(user_text)]

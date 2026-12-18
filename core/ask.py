@@ -19,31 +19,12 @@ PATIENCE = Patience(attempts=2, first_wait=4.0)
 
 
 def build_ask_content(book, page_numbers, question, history=None):
-    """Assemble the provider-neutral content for one question."""
-    parts = []
-    notes = (book.character_notes or "").strip()
-    if notes:
-        parts.append("CHARACTER NOTES (who is who):\n" + notes)
-    script_bits = []
-    for number in page_numbers:
-        script = (book.scripts.get(number) or "").strip()
-        if script:
-            script_bits.append("Page %d script:\n%s" % (number, script))
-    if script_bits:
-        parts.append(
-            "THE EXISTING SCRIPT FOR THESE PAGES (for context; the "
-            "images are the authority):\n\n" + "\n\n".join(script_bits)
-        )
-    for earlier_question, earlier_answer in history or []:
-        parts.append(
-            "The reader previously asked: %s\nYou answered: %s" % (earlier_question, earlier_answer)
-        )
-    parts.append(
-        "THE READER'S QUESTION about the attached page%s (%s): %s"
-        % ("s" if len(page_numbers) != 1 else "", ", ".join(str(n) for n in page_numbers), question)
+    """The pages, and then the question about them."""
+    text = prompts.build_question(
+        page_numbers, question, book.character_notes, book.scripts, history or []
     )
-    image_paths = [book.page_image_path(n) for n in page_numbers]
-    return build_content(page_numbers, image_paths, "\n\n".join(parts))
+    image_paths = [book.page_image_path(number) for number in page_numbers]
+    return build_content(page_numbers, image_paths, text)
 
 
 def ask_question(book, settings, question, page_numbers, history=None, cancel_check=None):

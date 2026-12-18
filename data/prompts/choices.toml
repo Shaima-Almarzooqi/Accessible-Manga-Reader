@@ -25,6 +25,14 @@ Verbosity: DETAILED. Give each panel two to three natural sentences covering the
 extensive = '''
 Verbosity: EXTENSIVE. Write rich prose covering the framing, every visible character, concrete expressions and gestures, clothing, setting, notable objects, background text, weather, bystanders, and drawn techniques such as speed lines or unusual borders. Weave those details into the story in reading order without headings, checklists, or interpretation.'''
 
+# The reader's own rules for a kind of comic.
+[extra]
+text = '''
+
+ADDITIONAL INSTRUCTIONS FOR THIS COMIC TYPE
+{extra}
+'''
+
 # Writing the script in another language.
 [translated]
 panel = "WRITE THE ENTIRE SCRIPT IN {language}: every panel description, every speaker label, every caption, every sound effect, and all dialogue. The comic's own text may be in another language; translate it into {language} rather than reproducing the original, and render sound effects with their meaning in {language}. Character names are transliterated into the {language} alphabet, not left in their original spelling -- if the descriptions call a character by a {language} spelling, the speaker label for that same character uses that identical spelling. Do not add or remove honorifics or titles of your own accord."

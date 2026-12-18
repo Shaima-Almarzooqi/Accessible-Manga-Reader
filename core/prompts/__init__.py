@@ -18,16 +18,18 @@ The texts are in data/prompts/.
 
 from .answer import NoScriptError, panel_position, parse_response, split_panels, strip_panel_labels
 from .build import (
-    PICTURES,
     build_ask_system_prompt,
+    build_picture_request,
+    build_question,
     build_system_prompt,
     build_user_text,
 )
 
 __all__ = [
-    "PICTURES",
     "NoScriptError",
     "build_ask_system_prompt",
+    "build_picture_request",
+    "build_question",
     "build_system_prompt",
     "build_user_text",
     "panel_position",

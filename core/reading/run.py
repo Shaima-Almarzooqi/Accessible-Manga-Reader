@@ -281,10 +281,10 @@ class _Run:
 
     def _take_pictures(self, batch: list[int]) -> None:
         images = self._images(batch)
-        question = f"{prompts.PICTURES}\n\nCHARACTER NOTES:\n{self.bank.notes()}"
+        role, question = prompts.build_picture_request(self.bank.notes())
         try:
             answer = self.client.request_scripts(
-                "You look at comic pages and answer with JSON only.",
+                role,
                 build_content(images, images.values(), question),
                 self.cancel_check,
             )

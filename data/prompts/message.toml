@@ -20,3 +20,37 @@ previous_ending = """
 PREVIOUS ENDING FOR CONTINUITY ONLY. Continue naturally from its final moment, but do not repeat, summarize, correct, or rewrite any of it:
 {ending}"""
 now = "Produce the {result} now."
+
+# Between the images. Without the two lines around them, a model describes the
+# reference pictures as if they were pages.
+[images]
+page = "Page {number}:"
+references = "REFERENCE PICTURES. The next {count} images are pictures of individual characters, not pages. Do not describe them. Use them to recognise who is who on the pages that follow."
+person = "This is {name}:"
+person_described = "This is {name} ({description}):"
+end_of_references = "END OF REFERENCE PICTURES. The images after this are the pages to describe."
+
+# With a question of the reader about some pages.
+[question]
+notes = """
+CHARACTER NOTES (who is who):
+{notes}"""
+scripts = """
+THE EXISTING SCRIPT FOR THESE PAGES (for context; the images are the authority):
+
+{scripts}"""
+script = """
+Page {number} script:
+{script}"""
+earlier = """
+The reader previously asked: {question}
+You answered: {answer}"""
+one_page = "THE READER'S QUESTION about the attached page ({numbers}): {question}"
+pages = "THE READER'S QUESTION about the attached pages ({numbers}): {question}"
+
+# When asking where the characters are, with pictures.txt.
+[looking]
+role = "You look at comic pages and answer with JSON only."
+notes = """
+CHARACTER NOTES:
+{notes}"""

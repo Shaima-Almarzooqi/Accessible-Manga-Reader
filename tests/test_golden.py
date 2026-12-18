@@ -15,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from core import prompts
+from core import ask, library, prompts
 from core.services.content import build_content
 from tests.internet import client
 
@@ -39,7 +39,7 @@ def prompt_files() -> dict[str, str]:
     }
     return {
         **asked,
-        "pictures.txt": prompts.PICTURES,
+        "pictures.txt": "\n\n".join(prompts.build_picture_request("Ann, red hair")),
         **{
             f"prompt-{comic_type}-{style}.txt": system_prompt(
                 comic_type, style, "detailed", "English"
@@ -70,6 +70,12 @@ def user_texts() -> str:
             [5], notes, "A Book", script_style="story", previous_ending="Ann shut the door."
         ),
     }
+    book = library.Book("")
+    book.character_notes = notes
+    book.scripts = {3: "Panel 1 (top): A door.", 4: "  "}
+    history = [("Who is at the door?", "Ann.")]
+    texts["a question"] = ask.build_ask_content(book, [3, 4], "What is she wearing?", history)
+    texts["a first question"] = ask.build_ask_content(library.Book(""), [7], "Who is this?")
     return json.dumps(texts, indent=1)
 
 

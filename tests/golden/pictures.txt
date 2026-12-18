@@ -1,3 +1,5 @@
+You look at comic pages and answer with JSON only.
+
 Look at the pages and find each named character who is clearly visible.
 
 For each one, give a box around that character, preferring a panel where the face is large, unobstructed and not covered by a speech bubble.
@@ -12,3 +14,6 @@ Rules for the answer:
 - description is for a reader who cannot see the picture, so say hair, clothing and build in a few words. Do not say the character's name in it.
 - Leave out anybody you cannot see clearly.
 - If you can see nobody, answer with [].
+
+CHARACTER NOTES:
+Ann, red hair
