@@ -63,8 +63,7 @@ def _pages_dir(workspace):
     return path
 
 
-def extract_archive(archive_path, workspace, max_dim=1568, quality=85,
-                    progress=None):
+def extract_archive(archive_path, workspace, max_dim=1568, quality=85, progress=None):
     """Extract images from a CBZ/ZIP file into the workspace.
 
     Returns the number of pages extracted. Non-image entries are ignored.
@@ -74,9 +73,11 @@ def extract_archive(archive_path, workspace, max_dim=1568, quality=85,
     pages = _pages_dir(workspace)
     count = 0
     with zipfile.ZipFile(archive_path, "r") as zf:
-        names = [n for n in zf.namelist()
-                 if not n.endswith("/") and _is_image_name(n)
-                 and not os.path.basename(n).startswith(".")]
+        names = [
+            n
+            for n in zf.namelist()
+            if not n.endswith("/") and _is_image_name(n) and not os.path.basename(n).startswith(".")
+        ]
         names.sort(key=natural_sort_key)
         total = len(names)
         for index, name in enumerate(names, start=1):
@@ -104,7 +105,8 @@ def extract_pdf(pdf_path, workspace, max_dim=1568, quality=85, progress=None):
             "PDF import needs the pypdfium2 library, which is not "
             "available. Everything else works normally. To read a PDF, "
             "convert it to a CBZ or ZIP of page images first, or import "
-            "the pages as image files.")
+            "the pages as image files."
+        )
 
     pages = _pages_dir(workspace)
     doc = pdfium.PdfDocument(pdf_path)
@@ -131,8 +133,7 @@ def extract_pdf(pdf_path, workspace, max_dim=1568, quality=85, progress=None):
         doc.close()
 
 
-def extract_image_files(file_paths, workspace, max_dim=1568, quality=85,
-                        progress=None):
+def extract_image_files(file_paths, workspace, max_dim=1568, quality=85, progress=None):
     """Copy a batch of image files into the workspace in natural-sort order."""
     pages = _pages_dir(workspace)
     ordered = sorted(file_paths, key=lambda p: natural_sort_key(os.path.basename(p)))
@@ -146,8 +147,7 @@ def extract_image_files(file_paths, workspace, max_dim=1568, quality=85,
     return total
 
 
-def append_image_files(file_paths, workspace, max_dim=1568, quality=85,
-                       progress=None):
+def append_image_files(file_paths, workspace, max_dim=1568, quality=85, progress=None):
     """Add image files to a workspace that already holds pages, numbering
     them after the current highest page so existing pages and their
     cached scripts are left untouched. Returns the number added.
@@ -159,8 +159,7 @@ def append_image_files(file_paths, workspace, max_dim=1568, quality=85,
         stem = os.path.splitext(name)[0]
         if stem.isdigit():
             start = max(start, int(stem))
-    ordered = sorted(
-        file_paths, key=lambda p: natural_sort_key(os.path.basename(p)))
+    ordered = sorted(file_paths, key=lambda p: natural_sort_key(os.path.basename(p)))
     total = len(ordered)
     for offset, path in enumerate(ordered, start=1):
         image = Image.open(path)
@@ -171,11 +170,9 @@ def append_image_files(file_paths, workspace, max_dim=1568, quality=85,
     return total
 
 
-def extract_folder(folder_path, workspace, max_dim=1568, quality=85,
-                   progress=None):
+def extract_folder(folder_path, workspace, max_dim=1568, quality=85, progress=None):
     """Import every image directly inside a folder (non-recursive)."""
-    files = [os.path.join(folder_path, n) for n in os.listdir(folder_path)
-             if _is_image_name(n)]
+    files = [os.path.join(folder_path, n) for n in os.listdir(folder_path) if _is_image_name(n)]
     return extract_image_files(files, workspace, max_dim, quality, progress)
 
 
@@ -194,29 +191,32 @@ def extract_source(source, workspace, max_dim=1568, quality=85, progress=None):
     try:
         if isinstance(source, (list, tuple)):
             kind = "images"
-            pages = extract_image_files(
-                source, workspace, max_dim, quality, progress)
+            pages = extract_image_files(source, workspace, max_dim, quality, progress)
         else:
             ext = os.path.splitext(source)[1].lower()
             if os.path.isdir(source):
                 kind = "folder"
-                pages = extract_folder(
-                    source, workspace, max_dim, quality, progress)
+                pages = extract_folder(source, workspace, max_dim, quality, progress)
             elif ext in ARCHIVE_EXTENSIONS:
                 kind = "archive"
-                pages = extract_archive(
-                    source, workspace, max_dim, quality, progress)
+                pages = extract_archive(source, workspace, max_dim, quality, progress)
             elif ext in PDF_EXTENSIONS:
                 kind = "pdf"
-                pages = extract_pdf(
-                    source, workspace, max_dim, quality, progress)
+                pages = extract_pdf(source, workspace, max_dim, quality, progress)
             else:
                 raise ValueError("Unsupported source type: %s" % source)
     except Exception as error:
-        diagnostics.failure("library", "pages not read", error, kind=kind,
-                            seconds=time.time() - started)
+        diagnostics.failure(
+            "library", "pages not read", error, kind=kind, seconds=time.time() - started
+        )
         raise
-    diagnostics.write("library", "pages read", kind=kind, pages=pages,
-                      size=max_dim, quality=quality,
-                      seconds=time.time() - started)
+    diagnostics.write(
+        "library",
+        "pages read",
+        kind=kind,
+        pages=pages,
+        size=max_dim,
+        quality=quality,
+        seconds=time.time() - started,
+    )
     return pages

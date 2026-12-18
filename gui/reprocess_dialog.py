@@ -40,9 +40,9 @@ class ReprocessDialog(wx.Dialog):
         intro = wx.StaticText(
             panel,
             label="Choose which pages of '%s' to send to the AI again. "
-                  "'%s' has %d pages."
-                  % (book.title or "book", book.title or "This book",
-                     book.page_count))
+            "'%s' has %d pages."
+            % (book.title or "book", book.title or "This book", book.page_count),
+        )
         intro.Wrap(460)
         sizer.Add(intro, 0, wx.ALL, 10)
 
@@ -60,8 +60,12 @@ class ReprocessDialog(wx.Dialog):
         self._filling = False
 
         self.scope_box = wx.RadioBox(
-            panel, label="Pages to reprocess", choices=choices,
-            majorDimension=1, style=wx.RA_SPECIFY_COLS)
+            panel,
+            label="Pages to reprocess",
+            choices=choices,
+            majorDimension=1,
+            style=wx.RA_SPECIFY_COLS,
+        )
         self.scope_box.Bind(wx.EVT_RADIOBOX, self.on_scope_changed)
         sizer.Add(self.scope_box, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 10)
 
@@ -69,25 +73,24 @@ class ReprocessDialog(wx.Dialog):
         from_label = wx.StaticText(panel, label="&From page:")
         range_row.Add(from_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
         self.from_ctrl = wx.SpinCtrl(
-            panel, min=1, max=max(1, book.page_count),
-            initial=current_page or 1)
+            panel, min=1, max=max(1, book.page_count), initial=current_page or 1
+        )
         self.from_ctrl.Bind(wx.EVT_TEXT, self.on_range_typed)
         self.from_ctrl.Bind(wx.EVT_SPINCTRL, self.on_range_typed)
         range_row.Add(self.from_ctrl, 0, wx.RIGHT, 16)
         to_label = wx.StaticText(panel, label="T&o page:")
         range_row.Add(to_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
         self.to_ctrl = wx.SpinCtrl(
-            panel, min=1, max=max(1, book.page_count),
-            initial=current_page or book.page_count)
+            panel, min=1, max=max(1, book.page_count), initial=current_page or book.page_count
+        )
         self.to_ctrl.Bind(wx.EVT_TEXT, self.on_range_typed)
         self.to_ctrl.Bind(wx.EVT_SPINCTRL, self.on_range_typed)
         range_row.Add(self.to_ctrl, 0)
         sizer.Add(range_row, 0, wx.ALL, 10)
 
         note = wx.StaticText(
-            panel,
-            label="The pages you choose are replaced; the rest of the "
-                  "book is left alone.")
+            panel, label="The pages you choose are replaced; the rest of the book is left alone."
+        )
         note.Wrap(460)
         sizer.Add(note, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
 
@@ -124,7 +127,8 @@ class ReprocessDialog(wx.Dialog):
         whole book, so they are moved to match.
         """
         first, last = library.range_for_scope(
-            self._selected_scope(), self.current_page, self.book.page_count)
+            self._selected_scope(), self.current_page, self.book.page_count
+        )
         self._set_range(first, last)
         event.Skip()
 
@@ -160,10 +164,11 @@ class ReprocessDialog(wx.Dialog):
         if scope == "whole":
             answer = wx.MessageBox(
                 "Reprocess the whole book? This replaces all %d "
-                "processed pages."
-                % self.book.processed_count(),
-                "Reprocess the whole book", wx.YES_NO | wx.ICON_WARNING,
-                self)
+                "processed pages." % self.book.processed_count(),
+                "Reprocess the whole book",
+                wx.YES_NO | wx.ICON_WARNING,
+                self,
+            )
             if answer != wx.YES:
                 return
             self._scope = SCOPE_WHOLE_BOOK
@@ -179,9 +184,11 @@ class ReprocessDialog(wx.Dialog):
         if first > self.book.page_count:
             wx.MessageBox(
                 "'%s' only has %d pages, so there is no page %d to "
-                "reprocess." % (self.book.title or "This book",
-                                self.book.page_count, first),
-                "Page range", wx.OK | wx.ICON_INFORMATION, self)
+                "reprocess." % (self.book.title or "This book", self.book.page_count, first),
+                "Page range",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
             self.from_ctrl.SetFocus()
             return
         last = min(last, self.book.page_count)

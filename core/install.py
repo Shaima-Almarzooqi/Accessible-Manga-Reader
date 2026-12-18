@@ -84,15 +84,15 @@ def install_kind(executable=None, meipass=None, frozen=None, installed=None):
 
 def _within(path, parent):
     try:
-        return os.path.commonpath([os.path.abspath(path),
-                                   os.path.abspath(parent)]) == \
-            os.path.abspath(parent)
+        return os.path.commonpath(
+            [os.path.abspath(path), os.path.abspath(parent)]
+        ) == os.path.abspath(parent)
     except ValueError:
         return False  # different drives
 
 
 def architecture():
-    """"x64" or "arm64", matching how the downloads are named."""
+    """ "x64" or "arm64", matching how the downloads are named."""
     machine = (os.environ.get("PROCESSOR_ARCHITECTURE") or "").lower()
     if "arm" in machine:
         return "arm64"
@@ -139,12 +139,16 @@ def can_update_here(kind, folder=None):
     has no sane way to replace itself while running.
     """
     if kind == SOURCE:
-        return ("This copy is running from the source code, so it "
-                "updates with git rather than from here.")
+        return (
+            "This copy is running from the source code, so it "
+            "updates with git rather than from here."
+        )
     if kind == SINGLE:
-        return ("The single file version cannot replace itself while "
-                "it is running. The new version can be downloaded and "
-                "you can put it wherever you keep this one.")
+        return (
+            "The single file version cannot replace itself while "
+            "it is running. The new version can be downloaded and "
+            "you can put it wherever you keep this one."
+        )
     if kind == INSTALLED:
         # Nothing to refuse: the installer asks Windows for permission
         # itself, so this only needs to warn, which the dialog does.
@@ -152,15 +156,16 @@ def can_update_here(kind, folder=None):
     if kind == FOLDER:
         folder = folder or os.path.dirname(os.path.abspath(sys.executable))
         if not os.access(folder, os.W_OK):
-            return ("This copy is in a folder that cannot be written "
-                    "to, so it cannot update itself. Moving it "
-                    "somewhere like your Documents folder would fix "
-                    "that.")
+            return (
+                "This copy is in a folder that cannot be written "
+                "to, so it cannot update itself. Moving it "
+                "somewhere like your Documents folder would fix "
+                "that."
+            )
     return None
 
 
-def download(url, destination, expected_size=0, on_progress=None,
-             cancel_check=None):
+def download(url, destination, expected_size=0, on_progress=None, cancel_check=None):
     """Fetch an update to `destination`.
 
     Written to a neighbouring part-file and only renamed once it is
@@ -187,8 +192,8 @@ def download(url, destination, expected_size=0, on_progress=None,
     if expected_size and received != expected_size:
         _remove(partial)
         raise OSError(
-            "The download did not arrive in one piece, so it was "
-            "discarded rather than installed.")
+            "The download did not arrive in one piece, so it was discarded rather than installed."
+        )
     _remove(destination)
     os.replace(partial, destination)
     return destination
@@ -210,32 +215,35 @@ def swap_script(folder, unpacked, executable, backup):
     put back if anything goes wrong, so a failed update leaves a
     working app rather than an empty directory.
     """
-    return "\r\n".join([
-        "@echo off",
-        "rem Wait for the app to close its own files.",
-        'ping -n 4 127.0.0.1 >nul',
-        'if exist "%s" rmdir /s /q "%s"' % (backup, backup),
-        'move "%s" "%s" >nul' % (folder, backup),
-        'if errorlevel 1 goto :failed',
-        'move "%s" "%s" >nul' % (unpacked, folder),
-        'if errorlevel 1 goto :restore',
-        'rmdir /s /q "%s"' % backup,
-        'start "" "%s"' % executable,
-        'goto :done',
-        ':restore',
-        'move "%s" "%s" >nul' % (backup, folder),
-        ':failed',
-        'start "" "%s"' % executable,
-        ':done',
-        # Removes the script itself once it has finished.
-        'del "%~f0"',
-        "",
-    ])
+    return "\r\n".join(
+        [
+            "@echo off",
+            "rem Wait for the app to close its own files.",
+            "ping -n 4 127.0.0.1 >nul",
+            'if exist "%s" rmdir /s /q "%s"' % (backup, backup),
+            'move "%s" "%s" >nul' % (folder, backup),
+            "if errorlevel 1 goto :failed",
+            'move "%s" "%s" >nul' % (unpacked, folder),
+            "if errorlevel 1 goto :restore",
+            'rmdir /s /q "%s"' % backup,
+            'start "" "%s"' % executable,
+            "goto :done",
+            ":restore",
+            'move "%s" "%s" >nul' % (backup, folder),
+            ":failed",
+            'start "" "%s"' % executable,
+            ":done",
+            # Removes the script itself once it has finished.
+            'del "%~f0"',
+            "",
+        ]
+    )
 
 
 def staging_dir():
     """A scratch folder for downloads, beside the app's own data."""
     from . import config
+
     path = os.path.join(config.data_dir(), "updates")
     os.makedirs(path, exist_ok=True)
     return path
@@ -250,6 +258,7 @@ def apply_installer(setup_path):
     asked to allow it before anything happens.
     """
     import subprocess
+
     subprocess.Popen([setup_path, "/SILENT", "/NORESTART"], close_fds=True)
 
 
@@ -264,14 +273,14 @@ def apply_folder_update(zip_path, folder=None, executable=None):
     import subprocess
     import zipfile
 
-    folder = os.path.abspath(
-        folder or os.path.dirname(os.path.abspath(sys.executable)))
+    folder = os.path.abspath(folder or os.path.dirname(os.path.abspath(sys.executable)))
     executable = executable or os.path.abspath(sys.executable)
     unpacked = folder + ".new"
     backup = folder + ".old"
 
     if os.path.exists(unpacked):
         import shutil
+
         shutil.rmtree(unpacked, ignore_errors=True)
     with zipfile.ZipFile(zip_path) as archive:
         archive.extractall(unpacked)
@@ -281,6 +290,9 @@ def apply_folder_update(zip_path, folder=None, executable=None):
     script = os.path.join(staging_dir(), "finish-update.bat")
     with open(script, "w", encoding="utf-8") as handle:
         handle.write(swap_script(folder, unpacked, executable, backup))
-    subprocess.Popen(["cmd", "/c", script], close_fds=True,
-                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    subprocess.Popen(
+        ["cmd", "/c", script],
+        close_fds=True,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     return script

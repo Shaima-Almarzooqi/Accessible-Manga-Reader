@@ -1,4 +1,4 @@
-﻿"""Prompt construction and response parsing.
+"""Prompt construction and response parsing.
 
 The model receives a batch of page images and returns one script per page
 in a strict, machine-parseable plain-text format, followed by an updated
@@ -473,8 +473,9 @@ ORIGINAL_RULE = (
 )
 
 
-def build_system_prompt(comic_type, verbosity, output_language,
-                        custom_prompt="", script_style="panel"):
+def build_system_prompt(
+    comic_type, verbosity, output_language, custom_prompt="", script_style="panel"
+):
     resolved = LEGACY_DIRECTION_MAP.get(comic_type, comic_type)
     direction = COMIC_TYPE_TEXT.get(resolved, COMIC_TYPE_TEXT["manga"])
     tails = TAIL_TEXT.get(resolved, TAIL_TEXT["manga"])
@@ -492,28 +493,28 @@ def build_system_prompt(comic_type, verbosity, output_language,
         # Japanese descriptions around English dialogue.
         output_language = "the language the comic's dialogue is printed in"
     else:
-        language_rule = TRANSLATED_RULE.format(
-            output_language=output_language)
+        language_rule = TRANSLATED_RULE.format(output_language=output_language)
     custom_block = ""
     if custom_prompt and custom_prompt.strip():
         custom_block = (
-            "\nADDITIONAL INSTRUCTIONS FOR THIS COMIC TYPE\n"
-            + custom_prompt.strip() + "\n")
+            "\nADDITIONAL INSTRUCTIONS FOR THIS COMIC TYPE\n" + custom_prompt.strip() + "\n"
+        )
     if script_style == "story":
-        story_verbosity = STORY_VERBOSITY_TEXT.get(
-            verbosity, STORY_VERBOSITY_TEXT["detailed"])
+        story_verbosity = STORY_VERBOSITY_TEXT.get(verbosity, STORY_VERBOSITY_TEXT["detailed"])
         if original_language:
             story_language_rule = (
                 "WRITE ALL STORY PROSE IN THE LANGUAGE THE COMIC'S DIALOGUE "
                 "IS PRINTED IN. Do not translate. Keep every printed word "
-                "and character name in its original spelling.")
+                "and character name in its original spelling."
+            )
         else:
             story_language_rule = (
                 "WRITE ALL STORY PROSE IN %s. Translate the comic's printed "
                 "words into %s and transliterate character names into its "
                 "alphabet, using one spelling throughout. Do not add or "
                 "remove honorifics or titles of your own accord."
-                % (output_language, output_language))
+                % (output_language, output_language)
+            )
         return f"""You are an expert comic narrator writing a continuous story for a blind reader. Convey everything a sighted reader experiences while making the result read as natural prose rather than a panel transcript. Never invent anything that is not visibly drawn or printed.
 
 MAPPING THE PAGE
@@ -640,8 +641,7 @@ PLACEHOLDER_LABEL_RE = re.compile(r"<\s*[A-Z_]+\s*>")
 # but still writes the placeholder instead of a word. Guarding only
 # the bracketed spelling let "LABELS: THINKING, NARRATION, SFX,
 # TEXT" through, which poisoned every later batch just the same.
-PLACEHOLDER_NAMES = ("THINKING", "NARRATION", "SFX", "TEXT",
-                     "OFF_PANEL")
+PLACEHOLDER_NAMES = ("THINKING", "NARRATION", "SFX", "TEXT", "OFF_PANEL")
 
 
 def clean_character_notes(notes):
@@ -654,8 +654,7 @@ def clean_character_notes(notes):
     """
     if not notes or "LABELS" not in notes:
         return notes
-    kept = [line for line in notes.splitlines()
-            if not _is_placeholder_labels_line(line)]
+    kept = [line for line in notes.splitlines() if not _is_placeholder_labels_line(line)]
     return "\n".join(kept).strip()
 
 
@@ -676,39 +675,38 @@ def _is_placeholder_labels_line(line):
     # real labels are "thinking" and "narration" themselves. The
     # giveaway is the whole line being the template, "SFX" included
     # where a reader would have "sound effect".
-    entries = [part.strip().strip("<>").upper()
-               for part in stripped.split(":", 1)[1].split(",")
-               if part.strip()]
-    return (len(entries) >= 2
-            and all(entry in PLACEHOLDER_NAMES for entry in entries))
+    entries = [
+        part.strip().strip("<>").upper()
+        for part in stripped.split(":", 1)[1].split(",")
+        if part.strip()
+    ]
+    return len(entries) >= 2 and all(entry in PLACEHOLDER_NAMES for entry in entries)
 
 
 # The four slots a LABELS line names, in the order it names them.
 LABEL_SLOTS = ("THINKING", "NARRATION", "SFX", "TEXT")
 
-LABELS_LINE_RE = re.compile(r"^[ \t]*LABELS[ \t]*:(.*)$",
-                            re.MULTILINE | re.IGNORECASE)
+LABELS_LINE_RE = re.compile(r"^[ \t]*LABELS[ \t]*:(.*)$", re.MULTILINE | re.IGNORECASE)
 
 # A slot name left standing at the head of a script line, either as
 # the template spells it -- "<TEXT>: ..." -- or bare: "TEXT: ...".
 # Models settle on the four words, write them into the LABELS line,
 # and then label the lines themselves from the template anyway.
 BRACKETED_LABEL_RE = re.compile(
-    r"^([ \t]*)<[ \t]*(%s)[ \t]*>[ \t]*:" % "|".join(LABEL_SLOTS),
-    re.MULTILINE | re.IGNORECASE)
+    r"^([ \t]*)<[ \t]*(%s)[ \t]*>[ \t]*:" % "|".join(LABEL_SLOTS), re.MULTILINE | re.IGNORECASE
+)
 
 # Bare, the name is only safe to replace in capitals: "Text" is a
 # real word and an English script's own label for that slot, while
 # "TEXT:" is the template shouting. Replacing it with the word the
 # model itself chose is a no-op where the two already agree.
-BARE_LABEL_RE = re.compile(
-    r"^([ \t]*)(%s)[ \t]*:" % "|".join(LABEL_SLOTS), re.MULTILINE)
+BARE_LABEL_RE = re.compile(r"^([ \t]*)(%s)[ \t]*:" % "|".join(LABEL_SLOTS), re.MULTILINE)
 
 # The thinking slot also appears inside a speaker's brackets, as
 # "Conan (<THINKING>):".
 SPEAKER_LABEL_RE = re.compile(
-    r"\([ \t]*<?[ \t]*(%s)[ \t]*>?[ \t]*\)([ \t]*:)"
-    % "|".join(LABEL_SLOTS), re.IGNORECASE)
+    r"\([ \t]*<?[ \t]*(%s)[ \t]*>?[ \t]*\)([ \t]*:)" % "|".join(LABEL_SLOTS), re.IGNORECASE
+)
 
 
 def labels_from_notes(notes):
@@ -724,8 +722,7 @@ def labels_from_notes(notes):
     match = LABELS_LINE_RE.search(notes)
     if not match or _is_placeholder_labels_line(match.group(0)):
         return {}
-    words = [word.strip().strip("<>").strip()
-             for word in match.group(1).split(",")]
+    words = [word.strip().strip("<>").strip() for word in match.group(1).split(",")]
     words = [word for word in words if word]
     if len(words) != len(LABEL_SLOTS):
         return {}
@@ -741,8 +738,12 @@ def labels_from_notes(notes):
 # notes gets an English label on those lines rather than its own; the
 # LABELS line is normally there, and a readable English word beats
 # the template either way.
-FALLBACK_LABELS = {"THINKING": "Thought", "NARRATION": "Narration",
-                   "SFX": "Sound effect", "TEXT": "Text"}
+FALLBACK_LABELS = {
+    "THINKING": "Thought",
+    "NARRATION": "Narration",
+    "SFX": "Sound effect",
+    "TEXT": "Text",
+}
 
 
 def apply_labels(script, labels):
@@ -775,9 +776,15 @@ def apply_labels(script, labels):
     script = BARE_LABEL_RE.sub(replace_line, script)
     return SPEAKER_LABEL_RE.sub(replace_speaker, script)
 
-def build_user_text(page_numbers, character_notes, book_title="",
-                    user_instructions="", script_style="panel",
-                    previous_ending=""):
+
+def build_user_text(
+    page_numbers,
+    character_notes,
+    book_title="",
+    user_instructions="",
+    script_style="panel",
+    previous_ending="",
+):
     """The text portion of the user message accompanying the page images."""
     pages_list = ", ".join(str(n) for n in page_numbers)
     parts = []
@@ -787,32 +794,37 @@ def build_user_text(page_numbers, character_notes, book_title="",
         parts.append(
             "READER'S INSTRUCTIONS for this book. Follow them. They "
             "override your own judgement about how to write the "
-            "%s:\n" % ("story narration" if script_style == "story"
-                        else "script") + user_instructions.strip())
+            "%s:\n"
+            % ("story narration" if script_style == "story" else "script")
+            + user_instructions.strip()
+        )
     parts.append(
         f"You are given {len(page_numbers)} page image(s), in order: "
         f"pages {pages_list}. Produce EXACTLY {len(page_numbers)} page "
         f"section(s), one for each image, each opening with its own "
-        f"\"=== PAGE n ===\" line using exactly these page numbers: "
+        f'"=== PAGE n ===" line using exactly these page numbers: '
         f"{pages_list}. Never describe two images under a single page "
         f"header, and never renumber from 1 -- even when consecutive "
         f"pages continue the same scene, each image is a separate page "
-        f"and gets its own header.")
+        f"and gets its own header."
+    )
     character_notes = clean_character_notes(character_notes)
     if character_notes.strip():
         parts.append("CHARACTER NOTES so far:\n" + character_notes.strip())
     else:
         parts.append(
             "CHARACTER NOTES so far: (none yet -- this is the start of the "
-            "book; introduce characters as they appear)")
+            "book; introduce characters as they appear)"
+        )
     if script_style == "story" and previous_ending.strip():
         parts.append(
             "PREVIOUS ENDING FOR CONTINUITY ONLY. Continue naturally from "
             "its final moment, but do not repeat, summarize, correct, or "
-            "rewrite any of it:\n" + previous_ending.strip())
-    parts.append("Produce the %s now."
-                 % ("story narration" if script_style == "story"
-                    else "script"))
+            "rewrite any of it:\n" + previous_ending.strip()
+        )
+    parts.append(
+        "Produce the %s now." % ("story narration" if script_style == "story" else "script")
+    )
     return "\n\n".join(parts)
 
 
@@ -835,16 +847,14 @@ def parse_response(text, previous_notes=""):
     notes_match = NOTES_HEADER_RE.search(text)
     body = text
     if notes_match:
-        notes = clean_character_notes(text[notes_match.end():].strip())
-        body = text[:notes_match.start()]
+        notes = clean_character_notes(text[notes_match.end() :].strip())
+        body = text[: notes_match.start()]
 
     matches = list(PAGE_HEADER_RE.finditer(body))
     if not matches:
         raise ValueError("Model response contained no page headers")
 
-    labels = (labels_from_notes(notes)
-              or labels_from_notes(previous_notes)
-              or FALLBACK_LABELS)
+    labels = labels_from_notes(notes) or labels_from_notes(previous_notes) or FALLBACK_LABELS
 
     scripts = {}
     for i, match in enumerate(matches):
@@ -855,8 +865,7 @@ def parse_response(text, previous_notes=""):
     return scripts, notes
 
 
-PANEL_MARKER_RE = re.compile(
-    r"^Panel\s+\d+\s*(?:\([^)\n]*\))?\s*:", re.MULTILINE)
+PANEL_MARKER_RE = re.compile(r"^Panel\s+\d+\s*(?:\([^)\n]*\))?\s*:", re.MULTILINE)
 
 PANEL_POSITION_RE = re.compile(r"^Panel\s+\d+\s*\(([^)\n]+)\)\s*:")
 
@@ -892,15 +901,14 @@ def split_panels(script):
     units = []
     for i, match in enumerate(matches):
         end = matches[i + 1].start() if i + 1 < len(matches) else len(script)
-        units.append(script[match.start():end].strip())
-    preamble = script[:matches[0].start()].strip()
+        units.append(script[match.start() : end].strip())
+    preamble = script[: matches[0].start()].strip()
     if preamble:
         units[0] = preamble + "\n" + units[0]
     return units
 
 
-PANEL_LABEL_STRIP_RE = re.compile(
-    r"^Panel\s+\d+(?:\s*\([^)\n]*\))?\s*:\s*", re.MULTILINE)
+PANEL_LABEL_STRIP_RE = re.compile(r"^Panel\s+\d+(?:\s*\([^)\n]*\))?\s*:\s*", re.MULTILINE)
 
 
 def strip_panel_labels(text):

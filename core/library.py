@@ -1,4 +1,4 @@
-﻿"""Book library: metadata, cached scripts, and resume support.
+"""Book library: metadata, cached scripts, and resume support.
 
 Each book workspace contains a book.json:
 {
@@ -107,13 +107,17 @@ class Book:
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(data, f, ensure_ascii=False)
         os.replace(tmp, self.meta_path)
-        diagnostics.write("library", "book saved", title=self.title,
-                          pages=self.page_count,
-                          scripts=len(self.scripts or {}),
-                          series=self.series,
-                          notes=len(self.character_notes or ""),
-                          language=self.output_language,
-                          finished=os.path.exists(self.finished_path))
+        diagnostics.write(
+            "library",
+            "book saved",
+            title=self.title,
+            pages=self.page_count,
+            scripts=len(self.scripts or {}),
+            series=self.series,
+            notes=len(self.character_notes or ""),
+            language=self.output_language,
+            finished=os.path.exists(self.finished_path),
+        )
 
     @classmethod
     def load(cls, workspace):
@@ -132,8 +136,7 @@ class Book:
             book.output_language = data.get("output_language", "")
             book.user_instructions = data.get("user_instructions", "")
             book.series = data.get("series", "")
-            book.use_character_bank = bool(
-                data.get("use_character_bank", True))
+            book.use_character_bank = bool(data.get("use_character_bank", True))
             book.source_kind = data.get("source_kind", "book")
             book.last_position = int(data.get("last_position", 0))
             book.last_page = int(data.get("last_page", 1))
@@ -167,14 +170,13 @@ class Book:
         pages_dir = os.path.join(self.workspace, "pages")
         if not os.path.isdir(pages_dir):
             return False
-        return any(name.lower().endswith(".jpg")
-                   for name in os.listdir(pages_dir))
+        return any(name.lower().endswith(".jpg") for name in os.listdir(pages_dir))
 
     def has_all_page_images(self):
         """Whether every page needed for a whole-book reprocess exists."""
-        return (self.page_count > 0
-                and all(os.path.exists(self.page_image_path(number))
-                        for number in range(1, self.page_count + 1)))
+        return self.page_count > 0 and all(
+            os.path.exists(self.page_image_path(number)) for number in range(1, self.page_count + 1)
+        )
 
     def page_images_size(self):
         """Total size in bytes of the stored page images."""
@@ -193,6 +195,7 @@ class Book:
         """Remove the stored page images, keeping the scripts. The book
         stays fully readable; processing again requires re-importing."""
         import shutil
+
         pages_dir = os.path.join(self.workspace, "pages")
         shutil.rmtree(pages_dir, ignore_errors=True)
 
@@ -284,8 +287,7 @@ def list_books():
     root = config.books_dir()
     for name in sorted(os.listdir(root)):
         workspace = os.path.join(root, name)
-        if os.path.isdir(workspace) and os.path.exists(
-                os.path.join(workspace, "book.json")):
+        if os.path.isdir(workspace) and os.path.exists(os.path.join(workspace, "book.json")):
             books.append(Book.load(workspace))
     books.sort(key=lambda b: (b.position or 0, b.title.lower()))
     return books
@@ -371,11 +373,13 @@ def status_text(book, processing=False):
         # A finished book is not told it is ready to read: the
         # reader has read it. The count stays, since it still says
         # how long the book is.
-        status = ("%d pages" % book.page_count if book.finished
-                  else "ready to read, %d pages" % book.page_count)
+        status = (
+            "%d pages" % book.page_count
+            if book.finished
+            else "ready to read, %d pages" % book.page_count
+        )
     else:
-        status = "%d of %d pages processed" % (
-            book.processed_count(), book.page_count)
+        status = "%d of %d pages processed" % (book.processed_count(), book.page_count)
     # Processing runs in its own window, so the list has to say
     # which book is busy; otherwise this reads as a stalled count
     # with no explanation.
@@ -438,9 +442,14 @@ def create_book(book_id, title, source_description, source_kind="book"):
     except OSError:
         pass
     book.save()
-    diagnostics.write("library", "book created", title=title,
-                      kind=source_kind, folder=book_id,
-                      position=book.position)
+    diagnostics.write(
+        "library",
+        "book created",
+        title=title,
+        kind=source_kind,
+        folder=book_id,
+        position=book.position,
+    )
     return book
 
 
@@ -455,6 +464,8 @@ def next_position():
 def delete_book(book):
     """Remove a book and all its cached data from disk."""
     import shutil
-    diagnostics.write("library", "book deleted", title=book.title,
-                      folder=os.path.basename(book.workspace))
+
+    diagnostics.write(
+        "library", "book deleted", title=book.title, folder=os.path.basename(book.workspace)
+    )
     shutil.rmtree(book.workspace, ignore_errors=True)

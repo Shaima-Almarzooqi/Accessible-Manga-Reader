@@ -1,4 +1,4 @@
-﻿"""Batch processor.
+"""Batch processor.
 
 Walks a book's unprocessed pages in batches, sends each batch to the API,
 parses the returned scripts, updates the running character notes, and
@@ -29,23 +29,32 @@ def character_bank_status(book, bank, reference_count=0, enabled=True):
         if series_name and not enabled:
             return (
                 "Character bank: %s is assigned, but the bank is "
-                "switched off for this book." % series_name)
+                "switched off for this book." % series_name
+            )
         if series_name:
             return (
                 "Character bank: %s is assigned, but it has no saved "
                 "characters yet. The characters found on these pages "
-                "are saved to it as the run goes on." % series_name)
+                "are saved to it as the run goes on." % series_name
+            )
         return (
             "Character bank: not used for this run. Assign the book to a "
-            "series before processing to use one.")
+            "series before processing to use one."
+        )
 
     characters = len(bank.get("characters") or [])
     name = (bank.get("name") or series_name or "this series").strip()
     return (
         "Character bank: using %s with %d saved character%s and %d "
         "reference picture%s available for this run."
-        % (name, characters, "" if characters == 1 else "s",
-           reference_count, "" if reference_count == 1 else "s"))
+        % (
+            name,
+            characters,
+            "" if characters == 1 else "s",
+            reference_count,
+            "" if reference_count == 1 else "s",
+        )
+    )
 
 
 def make_batches(page_numbers, batch_size):
@@ -58,8 +67,7 @@ def make_batches(page_numbers, batch_size):
     batches = []
     current = []
     for number in page_numbers:
-        if current and (len(current) >= batch_size
-                        or number != current[-1] + 1):
+        if current and (len(current) >= batch_size or number != current[-1] + 1):
             batches.append(current)
             current = []
         current.append(number)
@@ -94,8 +102,7 @@ def align_to_batch(scripts, batch):
     return dict(zip(batch, ordered))
 
 
-def process_book(book, settings, on_progress=None, cancel_check=None,
-                 pages=None):
+def process_book(book, settings, on_progress=None, cancel_check=None, pages=None):
     """Process pages of `book`.
 
     By default every unprocessed page is done. Pass `pages` (a list of
@@ -113,8 +120,7 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
     else:
         # Trust the caller's order but keep only real, unprocessed pages,
         # so a stale range cannot resend work that is already done.
-        pending = [n for n in pages
-                   if 1 <= n <= book.page_count and n not in book.scripts]
+        pending = [n for n in pages if 1 <= n <= book.page_count and n not in book.scripts]
     total = len(pending)
     if not pending:
         return result
@@ -126,28 +132,31 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
     settings = library.processing_settings(book, settings)
     script_style = settings["script_style"]
 
-    comic_type = settings.get("comic_type") or settings.get(
-        "reading_direction", "manga")
+    comic_type = settings.get("comic_type") or settings.get("reading_direction", "manga")
     custom_prompt = ""
     custom_map = settings.get("custom_prompts")
     if isinstance(custom_map, dict):
-        resolved = {"rtl": "manga", "ltr": "western",
-                    "vertical": "webtoon"}.get(comic_type, comic_type)
+        resolved = {"rtl": "manga", "ltr": "western", "vertical": "webtoon"}.get(
+            comic_type, comic_type
+        )
         custom_prompt = custom_map.get(resolved, "")
     system_prompt = prompts.build_system_prompt(
-        comic_type, settings["verbosity"],
-        settings["output_language"], custom_prompt=custom_prompt,
-        script_style=script_style)
+        comic_type,
+        settings["verbosity"],
+        settings["output_language"],
+        custom_prompt=custom_prompt,
+        script_style=script_style,
+    )
 
     # Exhaustive scripts are long: scale the response budget with
     # verbosity and batch size so scripts are never cut off mid-page.
-    per_page_tokens = {"concise": 700, "detailed": 1500,
-                       "extensive": 3200}.get(settings["verbosity"], 1500)
+    per_page_tokens = {"concise": 700, "detailed": 1500, "extensive": 3200}.get(
+        settings["verbosity"], 1500
+    )
     batch_size = max(1, int(settings["pages_per_request"]))
     needed_tokens = per_page_tokens * batch_size + 1000
     client_settings = dict(settings)
-    client_settings["max_tokens"] = max(
-        int(settings.get("max_tokens", 8000)), needed_tokens)
+    client_settings["max_tokens"] = max(int(settings.get("max_tokens", 8000)), needed_tokens)
 
     try:
         client = api_client.create_client(client_settings)
@@ -171,8 +180,7 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
     # the first volume of a series could never benefit from the
     # feature it was busy filling: the names arrive with the first
     # batch, so the pictures can be cut and sent from the second one.
-    using_bank = (bool(getattr(book, "series", ""))
-                  and getattr(book, "use_character_bank", True))
+    using_bank = bool(getattr(book, "series", "")) and getattr(book, "use_character_bank", True)
     bank = series.load_series(book.series) if using_bank else None
 
     def bank_in_use():
@@ -189,8 +197,7 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
         """Pictures to send, the people this volume is about first."""
         if not bank_in_use():
             return []
-        return series.pictures_for_prompt(
-            bank, names=series.names_in_notes(book.character_notes))
+        return series.pictures_for_prompt(bank, names=series.names_in_notes(book.character_notes))
 
     def previous_ending(first_page):
         """A short prose tail that lets story batches join naturally."""
@@ -215,49 +222,59 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
         picture, and it is allowed to fail without touching the run.
         """
         missing = capture.characters_without_pictures(
-            bank, series.names_in_notes(book.character_notes))
+            bank, series.names_in_notes(book.character_notes)
+        )
         if not missing:
             return False
         if on_progress:
             on_progress(
                 "Character bank: looking for pictures of %d character%s."
                 % (len(missing), "" if len(missing) == 1 else "s"),
-                result.pages_done, total)
-        text = "%s\n\nCHARACTER NOTES:\n%s" % (capture.PROMPT,
-                                               notes_to_send())
+                result.pages_done,
+                total,
+            )
+        text = "%s\n\nCHARACTER NOTES:\n%s" % (capture.PROMPT, notes_to_send())
         content = api_client.build_content(batch, image_paths, text)
         try:
             answer = client.request_scripts(
                 "You look at comic pages and answer with JSON only.",
-                content, cancel_check=cancel_check)
+                content,
+                cancel_check=cancel_check,
+            )
             boxes = capture.parse_boxes(answer)
             if not boxes:
                 if on_progress:
                     on_progress(
-                        "Character bank: no new reference pictures were "
-                        "saved.", result.pages_done, total)
+                        "Character bank: no new reference pictures were saved.",
+                        result.pages_done,
+                        total,
+                    )
                 return True
-            saved = capture.store(
-                bank, book, boxes,
-                dict(zip(batch, image_paths)))
+            saved = capture.store(bank, book, boxes, dict(zip(batch, image_paths)))
             if saved:
                 series.save_series(bank)
                 if on_progress:
                     on_progress(
                         "Character bank: saved %d new reference picture%s."
                         % (len(saved), "" if len(saved) == 1 else "s"),
-                        result.pages_done, total)
+                        result.pages_done,
+                        total,
+                    )
             elif on_progress:
                 on_progress(
                     "Character bank: no new reference pictures were saved.",
-                    result.pages_done, total)
+                    result.pages_done,
+                    total,
+                )
         except Exception:
             # Reference pictures are a bonus. A book that processes
             # without them is still a finished book.
             if on_progress:
                 on_progress(
-                    "Character bank: no new reference pictures were saved. "
-                    "Processing continues.", result.pages_done, total)
+                    "Character bank: no new reference pictures were saved. Processing continues.",
+                    result.pages_done,
+                    total,
+                )
         return True
 
     def keep_late_answer(batch, scripts, notes):
@@ -269,9 +286,11 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
         """
         try:
             on_disk = library.Book.load(book.workspace)
-            missing = [number for number in batch
-                       if number in scripts
-                       and not (on_disk.scripts.get(number) or "").strip()]
+            missing = [
+                number
+                for number in batch
+                if number in scripts and not (on_disk.scripts.get(number) or "").strip()
+            ]
             if not missing:
                 return
             for number in missing:
@@ -279,19 +298,22 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
                 book.scripts[number] = scripts[number]
             if notes:
                 on_disk.character_notes = series.notes_with_dropped_characters(
-                    on_disk.character_notes, notes)
-            on_disk.output_language = settings.get(
-                "output_language", "English")
+                    on_disk.character_notes, notes
+                )
+            on_disk.output_language = settings.get("output_language", "English")
             on_disk.script_style = script_style
             on_disk.save()
             result.pages_done += len(missing)
-            diagnostics.write("processing", "late answer kept",
-                              pages=",".join(str(n) for n in missing))
+            diagnostics.write(
+                "processing", "late answer kept", pages=",".join(str(n) for n in missing)
+            )
             if on_progress:
                 on_progress(
                     "Pages %s came back as you cancelled and were saved."
                     % ", ".join(str(number) for number in missing),
-                    result.pages_done, total)
+                    result.pages_done,
+                    total,
+                )
         except Exception as error:
             diagnostics.failure("processing", "late answer not kept", error)
 
@@ -311,28 +333,41 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
                 if on_progress:
                     on_progress(
                         "Character bank: added %d character%s to %s."
-                        % (len(added), "" if len(added) == 1 else "s",
-                           bank.get("name") or book.series),
-                        result.pages_done, total)
+                        % (
+                            len(added),
+                            "" if len(added) == 1 else "s",
+                            bank.get("name") or book.series,
+                        ),
+                        result.pages_done,
+                        total,
+                    )
         except Exception as error:
             diagnostics.failure("bank", "characters not saved", error)
 
     if hasattr(client, "on_key_switch") and on_progress:
+
         def announce_key_switch(new_index, key_total, reason):
             on_progress(
-                "Switching to API key %d of %d. Previous key: %s"
-                % (new_index, key_total, reason), result.pages_done, total)
+                "Switching to API key %d of %d. Previous key: %s" % (new_index, key_total, reason),
+                result.pages_done,
+                total,
+            )
+
         client.on_key_switch = announce_key_switch
 
     if on_progress:
         on_progress(
             "Starting: %d pages to process in %d batches. Each batch is "
             "one AI request and typically takes 20 to 90 seconds, so "
-            "quiet gaps between announcements are normal."
-            % (total, len(batches)), 0, total)
-        on_progress(character_bank_status(
-            book, bank_in_use(), len(references_now()),
-            enabled=using_bank), 0, total)
+            "quiet gaps between announcements are normal." % (total, len(batches)),
+            0,
+            total,
+        )
+        on_progress(
+            character_bank_status(book, bank_in_use(), len(references_now()), enabled=using_bank),
+            0,
+            total,
+        )
 
     def request_one_page(number):
         """Ask for a single page on its own, returning its script or None.
@@ -342,16 +377,16 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
         """
         paths = [book.page_image_path(number)]
         text = prompts.build_user_text(
-            [number], notes_to_send(), book.title,
+            [number],
+            notes_to_send(),
+            book.title,
             user_instructions=book.user_instructions,
             script_style=script_style,
-            previous_ending=previous_ending(number))
-        content = api_client.build_content([number], paths, text,
-                                           references=references_now())
-        response = client.request_scripts(
-            system_prompt, content, cancel_check=cancel_check)
-        got, _ = prompts.parse_response(
-            response, previous_notes=book.character_notes)
+            previous_ending=previous_ending(number),
+        )
+        content = api_client.build_content([number], paths, text, references=references_now())
+        response = client.request_scripts(system_prompt, content, cancel_check=cancel_check)
+        got, _ = prompts.parse_response(response, previous_notes=book.character_notes)
         return align_to_batch(got, [number]).get(number)
 
     for batch_index, batch in enumerate(batches):
@@ -363,45 +398,62 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
             on_progress(
                 "Processing pages %d to %d (batch %d of %d)..."
                 % (batch[0], batch[-1], batch_index + 1, len(batches)),
-                result.pages_done, total)
+                result.pages_done,
+                total,
+            )
 
         image_paths = [book.page_image_path(n) for n in batch]
         started_at = time.time()
         diagnostics.write(
-            "processing", "batch sent", book=book.title,
+            "processing",
+            "batch sent",
+            book=book.title,
             pages="%d-%d" % (batch[0], batch[-1]),
             model=settings.get("%s_model" % settings.get("provider", ""), "?"),
             provider=settings.get("provider", "?"),
             script_style=script_style,
             pictures=len(references_now()),
-            notes_characters=len(series.names_in_notes(notes_to_send())))
+            notes_characters=len(series.names_in_notes(notes_to_send())),
+        )
         user_text = prompts.build_user_text(
-            batch, notes_to_send(), book.title,
+            batch,
+            notes_to_send(),
+            book.title,
             user_instructions=book.user_instructions,
             script_style=script_style,
-            previous_ending=previous_ending(batch[0]))
-        content = api_client.build_content(batch, image_paths, user_text,
-                                           references=references_now())
+            previous_ending=previous_ending(batch[0]),
+        )
+        content = api_client.build_content(
+            batch, image_paths, user_text, references=references_now()
+        )
 
         try:
             response_text = client.request_scripts(
-                system_prompt, content, cancel_check=cancel_check)
+                system_prompt, content, cancel_check=cancel_check
+            )
             scripts, notes = prompts.parse_response(
-                response_text, previous_notes=book.character_notes)
+                response_text, previous_notes=book.character_notes
+            )
             scripts = align_to_batch(scripts, batch)
             diagnostics.write(
-                "processing", "batch answered",
+                "processing",
+                "batch answered",
                 pages="%d-%d" % (batch[0], batch[-1]),
                 seconds=time.time() - started_at,
-                pages_returned=len(scripts), characters=len(response_text))
+                pages_returned=len(scripts),
+                characters=len(response_text),
+            )
         except api_client.ApiError as error:
             if "Cancelled" in str(error):
                 result.cancelled = True
                 return result
             diagnostics.failure(
-                "processing", "batch failed", error,
+                "processing",
+                "batch failed",
+                error,
                 pages="%d-%d" % (batch[0], batch[-1]),
-                seconds=time.time() - started_at)
+                seconds=time.time() - started_at,
+            )
             result.error = str(error)
             result.pages_failed.extend(batch)
             return result
@@ -413,14 +465,15 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
                 on_progress(
                     "Pages %d to %d could not be parsed; they will be "
                     "retried on Resume." % (batch[0], batch[-1]),
-                    result.pages_done, total)
+                    result.pages_done,
+                    total,
+                )
             continue
         except Exception as error:
             # Anything unforeseen (an unreadable page file, a library
             # fault): stop with a readable message rather than killing
             # the worker thread. Pages already saved are unaffected.
-            result.error = "Unexpected error on pages %d to %d: %s" % (
-                batch[0], batch[-1], error)
+            result.error = "Unexpected error on pages %d to %d: %s" % (batch[0], batch[-1], error)
             result.pages_failed.extend(batch)
             return result
 
@@ -448,7 +501,9 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
                     on_progress(
                         "Page %d came back combined with another page; "
                         "asking for it on its own." % number,
-                        result.pages_done, total)
+                        result.pages_done,
+                        total,
+                    )
                 try:
                     recovered = request_one_page(number)
                 except Exception:
@@ -468,8 +523,7 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
         book.output_language = settings.get("output_language", "English")
         book.script_style = script_style
         if notes:
-            book.character_notes = series.notes_with_dropped_characters(
-                book.character_notes, notes)
+            book.character_notes = series.notes_with_dropped_characters(book.character_notes, notes)
         if bank is not None:
             # The names this batch learned join the series before the
             # next request is built, so the rest of the book is read
@@ -483,7 +537,9 @@ def process_book(book, settings, on_progress=None, cancel_check=None,
             on_progress(
                 "Saved pages %d to %d. %d of %d pages done, %d percent."
                 % (batch[0], batch[-1], result.pages_done, total, percent),
-                result.pages_done, total)
+                result.pages_done,
+                total,
+            )
 
         is_last = batch_index == len(batches) - 1
         if delay > 0 and not is_last:

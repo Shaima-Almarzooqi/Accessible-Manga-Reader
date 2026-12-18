@@ -1,4 +1,4 @@
-﻿"""Choose the pages, speech engine, language, and voice for an MP3."""
+"""Choose the pages, speech engine, language, and voice for an MP3."""
 
 import os
 import re
@@ -30,7 +30,8 @@ ENGINE_EXPLANATION = (
     "voice download, and supports the nine language and locale choices "
     "shown here. Gemini uses its API key, detects the input language "
     "automatically, and supports 78 documented languages. Pages to read "
-    "chooses the whole processed book or a page range.")
+    "chooses the whole processed book or a page range."
+)
 
 
 def _is_button_activation_key(code):
@@ -55,26 +56,27 @@ class AudioOptionsDialog(wx.Dialog):
 
         # ----- what to read -------------------------------------------
         self.scope = wx.RadioBox(
-            panel, label="Pages to read",
+            panel,
+            label="Pages to read",
             choices=["The &whole book", "A page &range"],
-            majorDimension=1, style=wx.RA_SPECIFY_COLS)
+            majorDimension=1,
+            style=wx.RA_SPECIFY_COLS,
+        )
         self.scope.Bind(wx.EVT_RADIOBOX, self.on_changed)
         sizer.Add(self.scope, 0, wx.EXPAND | wx.ALL, 10)
 
         row = wx.BoxSizer(wx.HORIZONTAL)
-        row.Add(wx.StaticText(panel, label="&From page:"), 0,
-                wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
+        row.Add(
+            wx.StaticText(panel, label="&From page:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6
+        )
         last = max(1, book.page_count)
         # Starts where the reader is, not at page one: retyping the
         # number you are already looking at is a small thing done often.
-        self._start_page = current_page or library.current_page_of(
-            book, parent)
+        self._start_page = current_page or library.current_page_of(book, parent)
         self._filling = False
-        self.from_ctrl = wx.SpinCtrl(panel, min=1, max=last,
-                                     initial=self._start_page)
+        self.from_ctrl = wx.SpinCtrl(panel, min=1, max=last, initial=self._start_page)
         row.Add(self.from_ctrl, 0, wx.RIGHT, 16)
-        row.Add(wx.StaticText(panel, label="T&o page:"), 0,
-                wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
+        row.Add(wx.StaticText(panel, label="T&o page:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
         self.to_ctrl = wx.SpinCtrl(panel, min=1, max=last, initial=last)
         row.Add(self.to_ctrl, 0)
         for control in (self.from_ctrl, self.to_ctrl):
@@ -84,10 +86,8 @@ class AudioOptionsDialog(wx.Dialog):
             control.Bind(wx.EVT_SPINCTRL, self.on_range_typed)
         sizer.Add(row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
 
-        self.say_pages = wx.CheckBox(
-            panel, label="Say the page &number before each page")
-        self.say_pages.SetValue(
-            bool(settings.get("say_page_numbers", False)))
+        self.say_pages = wx.CheckBox(panel, label="Say the page &number before each page")
+        self.say_pages.SetValue(bool(settings.get("say_page_numbers", False)))
         sizer.Add(self.say_pages, 0, wx.LEFT | wx.BOTTOM, 10)
 
         self.estimate = wx.StaticText(panel, label="")
@@ -96,41 +96,38 @@ class AudioOptionsDialog(wx.Dialog):
         # ----- engine and language ------------------------------------
         self._engine_ids = [tts.ENGINE_KOKORO, tts.ENGINE_GEMINI]
         self.engine = wx.RadioBox(
-            panel, label="Read with", choices=["&Kokoro", "&Gemini"],
-            majorDimension=1, style=wx.RA_SPECIFY_COLS)
+            panel,
+            label="Read with",
+            choices=["&Kokoro", "&Gemini"],
+            majorDimension=1,
+            style=wx.RA_SPECIFY_COLS,
+        )
         chosen_engine = settings.get("tts_engine", tts.DEFAULT_ENGINE)
         if chosen_engine not in self._engine_ids:
             chosen_engine = tts.DEFAULT_ENGINE
         self.engine.SetSelection(self._engine_ids.index(chosen_engine))
         self.engine.Bind(wx.EVT_RADIOBOX, self.on_engine_changed)
-        sizer.Add(self.engine, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM,
-                  10)
+        sizer.Add(self.engine, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
 
-        explanation_box = wx.StaticBoxSizer(
-            wx.VERTICAL, panel, "About the options")
+        explanation_box = wx.StaticBoxSizer(wx.VERTICAL, panel, "About the options")
         explanation_parent = explanation_box.GetStaticBox()
-        explanation = wx.StaticText(
-            explanation_parent,
-            label=ENGINE_EXPLANATION)
+        explanation = wx.StaticText(explanation_parent, label=ENGINE_EXPLANATION)
         explanation.Wrap(500)
         explanation_box.Add(explanation, 0, wx.ALL, 8)
-        sizer.Add(explanation_box, 0, wx.EXPAND | wx.LEFT | wx.RIGHT
-                  | wx.BOTTOM, 10)
+        sizer.Add(explanation_box, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
 
         language_row = wx.BoxSizer(wx.HORIZONTAL)
         self.language_label = wx.StaticText(panel, label="&Language:")
-        language_row.Add(self.language_label, 0,
-                         wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
+        language_row.Add(self.language_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
         self.language = wx.Choice(panel, choices=kokoro.language_labels())
         language_codes = [code for code, _ in kokoro.LANGUAGES]
         initial_language = kokoro.language_for_book(book, settings)
         self.language.SetSelection(
-            language_codes.index(initial_language)
-            if initial_language in language_codes else 0)
+            language_codes.index(initial_language) if initial_language in language_codes else 0
+        )
         self.language.Bind(wx.EVT_CHOICE, self.on_language_changed)
         language_row.Add(self.language, 1)
-        sizer.Add(language_row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM,
-                  10)
+        sizer.Add(language_row, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
 
         # ----- voice and Gemini model ---------------------------------
         sizer.Add(wx.StaticText(panel, label="&Voice:"), 0, wx.LEFT, 10)
@@ -142,21 +139,17 @@ class AudioOptionsDialog(wx.Dialog):
 
         self.model_label = wx.StaticText(panel, label="Voice &model:")
         sizer.Add(self.model_label, 0, wx.LEFT | wx.TOP, 10)
-        self.model = wx.Choice(
-            panel, choices=[name for name, _ in tts.TTS_MODELS])
+        self.model = wx.Choice(panel, choices=[name for name, _ in tts.TTS_MODELS])
         model_names = [name for name, _ in tts.TTS_MODELS]
         chosen_model = settings.get("tts_model", tts.DEFAULT_TTS_MODEL)
         self.model.SetSelection(
-            model_names.index(chosen_model)
-            if chosen_model in model_names else 0)
-        sizer.Add(self.model, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM,
-                  10)
+            model_names.index(chosen_model) if chosen_model in model_names else 0
+        )
+        sizer.Add(self.model, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
 
-        self.download_button = wx.Button(
-            panel, wx.ID_ANY, "&Download Kokoro model and voice files")
+        self.download_button = wx.Button(panel, wx.ID_ANY, "&Download Kokoro model and voice files")
         self.download_button.Bind(wx.EVT_BUTTON, self.on_download)
-        sizer.Add(self.download_button, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM,
-                  10)
+        sizer.Add(self.download_button, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
 
         self.status = wx.StaticText(panel, label="")
         self.status.Wrap(500)
@@ -196,8 +189,7 @@ class AudioOptionsDialog(wx.Dialog):
 
     def chosen_language(self):
         index = self.language.GetSelection()
-        return (kokoro.LANGUAGES[index][0] if index >= 0
-                else kokoro.DEFAULT_LANGUAGE)
+        return kokoro.LANGUAGES[index][0] if index >= 0 else kokoro.DEFAULT_LANGUAGE
 
     def _fill_voices(self):
         local = self.chosen_engine() == tts.ENGINE_KOKORO
@@ -206,19 +198,17 @@ class AudioOptionsDialog(wx.Dialog):
             remembered = self.settings.get("kokoro_voice_by_language", {})
             wanted = remembered.get(
                 self.chosen_language(),
-                self.settings.get(
-                    "kokoro_voice", kokoro.default_voice(
-                        self.chosen_language())))
+                self.settings.get("kokoro_voice", kokoro.default_voice(self.chosen_language())),
+            )
         else:
-            options = [(name, "%s, %s" % (name, note))
-                       for name, note in tts.VOICES]
+            options = [(name, "%s, %s" % (name, note)) for name, note in tts.VOICES]
             wanted = self.settings.get("tts_voice", tts.DEFAULT_VOICE)
         self._voice_ids = [identifier for identifier, _ in options]
         self.voices.Set([label for _, label in options])
         if self._voice_ids:
             self.voices.SetSelection(
-                self._voice_ids.index(wanted)
-                if wanted in self._voice_ids else 0)
+                self._voice_ids.index(wanted) if wanted in self._voice_ids else 0
+            )
 
         self.language.Enable(local)
         self.language_label.Enable(local)
@@ -237,12 +227,10 @@ class AudioOptionsDialog(wx.Dialog):
         if self.chosen_engine() != tts.ENGINE_KOKORO:
             return
         if kokoro.models_ready():
-            self.download_button.SetLabel(
-                "Kokoro model and voice files are ready")
+            self.download_button.SetLabel("Kokoro model and voice files are ready")
             self.download_button.Enable(False)
         else:
-            self.download_button.SetLabel(
-                "&Download Kokoro model and voice files")
+            self.download_button.SetLabel("&Download Kokoro model and voice files")
             self.download_button.Enable(True)
 
     def on_engine_changed(self, event):
@@ -268,8 +256,7 @@ class AudioOptionsDialog(wx.Dialog):
 
     def chosen_model(self):
         index = self.model.GetSelection()
-        return (tts.TTS_MODELS[index][0] if index >= 0
-                else tts.DEFAULT_TTS_MODEL)
+        return tts.TTS_MODELS[index][0] if index >= 0 else tts.DEFAULT_TTS_MODEL
 
     def chosen_pages(self):
         """The page numbers to read, or None for the whole book."""
@@ -297,27 +284,27 @@ class AudioOptionsDialog(wx.Dialog):
             len(text.split())
             for _, text in export.book_outline(
                 self.book,
-                show_panel_labels=bool(
-                    self.settings.get("show_panel_labels", True)),
-                pages=pages))
+                show_panel_labels=bool(self.settings.get("show_panel_labels", True)),
+                pages=pages,
+            )
+        )
         if not words:
             self.estimate.SetLabel("Nothing processed in that range yet.")
             return
         minutes = words / float(WORDS_PER_MINUTE)
         if minutes < 60:
             rounded = max(1, round(minutes))
-            length = "about %d minute%s" % (
-                rounded, "" if rounded == 1 else "s")
+            length = "about %d minute%s" % (rounded, "" if rounded == 1 else "s")
         else:
             length = "about %.1f hours" % (minutes / 60)
         if self.chosen_engine() == tts.ENGINE_KOKORO:
             self.estimate.SetLabel(
-                "That is %s of audio. Kokoro generates it on this "
-                "computer." % length)
+                "That is %s of audio. Kokoro generates it on this computer." % length
+            )
         else:
             self.estimate.SetLabel(
-                "That is %s of audio. Gemini generates it through the "
-                "API." % length)
+                "That is %s of audio. Gemini generates it through the API." % length
+            )
 
     def on_changed(self, event):
         """Make the page numbers agree with the choice.
@@ -328,8 +315,7 @@ class AudioOptionsDialog(wx.Dialog):
         says the whole book, so they are moved to match.
         """
         scope = "whole" if self.scope.GetSelection() == 0 else "range"
-        first, last = library.range_for_scope(
-            scope, self._start_page, self.book.page_count)
+        first, last = library.range_for_scope(scope, self._start_page, self.book.page_count)
         self._set_range(first, last)
         self._update_estimate()
         event.Skip()
@@ -363,10 +349,11 @@ class AudioOptionsDialog(wx.Dialog):
         answer = wx.MessageBox(
             "The Kokoro model and voice files are required before a sample "
             "or MP3 can be generated. This one download installs every "
-            "Kokoro voice listed here and is about %d MB. Download it now?"
-            % size_mb,
+            "Kokoro voice listed here and is about %d MB. Download it now?" % size_mb,
             "Kokoro model and voice files",
-            wx.YES_NO | wx.ICON_QUESTION, self)
+            wx.YES_NO | wx.ICON_QUESTION,
+            self,
+        )
         if answer == wx.YES:
             self._start_download(after)
 
@@ -394,8 +381,8 @@ class AudioOptionsDialog(wx.Dialog):
             cancelled = False
             try:
                 kokoro.download_models(
-                    on_progress=progress,
-                    cancel_check=self._download_cancel.is_set)
+                    on_progress=progress, cancel_check=self._download_cancel.is_set
+                )
             except kokoro.DownloadCancelled:
                 cancelled = True
             except Exception as caught:
@@ -407,9 +394,16 @@ class AudioOptionsDialog(wx.Dialog):
 
     def _set_download_busy(self, busy):
         for control in (
-                self.scope, self.from_ctrl, self.to_ctrl, self.engine,
-                self.language, self.voices, self.model, self.play_button,
-                self.ok_button):
+            self.scope,
+            self.from_ctrl,
+            self.to_ctrl,
+            self.engine,
+            self.language,
+            self.voices,
+            self.model,
+            self.play_button,
+            self.ok_button,
+        ):
             control.Enable(not busy)
         if busy:
             self.download_button.SetLabel("&Cancel download")
@@ -431,14 +425,11 @@ class AudioOptionsDialog(wx.Dialog):
         after = self._download_after
         self._download_after = None
         if cancelled:
-            self._say(
-                "The Kokoro model and voice download was cancelled.")
+            self._say("The Kokoro model and voice download was cancelled.")
             return
         if error:
             self._say("The Kokoro model and voice files are not ready.")
-            wx.MessageBox(
-                error, "Kokoro model and voice files",
-                wx.OK | wx.ICON_ERROR, self)
+            wx.MessageBox(error, "Kokoro model and voice files", wx.OK | wx.ICON_ERROR, self)
             return
         self._say("Kokoro model and voice files are ready.")
         if after:
@@ -473,9 +464,10 @@ class AudioOptionsDialog(wx.Dialog):
         voice = self.chosen_voice()
         language = self.chosen_language()
         cached = os.path.join(
-            samples_dir(), "kokoro-%s-%s-%s.wav" % (
-                kokoro.MODEL_VERSION, _safe_filename(language),
-                _safe_filename(voice)))
+            samples_dir(),
+            "kokoro-%s-%s-%s.wav"
+            % (kokoro.MODEL_VERSION, _safe_filename(language), _safe_filename(voice)),
+        )
         if os.path.exists(cached):
             self._play(cached, voice)
             return
@@ -486,15 +478,15 @@ class AudioOptionsDialog(wx.Dialog):
         self.play_button.Enable(False)
         self._say("Generating a sample of %s." % voice)
         threading.Thread(
-            target=self._fetch_kokoro,
-            args=(voice, language, cached), daemon=True).start()
+            target=self._fetch_kokoro, args=(voice, language, cached), daemon=True
+        ).start()
 
     def _play_gemini_sample(self):
         voice = self.chosen_voice()
         model = self.chosen_model()
         cached = os.path.join(
-            samples_dir(), "gemini-%s-%s.wav" % (
-                _safe_filename(model), _safe_filename(voice)))
+            samples_dir(), "gemini-%s-%s.wav" % (_safe_filename(model), _safe_filename(voice))
+        )
         if os.path.exists(cached):
             self._play(cached, voice)
             return
@@ -505,32 +497,26 @@ class AudioOptionsDialog(wx.Dialog):
         self.play_button.Enable(False)
         self._say("Generating a sample of %s." % voice)
         threading.Thread(
-            target=self._fetch_gemini,
-            args=(voice, model, cached), daemon=True).start()
+            target=self._fetch_gemini, args=(voice, model, cached), daemon=True
+        ).start()
 
     def _fetch_kokoro(self, voice, language, path):
         try:
             audio = tts.sample_kokoro_voice(voice, language)
             with open(path, "wb") as handle:
                 handle.write(audio)
-            wx.CallAfter(self._fetched, path, None, voice,
-                         tts.ENGINE_KOKORO)
+            wx.CallAfter(self._fetched, path, None, voice, tts.ENGINE_KOKORO)
         except Exception as error:
-            wx.CallAfter(self._fetched, path, str(error), voice,
-                         tts.ENGINE_KOKORO)
+            wx.CallAfter(self._fetched, path, str(error), voice, tts.ENGINE_KOKORO)
 
     def _fetch_gemini(self, voice, model, path):
         try:
-            audio = tts.sample_voice(
-                voice, dict(self.settings, tts_voice=voice,
-                            tts_model=model))
+            audio = tts.sample_voice(voice, dict(self.settings, tts_voice=voice, tts_model=model))
             with open(path, "wb") as handle:
                 handle.write(audio)
-            wx.CallAfter(self._fetched, path, None, voice,
-                         tts.ENGINE_GEMINI)
+            wx.CallAfter(self._fetched, path, None, voice, tts.ENGINE_GEMINI)
         except Exception as error:
-            wx.CallAfter(self._fetched, path, str(error), voice,
-                         tts.ENGINE_GEMINI)
+            wx.CallAfter(self._fetched, path, str(error), voice, tts.ENGINE_GEMINI)
 
     def _fetched(self, path, error, voice_name, engine):
         if self._closed:
@@ -543,7 +529,10 @@ class AudioOptionsDialog(wx.Dialog):
             service = "Kokoro" if engine == tts.ENGINE_KOKORO else "Gemini"
             wx.MessageBox(
                 "%s could not generate that sample: %s" % (service, error),
-                "Play sample", wx.OK | wx.ICON_INFORMATION, self)
+                "Play sample",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
             return
         self._play(path, voice_name)
 
@@ -557,7 +546,10 @@ class AudioOptionsDialog(wx.Dialog):
             self._say("That sample could not be played.")
             wx.MessageBox(
                 "That sample could not be played on this computer.",
-                "Play sample", wx.OK | wx.ICON_INFORMATION, self)
+                "Play sample",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
 
     def _say(self, message):
         if not self._closed:
@@ -580,8 +572,11 @@ class AudioOptionsDialog(wx.Dialog):
         return False
 
     def _focus_chosen_voice(self):
-        if (not self._closed and self.voices.IsEnabled()
-                and self.voices.GetSelection() != wx.NOT_FOUND):
+        if (
+            not self._closed
+            and self.voices.IsEnabled()
+            and self.voices.GetSelection() != wx.NOT_FOUND
+        ):
             self.voices.SetFocus()
 
     def on_cancel_dialog(self, event):
@@ -605,8 +600,7 @@ class AudioOptionsDialog(wx.Dialog):
         # Windows can send Enter to the dialog's default button regardless of
         # focus. Space and Enter on Play sample must both play or begin the
         # one-time Kokoro download instead of accepting the dialog.
-        if (_is_button_activation_key(code)
-                and self._play_button_has_focus()):
+        if _is_button_activation_key(code) and self._play_button_has_focus():
             self.on_play(event)
             return
         if keyhelp.activate_focused_button(event, wx.Window.FindFocus()):

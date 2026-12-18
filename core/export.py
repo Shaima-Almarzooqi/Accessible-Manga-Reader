@@ -40,24 +40,26 @@ def _logged(kind, book, path):
     export started by the audio side is recorded the same way.
     """
     started = time.time()
-    diag.write("export", "started", format=kind,
-               book=getattr(book, "title", ""),
-               pages=getattr(book, "page_count", 0),
-               scripts=len(getattr(book, "scripts", {}) or {}),
-               file=os.path.basename(path or ""))
+    diag.write(
+        "export",
+        "started",
+        format=kind,
+        book=getattr(book, "title", ""),
+        pages=getattr(book, "page_count", 0),
+        scripts=len(getattr(book, "scripts", {}) or {}),
+        file=os.path.basename(path or ""),
+    )
     try:
         yield
     except Exception as error:
-        diag.failure("export", "failed", error, format=kind,
-                     seconds=time.time() - started)
+        diag.failure("export", "failed", error, format=kind, seconds=time.time() - started)
         raise
     size = 0
     try:
         size = os.path.getsize(path)
     except OSError:
         pass
-    diag.write("export", "finished", format=kind, bytes=size,
-               seconds=time.time() - started)
+    diag.write("export", "finished", format=kind, bytes=size, seconds=time.time() - started)
 
 
 def _escape(text):
@@ -79,8 +81,7 @@ def book_outline(book, show_panel_labels=True, pages=None):
     the book's real numbering, so a range still reads "Page 12 of 189"
     rather than renumbering from one and losing the reader's place.
     """
-    show_panel_labels = library.show_panel_labels_for(
-        book, show_panel_labels)
+    show_panel_labels = library.show_panel_labels_for(book, show_panel_labels)
     items = [("h1", book.title or "Book")]
     wanted = None if pages is None else set(pages)
     for number in range(1, book.page_count + 1):
@@ -99,8 +100,7 @@ def book_outline(book, show_panel_labels=True, pages=None):
                 if position:
                     heading += " (%s)" % position
                 items.append(("h3", heading))
-                for line in _paragraph_lines(
-                        prompts.strip_panel_labels(panel)):
+                for line in _paragraph_lines(prompts.strip_panel_labels(panel)):
                     items.append(("p", line))
         else:
             for line in _paragraph_lines(prompts.strip_panel_labels(script)):
@@ -110,10 +110,10 @@ def book_outline(book, show_panel_labels=True, pages=None):
 
 # ----- plain text and HTML -------------------------------------------------
 
+
 def write_text(book, path, show_panel_labels=True, language="en"):
     """Save the book as plain text, matching what the reader shows."""
-    show_panel_labels = library.show_panel_labels_for(
-        book, show_panel_labels)
+    show_panel_labels = library.show_panel_labels_for(book, show_panel_labels)
     text = book.full_text()
     if not show_panel_labels:
         text = prompts.strip_panel_labels(text)
@@ -123,9 +123,11 @@ def write_text(book, path, show_panel_labels=True, language="en"):
 
 def write_html(book, path, show_panel_labels=True, language="en"):
     with open(path, "w", encoding="utf-8") as handle:
-        handle.write(html_export.build_html(
-            book, show_panel_labels=show_panel_labels,
-            language=config.language_code(language)))
+        handle.write(
+            html_export.build_html(
+                book, show_panel_labels=show_panel_labels, language=config.language_code(language)
+            )
+        )
 
 
 # ----- EPUB ----------------------------------------------------------------
@@ -158,8 +160,7 @@ def _epub_nav(items, language):
     links = []
     for index, (kind, text) in enumerate(items):
         if kind == "h2":
-            links.append('<li><a href="content.xhtml#p%d">%s</a></li>'
-                         % (index, _escape(text)))
+            links.append('<li><a href="content.xhtml#p%d">%s</a></li>' % (index, _escape(text)))
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<html xmlns="http://www.w3.org/1999/xhtml"\n'
@@ -169,8 +170,8 @@ def _epub_nav(items, language):
         "<body>\n"
         '<nav epub:type="toc" id="toc"><h1>Contents</h1>\n'
         "<ol>\n%s\n</ol>\n</nav>\n"
-        "</body>\n</html>\n"
-        % (language, language, direction, "\n".join(links)))
+        "</body>\n</html>\n" % (language, language, direction, "\n".join(links))
+    )
 
 
 def write_epub(book, path, show_panel_labels=True, language="en"):
@@ -192,21 +193,19 @@ def write_epub(book, path, show_panel_labels=True, language="en"):
     body_parts = []
     for index, (kind, text) in enumerate(items):
         if kind == "h2":
-            body_parts.append('<h2 id="p%d" dir="auto">%s</h2>'
-                              % (index, _escape(text)))
+            body_parts.append('<h2 id="p%d" dir="auto">%s</h2>' % (index, _escape(text)))
         elif kind == "p":
             body_parts.append('<p dir="auto">%s</p>' % _escape(text))
         else:
-            body_parts.append('<%s dir="auto">%s</%s>'
-                              % (kind, _escape(text), kind))
+            body_parts.append('<%s dir="auto">%s</%s>' % (kind, _escape(text), kind))
 
     content = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<html xmlns="http://www.w3.org/1999/xhtml" lang="%s"'
         ' xml:lang="%s" dir="%s">\n'
         "<head><title>%s</title></head>\n<body>\n%s\n</body>\n</html>\n"
-        % (language, language, direction, _escape(title),
-           "\n".join(body_parts)))
+        % (language, language, direction, _escape(title), "\n".join(body_parts))
+    )
 
     package = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -226,14 +225,14 @@ def write_epub(book, path, show_panel_labels=True, language="en"):
         "  </manifest>\n"
         '  <spine>\n    <itemref idref="content"/>\n  </spine>\n'
         "</package>\n"
-        % (_escape("amr-" + os.path.basename(book.workspace or "book")),
-           _escape(title), language))
+        % (_escape("amr-" + os.path.basename(book.workspace or "book")), _escape(title), language)
+    )
 
     with zipfile.ZipFile(path, "w") as archive:
         # The mimetype entry must come first and be stored uncompressed.
         archive.writestr(
-            zipfile.ZipInfo("mimetype"), "application/epub+zip",
-            compress_type=zipfile.ZIP_STORED)
+            zipfile.ZipInfo("mimetype"), "application/epub+zip", compress_type=zipfile.ZIP_STORED
+        )
         archive.writestr("META-INF/container.xml", _CONTAINER_XML)
         archive.writestr("OEBPS/package.opf", package)
         archive.writestr("OEBPS/nav.xhtml", _epub_nav(items, language))
@@ -268,7 +267,7 @@ _DOCX_DOC_RELS = """<?xml version="1.0" encoding="UTF-8"?>
 </Relationships>
 """
 
-_W_NS = ("http://schemas.openxmlformats.org/wordprocessingml/2006/main")
+_W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
 
 
 def _docx_styles():
@@ -291,7 +290,8 @@ def _docx_styles():
             '<w:basedOn w:val="Normal"/>'
             '<w:pPr><w:outlineLvl w:val="%d"/></w:pPr>'
             '<w:rPr><w:b/><w:sz w:val="%d"/></w:rPr>'
-            "</w:style>" % (level, level, level - 1, size))
+            "</w:style>" % (level, level, level - 1, size)
+        )
     styles.append("</w:styles>")
     return "\n".join(styles)
 
@@ -310,13 +310,10 @@ def write_docx(book, path, show_panel_labels=True, language="en"):
     for kind, text in items:
         paragraph_properties = []
         if kind != "p":
-            paragraph_properties.append(
-                '<w:pStyle w:val="Heading%s"/>' % kind[1])
+            paragraph_properties.append('<w:pStyle w:val="Heading%s"/>' % kind[1])
         if rtl:
             paragraph_properties.append("<w:bidi/>")
-        style = ("<w:pPr>%s</w:pPr>"
-                 % "".join(paragraph_properties)
-                 if paragraph_properties else "")
+        style = "<w:pPr>%s</w:pPr>" % "".join(paragraph_properties) if paragraph_properties else ""
         run_properties = '<w:lang w:val="%s"' % _escape(language)
         if rtl:
             run_properties += ' w:bidi="%s"' % _escape(language)
@@ -325,12 +322,13 @@ def write_docx(book, path, show_panel_labels=True, language="en"):
             run_properties += "<w:rtl/>"
         body.append(
             "<w:p>%s<w:r><w:rPr>%s</w:rPr>"
-            "<w:t xml:space=\"preserve\">%s</w:t></w:r></w:p>"
-            % (style, run_properties, _escape(text)))
+            '<w:t xml:space="preserve">%s</w:t></w:r></w:p>'
+            % (style, run_properties, _escape(text))
+        )
     document = (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<w:document xmlns:w="%s"><w:body>\n%s\n</w:body></w:document>\n'
-        % (_W_NS, "\n".join(body)))
+        '<w:document xmlns:w="%s"><w:body>\n%s\n</w:body></w:document>\n' % (_W_NS, "\n".join(body))
+    )
 
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("[Content_Types].xml", _DOCX_CONTENT_TYPES)
@@ -342,8 +340,8 @@ def write_docx(book, path, show_panel_labels=True, language="en"):
 
 # ----- PDF -----------------------------------------------------------------
 
-def write_pdf(book, path, show_panel_labels=True, language="en",
-              diagnostics=None):
+
+def write_pdf(book, path, show_panel_labels=True, language="en", diagnostics=None):
     """Save the book as a tagged PDF.
 
     The book's own HTML is printed by the system's Chromium browser.
@@ -359,14 +357,14 @@ def write_pdf(book, path, show_panel_labels=True, language="en",
     """
     if diagnostics is None:
         diagnostics = {}
-    if _write_tagged_pdf(
-            book, path, show_panel_labels, language, diagnostics):
+    if _write_tagged_pdf(book, path, show_panel_labels, language, diagnostics):
         return
     if _find_browser() is None:
         raise RuntimeError(
             "a tagged PDF is created using Microsoft Edge, which comes "
             "with Windows, and Edge or Chrome could not be found. Try "
-            "saving as EPUB or as a Word document instead.")
+            "saving as EPUB or as a Word document instead."
+        )
     raise RuntimeError(_pdf_failure_message(diagnostics))
 
 
@@ -379,10 +377,8 @@ _BROWSERS = [
     r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
     r"C:\Program Files\Google\Chrome\Application\chrome.exe",
     r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
-    os.path.join(os.environ.get("LOCALAPPDATA", ""),
-                 r"Microsoft\Edge\Application\msedge.exe"),
-    os.path.join(os.environ.get("LOCALAPPDATA", ""),
-                 r"Google\Chrome\Application\chrome.exe"),
+    os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Microsoft\Edge\Application\msedge.exe"),
+    os.path.join(os.environ.get("LOCALAPPDATA", ""), r"Google\Chrome\Application\chrome.exe"),
     "/usr/bin/microsoft-edge",
     "/usr/bin/chromium",
     "/usr/bin/google-chrome",
@@ -397,8 +393,7 @@ def _find_browsers():
     for candidate in _BROWSERS:
         if candidate and os.path.exists(candidate):
             found.append(os.path.normcase(os.path.abspath(candidate)))
-    for name in ("msedge", "microsoft-edge", "chrome", "chromium",
-                 "google-chrome"):
+    for name in ("msedge", "microsoft-edge", "chrome", "chromium", "google-chrome"):
         candidate = shutil.which(name)
         if candidate:
             found.append(os.path.normcase(os.path.abspath(candidate)))
@@ -420,17 +415,16 @@ def has_structure_tree(path, diagnostics=None):
     try:
         import pypdfium2 as pdfium
         import pypdfium2.raw as raw
+
         diagnostics["validator"] = "pypdfium2"
     except Exception as error:
-        diagnostics["validator_error"] = (
-            "%s: %s" % (type(error).__name__, error))
+        diagnostics["validator_error"] = "%s: %s" % (type(error).__name__, error)
         return False
     try:
         document = pdfium.PdfDocument(path)
         diagnostics["pdf_pages"] = len(document)
     except Exception as error:
-        diagnostics["validator_error"] = (
-            "%s: %s" % (type(error).__name__, error))
+        diagnostics["validator_error"] = "%s: %s" % (type(error).__name__, error)
         return False
     try:
         is_tagged = getattr(raw, "FPDFCatalog_IsTagged", None)
@@ -459,8 +453,7 @@ def has_structure_tree(path, diagnostics=None):
         diagnostics["structure_children"] = child_counts
         return False
     except Exception as error:
-        diagnostics["validator_error"] = (
-            "%s: %s" % (type(error).__name__, error))
+        diagnostics["validator_error"] = "%s: %s" % (type(error).__name__, error)
         return False
     finally:
         try:
@@ -469,8 +462,7 @@ def has_structure_tree(path, diagnostics=None):
             pass
 
 
-def _write_tagged_pdf(book, path, show_panel_labels, language,
-                      diagnostics=None):
+def _write_tagged_pdf(book, path, show_panel_labels, language, diagnostics=None):
     """Print the book's HTML to a checked, tagged PDF.
 
     build_html supplies semantic headings plus the BCP-47 language and
@@ -490,10 +482,8 @@ def _write_tagged_pdf(book, path, show_panel_labels, language,
 
     language = config.language_code(language)
     diagnostics["language"] = language
-    diagnostics["direction"] = (
-        "rtl" if config.is_rtl(language) else "ltr")
-    document = html_export.build_html(
-        book, show_panel_labels=show_panel_labels, language=language)
+    diagnostics["direction"] = "rtl" if config.is_rtl(language) else "ltr"
+    document = html_export.build_html(book, show_panel_labels=show_panel_labels, language=language)
     workspace = tempfile.mkdtemp(prefix="amr-pdf-")
     source = os.path.join(workspace, "book.html")
     produced = os.path.join(workspace, "book.pdf")
@@ -530,8 +520,7 @@ def _write_tagged_pdf(book, path, show_panel_labels, language,
                 attempt = {
                     "browser": browser,
                     "headless_mode": headless_mode,
-                    "tagging_mode": (
-                        "legacy-switch" if legacy_tagging else "default"),
+                    "tagging_mode": ("legacy-switch" if legacy_tagging else "default"),
                 }
                 diagnostics["attempts"].append(attempt)
                 try:
@@ -540,26 +529,27 @@ def _write_tagged_pdf(book, path, show_panel_labels, language,
                     # Each retry gets its own profile. A Chromium child
                     # process can briefly keep the previous profile locked
                     # even after its command returns.
-                    profile = os.path.join(
-                        workspace, "profile-%d" % attempt_number)
-                    command = [
-                        browser, headless_mode,
-                        "--user-data-dir=" + profile]
+                    profile = os.path.join(workspace, "profile-%d" % attempt_number)
+                    command = [browser, headless_mode, "--user-data-dir=" + profile]
                     if legacy_tagging:
                         command.append("--export-tagged-pdf")
                     completed = subprocess.run(
                         command + base_command,
-                        timeout=300, check=False,
-                        stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                        text=True, encoding="utf-8", errors="replace")
+                        timeout=300,
+                        check=False,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                        encoding="utf-8",
+                        errors="replace",
+                    )
                     attempt["return_code"] = completed.returncode
                     if completed.stdout:
                         attempt["stdout"] = completed.stdout[-2000:]
                     if completed.stderr:
                         attempt["stderr"] = completed.stderr[-2000:]
                 except Exception as error:
-                    attempt["browser_error"] = (
-                        "%s: %s" % (type(error).__name__, error))
+                    attempt["browser_error"] = "%s: %s" % (type(error).__name__, error)
                     continue
                 attempt["output_exists"] = os.path.exists(produced)
                 if attempt["output_exists"]:
@@ -582,8 +572,7 @@ def _write_tagged_pdf(book, path, show_panel_labels, language,
                     diagnostics["success"] = True
                     diagnostics["selected_browser"] = browser
                     diagnostics["selected_mode"] = headless_mode
-                    diagnostics["selected_tagging"] = (
-                        attempt["tagging_mode"])
+                    diagnostics["selected_tagging"] = attempt["tagging_mode"]
                     return True
         diagnostics["success"] = False
         return False
@@ -609,15 +598,15 @@ def _pdf_failure_message(diagnostics):
         return (
             "%s created a PDF, but this app build could not verify its "
             "heading structure (%s). It was not saved. Try saving as EPUB "
-            "or as a Word document instead."
-            % (browser_list, validation_errors[-1]))
-    produced = [attempt for attempt in attempts
-                if attempt.get("output_exists")]
+            "or as a Word document instead." % (browser_list, validation_errors[-1])
+        )
+    produced = [attempt for attempt in attempts if attempt.get("output_exists")]
     if produced:
         return (
             "%s created a PDF, but it did not contain the heading "
             "structure a screen reader needs, so it was not saved. Try "
-            "saving as EPUB or as a Word document instead." % browser_list)
+            "saving as EPUB or as a Word document instead." % browser_list
+        )
     if attempts:
         last = attempts[-1]
         detail = last.get("browser_error")
@@ -626,17 +615,21 @@ def _pdf_failure_message(diagnostics):
             last_browser = _browser_display_name(last.get("browser"))
             if return_code == 0:
                 detail = "%s reported success but produced no PDF" % (
-                    last_browser or "the last browser")
+                    last_browser or "the last browser"
+                )
             else:
                 detail = "%s returned exit code %s" % (
                     last_browser or "the last browser",
-                    return_code if return_code is not None else "unknown")
+                    return_code if return_code is not None else "unknown",
+                )
         return (
             "%s could not create the PDF (%s). Try saving as EPUB or as "
-            "a Word document instead." % (browser_list, detail))
+            "a Word document instead." % (browser_list, detail)
+        )
     return (
         "The browser could not create a tagged PDF. Try saving as EPUB "
-        "or as a Word document instead.")
+        "or as a Word document instead."
+    )
 
 
 def _browser_display_name(path):
@@ -660,8 +653,7 @@ FORMATS = [
     ("Text file", ".txt", "Text files (*.txt)|*.txt", write_text),
     ("HTML", ".html", "HTML files (*.html)|*.html", write_html),
     ("EPUB book", ".epub", "EPUB books (*.epub)|*.epub", write_epub),
-    ("Word document", ".docx",
-     "Word documents (*.docx)|*.docx", write_docx),
+    ("Word document", ".docx", "Word documents (*.docx)|*.docx", write_docx),
     ("PDF", ".pdf", "PDF files (*.pdf)|*.pdf", write_pdf),
 ]
 
@@ -673,6 +665,7 @@ def _logged_writer(kind, function):
     def writer(book, path, *args, **kwargs):
         with _logged(kind, book, path):
             return function(book, path, *args, **kwargs)
+
     writer.__name__ = function.__name__
     writer.__doc__ = function.__doc__
     return writer

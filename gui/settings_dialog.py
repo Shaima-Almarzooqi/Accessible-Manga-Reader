@@ -72,76 +72,86 @@ class SettingsDialog(wx.Dialog):
         ai_sizer = wx.BoxSizer(wx.VERTICAL)
 
         self.service = add_labeled(
-            ai_panel, ai_sizer, "AI &service:",
-            lambda p: wx.Choice(
-                p, choices=[label for _k, label in config.SERVICE_LABELS]))
+            ai_panel,
+            ai_sizer,
+            "AI &service:",
+            lambda p: wx.Choice(p, choices=[label for _k, label in config.SERVICE_LABELS]),
+        )
         service_keys = [key for key, _label in config.SERVICE_LABELS]
         self.service.SetSelection(service_keys.index(self.current_service))
         self.service.Bind(wx.EVT_CHOICE, self.on_service_changed)
 
         self.base_url = add_labeled(
-            ai_panel, ai_sizer,
+            ai_panel,
+            ai_sizer,
             "&Endpoint URL (only for an OpenAI-compatible service):",
-            lambda p: wx.TextCtrl(p))
+            lambda p: wx.TextCtrl(p),
+        )
 
         self.preset = add_labeled(
-            ai_panel, ai_sizer, "Endpoint p&reset:",
-            lambda p: wx.Choice(p, choices=["(choose to fill in the URL)"] +
-                                [name for name, _url
-                                 in config.BASE_URL_PRESETS]))
+            ai_panel,
+            ai_sizer,
+            "Endpoint p&reset:",
+            lambda p: wx.Choice(
+                p,
+                choices=["(choose to fill in the URL)"]
+                + [name for name, _url in config.BASE_URL_PRESETS],
+            ),
+        )
         self.preset.SetSelection(0)
         self.preset.Bind(wx.EVT_CHOICE, self.on_preset_chosen)
 
         self.model = add_labeled(
-            ai_panel, ai_sizer, "&Model:",
-            lambda p: wx.ComboBox(p, style=wx.CB_DROPDOWN))
+            ai_panel, ai_sizer, "&Model:", lambda p: wx.ComboBox(p, style=wx.CB_DROPDOWN)
+        )
 
-        self.refresh_button = wx.Button(
-            ai_panel, label="Refresh model &list from service")
+        self.refresh_button = wx.Button(ai_panel, label="Refresh model &list from service")
         self.refresh_button.Bind(wx.EVT_BUTTON, self.on_refresh_models)
         ai_sizer.Add(self.refresh_button, 0, wx.LEFT | wx.BOTTOM, 6)
 
         self.api_keys = add_labeled(
-            ai_panel, ai_sizer,
+            ai_panel,
+            ai_sizer,
             "API &keys for this service. When a key runs out of quota "
             "the next one is used automatically. Keys from the same "
             "project share one quota, so only keys from separate "
             "projects add capacity:",
-            lambda p: wx.ListBox(p, size=(-1, 90), style=wx.LB_SINGLE))
+            lambda p: wx.ListBox(p, size=(-1, 90), style=wx.LB_SINGLE),
+        )
 
         self.add_key = wx.Button(ai_panel, label="&Add a key")
         self.add_key.Bind(wx.EVT_BUTTON, self.on_add_key)
         ai_sizer.Add(self.add_key, 0, wx.LEFT | wx.BOTTOM, 6)
 
-        self.edit_key = wx.Button(
-            ai_panel, label="Ed&it the selected key")
+        self.edit_key = wx.Button(ai_panel, label="Ed&it the selected key")
         self.edit_key.Bind(wx.EVT_BUTTON, self.on_edit_key)
         ai_sizer.Add(self.edit_key, 0, wx.LEFT | wx.BOTTOM, 6)
 
-        self.remove_key = wx.Button(
-            ai_panel, label="Remo&ve the selected key")
+        self.remove_key = wx.Button(ai_panel, label="Remo&ve the selected key")
         self.remove_key.Bind(wx.EVT_BUTTON, self.on_remove_key)
         ai_sizer.Add(self.remove_key, 0, wx.LEFT | wx.BOTTOM, 6)
 
-        self.key_counts = wx.Button(
-            ai_panel, label="How man&y keys are saved")
+        self.key_counts = wx.Button(ai_panel, label="How man&y keys are saved")
         self.key_counts.Bind(wx.EVT_BUTTON, self.on_key_counts)
         ai_sizer.Add(self.key_counts, 0, wx.LEFT | wx.BOTTOM, 6)
 
-        self.test_button = wx.Button(
-            ai_panel, label="&Test these keys")
+        self.test_button = wx.Button(ai_panel, label="&Test these keys")
         self.test_button.Bind(wx.EVT_BUTTON, self.on_test_keys)
         ai_sizer.Add(self.test_button, 0, wx.LEFT | wx.BOTTOM, 6)
 
         self.pages_per_request = add_labeled(
-            ai_panel, ai_sizer, "&Pages per request:",
-            lambda p: wx.TextCtrl(
-                p, value=str(int(self.settings["pages_per_request"]))))
+            ai_panel,
+            ai_sizer,
+            "&Pages per request:",
+            lambda p: wx.TextCtrl(p, value=str(int(self.settings["pages_per_request"]))),
+        )
 
         self.request_delay = add_labeled(
-            ai_panel, ai_sizer, "&Delay between requests in seconds:",
-            lambda p: wx.TextCtrl(
-                p, value=str(self.settings["request_delay_seconds"])))
+            ai_panel,
+            ai_sizer,
+            "&Delay between requests in seconds:",
+            lambda p: wx.TextCtrl(p, value=str(self.settings["request_delay_seconds"])),
+        )
 
         ai_panel.SetSizer(ai_sizer)
         self.notebook.AddPage(ai_panel, "AI engine")
@@ -151,31 +161,47 @@ class SettingsDialog(wx.Dialog):
         general_sizer = wx.BoxSizer(wx.VERTICAL)
 
         self.language = add_labeled(
-            general_panel, general_sizer,
+            general_panel,
+            general_sizer,
             "&Output language (choose one, or type any other):",
             lambda p: wx.ComboBox(
-                p, value=self.settings["output_language"],
-                choices=config.SUGGESTED_LANGUAGES, style=wx.CB_DROPDOWN))
+                p,
+                value=self.settings["output_language"],
+                choices=config.SUGGESTED_LANGUAGES,
+                style=wx.CB_DROPDOWN,
+            ),
+        )
 
         self.verbosity = add_labeled(
-            general_panel, general_sizer, "&Verbosity:",
-            lambda p: wx.Choice(p, choices=[
-                "Concise", "Detailed", "Extensive (maximum detail)"]))
+            general_panel,
+            general_sizer,
+            "&Verbosity:",
+            lambda p: wx.Choice(p, choices=["Concise", "Detailed", "Extensive (maximum detail)"]),
+        )
         self.verbosity.SetSelection(
-            {"concise": 0, "detailed": 1, "extensive": 2}.get(
-                self.settings["verbosity"], 1))
+            {"concise": 0, "detailed": 1, "extensive": 2}.get(self.settings["verbosity"], 1)
+        )
 
         self.comic_types = ["manga", "manhwa", "webtoon", "western"]
         self.comic_type = add_labeled(
-            general_panel, general_sizer, "&Comic type:",
-            lambda p: wx.Choice(p, choices=[
-                "Manga (Japanese, right to left)",
-                "Manhwa or Manhua (Korean/Chinese, left to right)",
-                "Webtoon (vertical scroll)",
-                "Western comic (left to right)"]))
+            general_panel,
+            general_sizer,
+            "&Comic type:",
+            lambda p: wx.Choice(
+                p,
+                choices=[
+                    "Manga (Japanese, right to left)",
+                    "Manhwa or Manhua (Korean/Chinese, left to right)",
+                    "Webtoon (vertical scroll)",
+                    "Western comic (left to right)",
+                ],
+            ),
+        )
         current_type = self.settings.get("comic_type") or {
-            "rtl": "manga", "ltr": "western", "vertical": "webtoon"}.get(
-            self.settings.get("reading_direction", "manga"), "manga")
+            "rtl": "manga",
+            "ltr": "western",
+            "vertical": "webtoon",
+        }.get(self.settings.get("reading_direction", "manga"), "manga")
         if current_type not in self.comic_types:
             current_type = "manga"
         self._current_comic_type = current_type
@@ -188,46 +214,51 @@ class SettingsDialog(wx.Dialog):
         for key in self.comic_types:
             self._custom_prompts.setdefault(key, "")
         self.custom_prompt = add_labeled(
-            general_panel, general_sizer,
+            general_panel,
+            general_sizer,
             "Custom &instructions for this comic type (optional, applied "
             "to every book of this type):",
-            lambda p: wx.TextCtrl(p, style=wx.TE_MULTILINE, size=(-1, 70)))
+            lambda p: wx.TextCtrl(p, style=wx.TE_MULTILINE, size=(-1, 70)),
+        )
         self.custom_prompt.SetValue(self._custom_prompts[current_type])
 
         self.reader_view = add_labeled(
-            general_panel, general_sizer, "Reader displays:",
-            lambda p: wx.Choice(p, choices=[
-                "The entire book as one document",
-                "One page at a time",
-                "One panel at a time"]))
-        self.reader_view.SetSelection({"book": 0, "page": 1, "panel": 2}.get(
-            self.settings["reader_view"], 0))
+            general_panel,
+            general_sizer,
+            "Reader displays:",
+            lambda p: wx.Choice(
+                p,
+                choices=[
+                    "The entire book as one document",
+                    "One page at a time",
+                    "One panel at a time",
+                ],
+            ),
+        )
+        self.reader_view.SetSelection(
+            {"book": 0, "page": 1, "panel": 2}.get(self.settings["reader_view"], 0)
+        )
 
         self.show_reading_options = wx.CheckBox(
-            general_panel,
-            label="Sho&w reading options before processing a book")
-        self.show_reading_options.SetValue(bool(
-            self.settings.get("show_reading_options", True)))
+            general_panel, label="Sho&w reading options before processing a book"
+        )
+        self.show_reading_options.SetValue(bool(self.settings.get("show_reading_options", True)))
         general_sizer.Add(self.show_reading_options, 0, wx.ALL, 6)
 
         self.panel_labels = wx.CheckBox(
-            general_panel,
-            label="Show panel &numbers and positions in the reader text")
-        self.panel_labels.SetValue(
-            bool(self.settings.get("show_panel_labels", True)))
+            general_panel, label="Show panel &numbers and positions in the reader text"
+        )
+        self.panel_labels.SetValue(bool(self.settings.get("show_panel_labels", True)))
         general_sizer.Add(self.panel_labels, 0, wx.ALL, 6)
 
         self.one_page_converted = wx.CheckBox(
-            general_panel,
-            label="Show one &page at a time in the processing window")
-        self.one_page_converted.SetValue(
-            bool(self.settings.get("converted_pages_one_page", True)))
+            general_panel, label="Show one &page at a time in the processing window"
+        )
+        self.one_page_converted.SetValue(bool(self.settings.get("converted_pages_one_page", True)))
         general_sizer.Add(self.one_page_converted, 0, wx.ALL, 6)
 
-        self.detailed_log = wx.CheckBox(
-            general_panel, label="Save a detailed &log")
-        self.detailed_log.SetValue(
-            bool(self.settings.get("detailed_log", False)))
+        self.detailed_log = wx.CheckBox(general_panel, label="Save a detailed &log")
+        self.detailed_log.SetValue(bool(self.settings.get("detailed_log", False)))
         general_sizer.Add(self.detailed_log, 0, wx.ALL, 6)
 
         self.open_logs = wx.Button(general_panel, label="Open the log &folder")
@@ -235,16 +266,13 @@ class SettingsDialog(wx.Dialog):
         general_sizer.Add(self.open_logs, 0, wx.LEFT | wx.BOTTOM, 6)
 
         self.check_updates = wx.CheckBox(
-            general_panel,
-            label="Check for &updates when the app starts")
-        self.check_updates.SetValue(
-            bool(self.settings.get("check_updates_on_start", True)))
+            general_panel, label="Check for &updates when the app starts"
+        )
+        self.check_updates.SetValue(bool(self.settings.get("check_updates_on_start", True)))
         general_sizer.Add(self.check_updates, 0, wx.ALL, 6)
 
-        self.include_betas = wx.CheckBox(
-            general_panel, label="Include &beta versions")
-        self.include_betas.SetValue(
-            bool(self.settings.get("include_beta_updates", True)))
+        self.include_betas = wx.CheckBox(general_panel, label="Include &beta versions")
+        self.include_betas.SetValue(bool(self.settings.get("include_beta_updates", True)))
         general_sizer.Add(self.include_betas, 0, wx.ALL, 6)
 
         general_panel.SetSizer(general_sizer)
@@ -254,22 +282,25 @@ class SettingsDialog(wx.Dialog):
         bank_panel = wx.Panel(self.notebook)
         bank_sizer = wx.BoxSizer(wx.VERTICAL)
 
-        bank_sizer.Add(wx.StaticText(
-            bank_panel,
-            label="&Series with a character bank. Every book in a series "
-                  "uses its bank:"), 0, wx.ALL, 6)
-        self.series_list = wx.ListBox(bank_panel, size=(-1, 150),
-                                      style=wx.LB_SINGLE)
-        bank_sizer.Add(self.series_list, 1,
-                       wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
+        bank_sizer.Add(
+            wx.StaticText(
+                bank_panel,
+                label="&Series with a character bank. Every book in a series uses its bank:",
+            ),
+            0,
+            wx.ALL,
+            6,
+        )
+        self.series_list = wx.ListBox(bank_panel, size=(-1, 150), style=wx.LB_SINGLE)
+        bank_sizer.Add(self.series_list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
 
         for label, handler in (
-                ("&Characters in the selected series...",
-                 self.on_bank_characters),
-                ("&Books in the selected series...", self.on_bank_books),
-                ("&Add a series...", self.on_bank_add),
-                ("Rena&me the selected series...", self.on_bank_rename),
-                ("&Remove the selected series", self.on_bank_remove)):
+            ("&Characters in the selected series...", self.on_bank_characters),
+            ("&Books in the selected series...", self.on_bank_books),
+            ("&Add a series...", self.on_bank_add),
+            ("Rena&me the selected series...", self.on_bank_rename),
+            ("&Remove the selected series", self.on_bank_remove),
+        ):
             button = wx.Button(bank_panel, label=label)
             button.Bind(wx.EVT_BUTTON, handler)
             bank_sizer.Add(button, 0, wx.LEFT | wx.TOP, 6)
@@ -308,8 +339,7 @@ class SettingsDialog(wx.Dialog):
 
     def _stash_custom_prompt(self):
         """Save the visible custom-prompt text into the type it belongs to."""
-        self._custom_prompts[self._current_comic_type] = (
-            self.custom_prompt.GetValue().strip())
+        self._custom_prompts[self._current_comic_type] = self.custom_prompt.GetValue().strip()
 
     def _on_comic_type_change(self, event):
         # Keep what was typed for the old type, then show the new type's.
@@ -334,10 +364,8 @@ class SettingsDialog(wx.Dialog):
     def _load_service_fields(self):
         state = self.service_state[self.current_service]
         service = self.current_service
-        self.model.Set([config.model_label(service, name)
-                        for name in state["models"]])
-        self.model.SetValue(config.model_label(service,
-                                               state["model"]))
+        self.model.Set([config.model_label(service, name) for name in state["models"]])
+        self.model.SetValue(config.model_label(service, state["model"]))
         self._show_keys(0 if state["api_keys"] else None)
         self.base_url.SetValue(state.get("base_url", ""))
         # The URL and its presets only apply to a custom endpoint; the
@@ -355,23 +383,32 @@ class SettingsDialog(wx.Dialog):
     def _show_series(self, select=None):
         """Redraw the series list with what each bank holds."""
         listed = series.list_series()
-        self.series_list.Set([
-            "%s, %d character%s, %d picture%s"
-            % (item["name"], item["characters"],
-               "" if item["characters"] == 1 else "s",
-               item["pictures"], "" if item["pictures"] == 1 else "s")
-            for item in listed])
+        self.series_list.Set(
+            [
+                "%s, %d character%s, %d picture%s"
+                % (
+                    item["name"],
+                    item["characters"],
+                    "" if item["characters"] == 1 else "s",
+                    item["pictures"],
+                    "" if item["pictures"] == 1 else "s",
+                )
+                for item in listed
+            ]
+        )
         if listed and select is not None:
-            self.series_list.SetSelection(
-                max(0, min(select, len(listed) - 1)))
+            self.series_list.SetSelection(max(0, min(select, len(listed) - 1)))
 
     def _selected_series(self):
         index = self.series_list.GetSelection()
         names = self._series_names()
         if index == wx.NOT_FOUND or index >= len(names):
-            wx.MessageBox("Choose a series from the list first.",
-                          "Character bank", wx.OK | wx.ICON_INFORMATION,
-                          self)
+            wx.MessageBox(
+                "Choose a series from the list first.",
+                "Character bank",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
             self.series_list.SetFocus()
             return None
         return names[index]
@@ -395,10 +432,10 @@ class SettingsDialog(wx.Dialog):
         if pressed != wx.ID_OK or not name:
             self.series_list.SetFocus()
             return
-        if series.slug(name) in [series.slug(n)
-                                 for n in self._series_names()]:
-            wx.MessageBox("%s is already here." % name, "Character bank",
-                          wx.OK | wx.ICON_INFORMATION, self)
+        if series.slug(name) in [series.slug(n) for n in self._series_names()]:
+            wx.MessageBox(
+                "%s is already here." % name, "Character bank", wx.OK | wx.ICON_INFORMATION, self
+            )
             self.series_list.SetFocus()
             return
         series.save_series(series.blank_series(name))
@@ -410,8 +447,7 @@ class SettingsDialog(wx.Dialog):
         name = self._selected_series()
         if name is None:
             return
-        dialog = wx.TextEntryDialog(self, "Series name:",
-                                    "Rename a series", name)
+        dialog = wx.TextEntryDialog(self, "Series name:", "Rename a series", name)
         pressed = dialog.ShowModal()
         new_name = dialog.GetValue().strip()
         dialog.Destroy()
@@ -433,10 +469,15 @@ class SettingsDialog(wx.Dialog):
         name = self._selected_series()
         if name is None:
             return
-        if wx.MessageBox(
-                "Remove the character bank for %s? The pictures saved "
-                "with it are deleted." % name, "Remove a series",
-                wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
+        if (
+            wx.MessageBox(
+                "Remove the character bank for %s? The pictures saved with it are deleted." % name,
+                "Remove a series",
+                wx.YES_NO | wx.ICON_QUESTION,
+                self,
+            )
+            != wx.YES
+        ):
             self.series_list.SetFocus()
             return
         index = self.series_list.GetSelection()
@@ -461,8 +502,9 @@ class SettingsDialog(wx.Dialog):
         try:
             os.startfile(folder)
         except Exception:
-            wx.MessageBox("The logs are in %s" % folder, "Log folder",
-                          wx.OK | wx.ICON_INFORMATION, self)
+            wx.MessageBox(
+                "The logs are in %s" % folder, "Log folder", wx.OK | wx.ICON_INFORMATION, self
+            )
         self.open_logs.SetFocus()
 
     def on_preset_chosen(self, event):
@@ -493,8 +535,9 @@ class SettingsDialog(wx.Dialog):
         whichever key took its place is.
         """
         keys = self.service_state[self.current_service]["api_keys"]
-        self.api_keys.Set([config.describe_api_key(position, key)
-                           for position, key in enumerate(keys, 1)])
+        self.api_keys.Set(
+            [config.describe_api_key(position, key) for position, key in enumerate(keys, 1)]
+        )
         if keys and select is not None:
             self.api_keys.SetSelection(max(0, min(select, len(keys) - 1)))
 
@@ -529,8 +572,9 @@ class SettingsDialog(wx.Dialog):
         keys = self.service_state[self.current_service]["api_keys"]
         index = self.api_keys.GetSelection()
         if index == wx.NOT_FOUND or index >= len(keys):
-            wx.MessageBox("Choose a key from the list first.",
-                          title, wx.OK | wx.ICON_INFORMATION, self)
+            wx.MessageBox(
+                "Choose a key from the list first.", title, wx.OK | wx.ICON_INFORMATION, self
+            )
             self.api_keys.SetFocus()
             return None
         return index
@@ -540,9 +584,11 @@ class SettingsDialog(wx.Dialog):
         if key in state["api_keys"] and state["api_keys"].index(key) != index:
             wx.MessageBox(
                 "That key is already %s in the list."
-                % config.describe_api_key(
-                    state["api_keys"].index(key) + 1, key),
-                title, wx.OK | wx.ICON_INFORMATION, self)
+                % config.describe_api_key(state["api_keys"].index(key) + 1, key),
+                title,
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
             self.api_keys.SetFocus()
             return True
         return False
@@ -553,8 +599,7 @@ class SettingsDialog(wx.Dialog):
         index = self._selected_key("Edit a key")
         if index is None:
             return
-        dialog = wx.TextEntryDialog(self, "Edit the key:", "Edit a key",
-                                    state["api_keys"][index])
+        dialog = wx.TextEntryDialog(self, "Edit the key:", "Edit a key", state["api_keys"][index])
         pressed = dialog.ShowModal()
         typed = dialog.GetValue()
         dialog.Destroy()
@@ -566,9 +611,11 @@ class SettingsDialog(wx.Dialog):
             # Emptying the box would otherwise store a blank key, which
             # the app would then take its turn trying to use.
             wx.MessageBox(
-                "A key cannot be empty. Use Remove to take it out of "
-                "the list.",
-                "Edit a key", wx.OK | wx.ICON_INFORMATION, self)
+                "A key cannot be empty. Use Remove to take it out of the list.",
+                "Edit a key",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
             self.api_keys.SetFocus()
             return
         if self._already_listed(key, state, index, "Edit a key"):
@@ -583,10 +630,13 @@ class SettingsDialog(wx.Dialog):
         index = self._selected_key("Remove a key")
         if index is None:
             return
-        described = config.describe_api_key(
-            index + 1, state["api_keys"][index])
-        if wx.MessageBox("Remove %s?" % described, "Remove a key",
-                         wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
+        described = config.describe_api_key(index + 1, state["api_keys"][index])
+        if (
+            wx.MessageBox(
+                "Remove %s?" % described, "Remove a key", wx.YES_NO | wx.ICON_QUESTION, self
+            )
+            != wx.YES
+        ):
             self.api_keys.SetFocus()
             return
         del state["api_keys"][index]
@@ -595,8 +645,9 @@ class SettingsDialog(wx.Dialog):
 
     def on_key_counts(self, event):
         """Say how many keys each service has."""
-        wx.MessageBox("Keys saved: %s" % self._counts_text(),
-                      "Keys saved", wx.OK | wx.ICON_INFORMATION, self)
+        wx.MessageBox(
+            "Keys saved: %s" % self._counts_text(), "Keys saved", wx.OK | wx.ICON_INFORMATION, self
+        )
         self.key_counts.SetFocus()
 
     def on_test_keys(self, event):
@@ -606,11 +657,15 @@ class SettingsDialog(wx.Dialog):
         state = self.service_state[service]
         busy = wx.BusyCursor()
         results = api_client.check_keys(
-            service, state["api_keys"],
-            base_url=state.get("base_url", ""))
+            service, state["api_keys"], base_url=state.get("base_url", "")
+        )
         del busy
-        wx.MessageBox(api_client.describe_key_check(results),
-                      "Test these keys", wx.OK | wx.ICON_INFORMATION, self)
+        wx.MessageBox(
+            api_client.describe_key_check(results),
+            "Test these keys",
+            wx.OK | wx.ICON_INFORMATION,
+            self,
+        )
         self.test_button.SetFocus()
 
     def on_refresh_models(self, event):
@@ -621,12 +676,10 @@ class SettingsDialog(wx.Dialog):
         key = service_keys[0] if service_keys else ""
         busy = wx.BusyCursor()
         try:
-            models = api_client.fetch_models(
-                service, key, base_url=state.get("base_url", ""))
+            models = api_client.fetch_models(service, key, base_url=state.get("base_url", ""))
         except api_client.ApiError as error:
             del busy
-            wx.MessageBox(str(error), "Refresh model list",
-                          wx.OK | wx.ICON_ERROR, self)
+            wx.MessageBox(str(error), "Refresh model list", wx.OK | wx.ICON_ERROR, self)
             return
         del busy
         state = self.service_state[service]
@@ -635,9 +688,11 @@ class SettingsDialog(wx.Dialog):
             state["model"] = models[0]
         self._load_service_fields()
         wx.MessageBox(
-            "Found %d models for this service. The model box now lists "
-            "them." % len(models),
-            "Refresh model list", wx.OK | wx.ICON_INFORMATION, self)
+            "Found %d models for this service. The model box now lists them." % len(models),
+            "Refresh model list",
+            wx.OK | wx.ICON_INFORMATION,
+            self,
+        )
         self.model.SetFocus()
 
     # ----- closing -----------------------------------------------------------
@@ -661,32 +716,37 @@ class SettingsDialog(wx.Dialog):
             return value
         except ValueError:
             wx.MessageBox(
-                "%s must be a number between %s and %s." %
-                (name, minimum, maximum),
-                "Settings", wx.OK | wx.ICON_ERROR, self)
+                "%s must be a number between %s and %s." % (name, minimum, maximum),
+                "Settings",
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
             control.SetFocus()
             control.SelectAll()
             return None
 
     def on_ok(self, event):
-        pages = self._validate_number(
-            self.pages_per_request, "Pages per request", 1, 20, True)
+        pages = self._validate_number(self.pages_per_request, "Pages per request", 1, 20, True)
         if pages is None:
             return
-        delay = self._validate_number(
-            self.request_delay, "Delay between requests", 0, 120, False)
+        delay = self._validate_number(self.request_delay, "Delay between requests", 0, 120, False)
         if delay is None:
             return
 
         self._stash_service_fields()
-        if (self._needs_base_url()
-                and self.service_state[self.current_service]["api_keys"]
-                and not self.service_state[self.current_service]["base_url"]):
+        if (
+            self._needs_base_url()
+            and self.service_state[self.current_service]["api_keys"]
+            and not self.service_state[self.current_service]["base_url"]
+        ):
             wx.MessageBox(
                 "This service needs an endpoint URL. Choose a preset or "
                 "type the address, for example "
                 "https://api.groq.com/openai/v1",
-                "Settings", wx.OK | wx.ICON_ERROR, self)
+                "Settings",
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
             self.notebook.SetSelection(0)
             self.base_url.SetFocus()
             return
@@ -695,30 +755,26 @@ class SettingsDialog(wx.Dialog):
             state = self.service_state[key]
             suggestions = config.SUGGESTED_MODELS[key]
             self.settings["%s_api_keys" % key] = state["api_keys"]
-            self.settings["%s_model" % key] = (
-                state["model"] or (suggestions[0] if suggestions else ""))
+            self.settings["%s_model" % key] = state["model"] or (
+                suggestions[0] if suggestions else ""
+            )
             if key in config.SERVICES_NEEDING_BASE_URL:
                 self.settings["%s_base_url" % key] = state["base_url"]
         self.settings["pages_per_request"] = pages
         self.settings["request_delay_seconds"] = delay
-        self.settings["output_language"] = (
-            self.language.GetValue().strip() or "English")
-        self.settings["verbosity"] = (
-            ["concise", "detailed", "extensive"]
-            [self.verbosity.GetSelection()])
+        self.settings["output_language"] = self.language.GetValue().strip() or "English"
+        self.settings["verbosity"] = ["concise", "detailed", "extensive"][
+            self.verbosity.GetSelection()
+        ]
         self._stash_custom_prompt()
-        self.settings["comic_type"] = self.comic_types[
-            self.comic_type.GetSelection()]
+        self.settings["comic_type"] = self.comic_types[self.comic_type.GetSelection()]
         self.settings["custom_prompts"] = self._custom_prompts
         self.settings.pop("reading_direction", None)
-        self.settings["reader_view"] = (
-            ["book", "page", "panel"][self.reader_view.GetSelection()])
+        self.settings["reader_view"] = ["book", "page", "panel"][self.reader_view.GetSelection()]
         self.settings["show_panel_labels"] = self.panel_labels.GetValue()
         self.settings["detailed_log"] = self.detailed_log.GetValue()
-        self.settings["show_reading_options"] = (
-            self.show_reading_options.GetValue())
-        self.settings["converted_pages_one_page"] = (
-            self.one_page_converted.GetValue())
+        self.settings["show_reading_options"] = self.show_reading_options.GetValue()
+        self.settings["converted_pages_one_page"] = self.one_page_converted.GetValue()
         self.settings["check_updates_on_start"] = self.check_updates.GetValue()
         self.settings["include_beta_updates"] = self.include_betas.GetValue()
         event.Skip()  # lets the dialog close with wx.ID_OK

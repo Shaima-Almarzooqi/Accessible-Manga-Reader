@@ -1,5 +1,5 @@
 """Run the full test suite. Run before every release:
-    python run_tests.py
+python run_tests.py
 """
 
 import os

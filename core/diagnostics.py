@@ -47,13 +47,15 @@ _path = None
 # name behind for the next pattern to chew on, which produced output
 # like "[key removed] removed]".
 _SECRETS = [
-    re.compile(r"(?i)\b(api[_-]?key|authorization|x-goog-api-key|"
-               r"x-api-key)\s*[:=]\s*(bearer\s+)?\S+"),
+    re.compile(
+        r"(?i)\b(api[_-]?key|authorization|x-goog-api-key|"
+        r"x-api-key)\s*[:=]\s*(bearer\s+)?\S+"
+    ),
     re.compile(r"(?i)\bbearer\s+[0-9A-Za-z_\-.]{10,}"),
-    re.compile(r"sk-ant-[0-9A-Za-z_\-]{10,}"),         # Anthropic
-    re.compile(r"sk-or-[0-9A-Za-z_\-]{10,}"),          # OpenRouter
-    re.compile(r"AIza[0-9A-Za-z_\-]{10,}"),            # Google
-    re.compile(r"sk-[0-9A-Za-z_\-]{10,}"),             # OpenAI
+    re.compile(r"sk-ant-[0-9A-Za-z_\-]{10,}"),  # Anthropic
+    re.compile(r"sk-or-[0-9A-Za-z_\-]{10,}"),  # OpenRouter
+    re.compile(r"AIza[0-9A-Za-z_\-]{10,}"),  # Google
+    re.compile(r"sk-[0-9A-Za-z_\-]{10,}"),  # OpenAI
 ]
 _REPEATED = re.compile(r"(\[key removed\][\s\]]*)+")
 
@@ -95,9 +97,7 @@ def start(settings):
     with _lock:
         if wanted and not _enabled:
             try:
-                _path = os.path.join(
-                    logs_dir(),
-                    time.strftime("log-%Y-%m-%d-%H%M%S.txt"))
+                _path = os.path.join(logs_dir(), time.strftime("log-%Y-%m-%d-%H%M%S.txt"))
                 _enabled = True
             except Exception:
                 _enabled = False
@@ -107,9 +107,12 @@ def start(settings):
             _enabled = False
             _path = None
             return
-    write("log", "started",
-          version=getattr(config, "APP_VERSION", "?"),
-          provider=(settings or {}).get("provider", "?"))
+    write(
+        "log",
+        "started",
+        version=getattr(config, "APP_VERSION", "?"),
+        provider=(settings or {}).get("provider", "?"),
+    )
     _tidy()
 
 
@@ -123,9 +126,13 @@ def _tidy():
     try:
         folder = logs_dir()
         files = sorted(
-            (os.path.join(folder, name) for name in os.listdir(folder)
-             if name.startswith("log-") and name.endswith(".txt")),
-            key=os.path.getmtime)
+            (
+                os.path.join(folder, name)
+                for name in os.listdir(folder)
+                if name.startswith("log-") and name.endswith(".txt")
+            ),
+            key=os.path.getmtime,
+        )
         for stale in files[:-MAX_FILES]:
             os.remove(stale)
     except Exception:
@@ -148,8 +155,7 @@ def write(area, event, **fields):
             if isinstance(value, float):
                 value = round(value, 2)
             parts.append("%s=%s" % (name, redact(value)))
-        line = "%s  %-10s %-26s %s\n" % (
-            time.strftime("%H:%M:%S"), area, event, " ".join(parts))
+        line = "%s  %-10s %-26s %s\n" % (time.strftime("%H:%M:%S"), area, event, " ".join(parts))
         with _lock:
             if os.path.exists(_path) and os.path.getsize(_path) > MAX_BYTES:
                 return
@@ -165,8 +171,7 @@ def failure(area, event, error, **fields):
     """Record an exception with its traceback."""
     if not _enabled:
         return
-    write(area, event, error=type(error).__name__,
-          detail=str(error)[:300], **fields)
+    write(area, event, error=type(error).__name__, detail=str(error)[:300], **fields)
     try:
         with _lock:
             with open(_path, "a", encoding="utf-8") as handle:

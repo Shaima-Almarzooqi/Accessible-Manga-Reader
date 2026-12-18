@@ -19,8 +19,7 @@ ASK_INITIAL_BACKOFF = 4.0
 def build_ask_system_prompt(settings):
     comic_type = settings.get("comic_type", "manga")
     resolved = prompts.LEGACY_DIRECTION_MAP.get(comic_type, comic_type)
-    direction = prompts.COMIC_TYPE_TEXT.get(
-        resolved, prompts.COMIC_TYPE_TEXT["manga"])
+    direction = prompts.COMIC_TYPE_TEXT.get(resolved, prompts.COMIC_TYPE_TEXT["manga"])
     tails = prompts.TAIL_TEXT.get(resolved, prompts.TAIL_TEXT["manga"])
     language = settings.get("output_language", "English")
     return (
@@ -44,8 +43,8 @@ def build_ask_system_prompt(settings):
         "below, trust the page images and say so.\n\n"
         "For reference, the pages follow these reading conventions:\n%s"
         "\n\nHow speech is attached to a speaker in this kind of "
-        "comic:\n%s"
-        % (language, direction, tails))
+        "comic:\n%s" % (language, direction, tails)
+    )
 
 
 def build_ask_content(book, page_numbers, question, history=None):
@@ -62,32 +61,32 @@ def build_ask_content(book, page_numbers, question, history=None):
     if script_bits:
         parts.append(
             "THE EXISTING SCRIPT FOR THESE PAGES (for context; the "
-            "images are the authority):\n\n" + "\n\n".join(script_bits))
-    for earlier_question, earlier_answer in (history or []):
-        parts.append("The reader previously asked: %s\n"
-                     "You answered: %s" % (earlier_question, earlier_answer))
-    parts.append("THE READER'S QUESTION about the attached page%s (%s): %s"
-                 % ("s" if len(page_numbers) != 1 else "",
-                    ", ".join(str(n) for n in page_numbers), question))
+            "images are the authority):\n\n" + "\n\n".join(script_bits)
+        )
+    for earlier_question, earlier_answer in history or []:
+        parts.append(
+            "The reader previously asked: %s\nYou answered: %s" % (earlier_question, earlier_answer)
+        )
+    parts.append(
+        "THE READER'S QUESTION about the attached page%s (%s): %s"
+        % ("s" if len(page_numbers) != 1 else "", ", ".join(str(n) for n in page_numbers), question)
+    )
     image_paths = [book.page_image_path(n) for n in page_numbers]
-    return api_client.build_content(
-        page_numbers, image_paths, "\n\n".join(parts))
+    return api_client.build_content(page_numbers, image_paths, "\n\n".join(parts))
 
 
-def ask_question(book, settings, question, page_numbers, history=None,
-                 cancel_check=None):
+def ask_question(book, settings, question, page_numbers, history=None, cancel_check=None):
     """Send one question and return the answer text.
 
     Raises api_client.ApiError with a readable message on failure.
     """
     page_numbers = sorted(set(page_numbers))[:MAX_ASK_PAGES]
     client = api_client.set_retry_limits(
-        api_client.create_client(settings),
-        ASK_MAX_ATTEMPTS, ASK_INITIAL_BACKOFF)
+        api_client.create_client(settings), ASK_MAX_ATTEMPTS, ASK_INITIAL_BACKOFF
+    )
     system_prompt = build_ask_system_prompt(settings)
     content = build_ask_content(book, page_numbers, question, history)
-    return client.request_scripts(system_prompt, content,
-                                  cancel_check=cancel_check).strip()
+    return client.request_scripts(system_prompt, content, cancel_check=cancel_check).strip()
 
 
 import html as _html
@@ -98,8 +97,7 @@ def _inline_html(text):
     """Escape, then convert the inline markdown that models emit."""
     escaped = _html.escape(text)
     escaped = _re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", escaped)
-    escaped = _re.sub(r"(?<!\w)\*(?!\s)(.+?)(?<!\s)\*(?!\w)",
-                      r"<em>\1</em>", escaped)
+    escaped = _re.sub(r"(?<!\w)\*(?!\s)(.+?)(?<!\s)\*(?!\w)", r"<em>\1</em>", escaped)
     return escaped
 
 
@@ -113,8 +111,7 @@ def answer_to_html(text):
 
     def flush_bullets():
         if bullets:
-            blocks.append("<ul>%s</ul>"
-                          % "".join("<li>%s</li>" % b for b in bullets))
+            blocks.append("<ul>%s</ul>" % "".join("<li>%s</li>" % b for b in bullets))
             bullets.clear()
 
     for raw_line in text.splitlines():
@@ -139,11 +136,15 @@ def answer_to_html(text):
 
 WAITING_TEXT = "Waiting for the answer. This usually takes a few seconds."
 
-STOPPED_TEXT = ("Stopped before the AI answered. Your question is still in "
-                "the question box, so you can ask it again.")
+STOPPED_TEXT = (
+    "Stopped before the AI answered. Your question is still in "
+    "the question box, so you can ask it again."
+)
 
-EMPTY_TEXT = ("No questions yet. Type a question in the box above, choose "
-              "which pages the AI should look at, then select Ask.")
+EMPTY_TEXT = (
+    "No questions yet. Type a question in the box above, choose "
+    "which pages the AI should look at, then select Ask."
+)
 
 
 def conversation_html(book_title, history, pending=None):
@@ -170,8 +171,7 @@ def conversation_html(book_title, history, pending=None):
     if not exchanges:
         parts.append("<p>%s</p>" % _html.escape(EMPTY_TEXT))
     for index, (question, answer) in enumerate(exchanges, start=1):
-        parts.append("<h2>Question %d: %s</h2>"
-                     % (index, _inline_html(question)))
+        parts.append("<h2>Question %d: %s</h2>" % (index, _inline_html(question)))
         parts.append("<h3>Answer</h3>")
         parts.append(answer_to_html(answer))
     parts.append("</body></html>")

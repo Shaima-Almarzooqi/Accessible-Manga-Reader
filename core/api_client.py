@@ -1,4 +1,4 @@
-﻿"""Provider-agnostic API clients.
+"""Provider-agnostic API clients.
 
 Two providers are supported:
 
@@ -31,38 +31,50 @@ def http_hint(status):
     the user and what to do about it. Appended to error messages so
     nobody has to look up what a number like 503 indicates."""
     if status in (500, 502, 503, 504):
-        return ("This means the service's servers are temporarily "
-                "overloaded or having a problem. It is not caused by "
-                "your key or settings. Wait a few minutes and use "
-                "Process again to resume; if it keeps happening, try "
-                "again later or switch to another model or service in "
-                "Settings.")
+        return (
+            "This means the service's servers are temporarily "
+            "overloaded or having a problem. It is not caused by "
+            "your key or settings. Wait a few minutes and use "
+            "Process again to resume; if it keeps happening, try "
+            "again later or switch to another model or service in "
+            "Settings."
+        )
     if status == 429:
-        return ("This means the service received more requests than "
-                "your allowance permits. If it is a per-minute limit, "
-                "increasing the delay between requests in Settings "
-                "helps; if the daily allowance is used up, it resets "
-                "later (Gemini's at midnight Pacific time) and Process "
-                "will resume where it stopped.")
+        return (
+            "This means the service received more requests than "
+            "your allowance permits. If it is a per-minute limit, "
+            "increasing the delay between requests in Settings "
+            "helps; if the daily allowance is used up, it resets "
+            "later (Gemini's at midnight Pacific time) and Process "
+            "will resume where it stopped."
+        )
     if status in (401, 403):
-        return ("This means the service did not accept the API key. "
-                "Check the key in Settings for missing characters, or "
-                "create a new key and paste it in.")
+        return (
+            "This means the service did not accept the API key. "
+            "Check the key in Settings for missing characters, or "
+            "create a new key and paste it in."
+        )
     if status == 404:
-        return ("This usually means the model name does not exist for "
-                "your key. Use Refresh model list in Settings and pick "
-                "one from the list.")
+        return (
+            "This usually means the model name does not exist for "
+            "your key. Use Refresh model list in Settings and pick "
+            "one from the list."
+        )
     if status in (400, 413, 422):
-        return ("This usually means the request was too large or not "
-                "accepted. Lowering Pages per request in Settings "
-                "often fixes it.")
+        return (
+            "This usually means the request was too large or not "
+            "accepted. Lowering Pages per request in Settings "
+            "often fixes it."
+        )
     return ""
 
 
-NETWORK_HINT = ("This means the service could not be reached at all. "
-                "Check your internet connection; if it is working, the "
-                "service may be briefly unreachable, so try again in a "
-                "few minutes.")
+NETWORK_HINT = (
+    "This means the service could not be reached at all. "
+    "Check your internet connection; if it is working, the "
+    "service may be briefly unreachable, so try again in a "
+    "few minutes."
+)
 
 
 class ApiError(Exception):
@@ -104,21 +116,28 @@ def build_content(page_numbers, image_paths, user_text, references=()):
     """
     content = []
     if references:
-        content.append({"type": "text", "text":
-                        "REFERENCE PICTURES. The next %d images are "
-                        "pictures of individual characters, not pages. "
-                        "Do not describe them. Use them to recognise who "
-                        "is who on the pages that follow."
-                        % len(references)})
+        content.append(
+            {
+                "type": "text",
+                "text": "REFERENCE PICTURES. The next %d images are "
+                "pictures of individual characters, not pages. "
+                "Do not describe them. Use them to recognise who "
+                "is who on the pages that follow." % len(references),
+            }
+        )
         for path, name, description in references:
             label = "This is %s:" % name
             if description:
                 label = "This is %s (%s):" % (name, description)
             content.append({"type": "text", "text": label})
             content.append({"type": "image", "path": path})
-        content.append({"type": "text", "text":
-                        "END OF REFERENCE PICTURES. The images after "
-                        "this are the pages to describe."})
+        content.append(
+            {
+                "type": "text",
+                "text": "END OF REFERENCE PICTURES. The images after "
+                "this are the pages to describe.",
+            }
+        )
     for number, path in zip(page_numbers, image_paths):
         content.append({"type": "text", "text": "Page %d:" % number})
         content.append({"type": "image", "path": path})
@@ -225,8 +244,7 @@ def parse_openai_429(body_json):
     lowered = message.lower()
 
     request_too_large = False
-    match = re.search(r"limit[:\s]+([\d,]+).*?requested[:\s]+([\d,]+)",
-                      lowered, re.DOTALL)
+    match = re.search(r"limit[:\s]+([\d,]+).*?requested[:\s]+([\d,]+)", lowered, re.DOTALL)
     if match:
         try:
             limit = int(match.group(1).replace(",", ""))
@@ -238,8 +256,7 @@ def parse_openai_429(body_json):
     return {
         "message": message,
         "insufficient": "insufficient_quota" in code,
-        "is_daily": ("per day" in lowered or "(rpd)" in lowered
-                     or "tpd" in lowered),
+        "is_daily": ("per day" in lowered or "(rpd)" in lowered or "tpd" in lowered),
         "request_too_large": request_too_large,
     }
 
@@ -334,14 +351,11 @@ class GeminiClient(_RetryMixin):
         script may be, rather than a figure reasoning can quietly
         spend first.
         """
-        if (not self.send_thinking_config
-                or not self.reasons_before_answering()):
+        if not self.send_thinking_config or not self.reasons_before_answering():
             return {"maxOutputTokens": self.max_tokens}
         return {
-            "maxOutputTokens":
-                self.max_tokens + self.THINKING_HEADROOM,
-            "thinkingConfig":
-                {"thinkingBudget": self.THINKING_BUDGET},
+            "maxOutputTokens": self.max_tokens + self.THINKING_HEADROOM,
+            "thinkingConfig": {"thinkingBudget": self.THINKING_BUDGET},
         }
 
     def _build_payload(self, system_prompt, content):
@@ -350,10 +364,14 @@ class GeminiClient(_RetryMixin):
             if block["type"] == "text":
                 parts.append({"text": block["text"]})
             elif block["type"] == "image":
-                parts.append({"inline_data": {
-                    "mime_type": "image/jpeg",
-                    "data": encode_image(block["path"]),
-                }})
+                parts.append(
+                    {
+                        "inline_data": {
+                            "mime_type": "image/jpeg",
+                            "data": encode_image(block["path"]),
+                        }
+                    }
+                )
         return {
             "system_instruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": parts}],
@@ -369,16 +387,17 @@ class GeminiClient(_RetryMixin):
             raise ApiError(
                 "Gemini blocked this batch of pages (reason: %s). Try "
                 "processing again; if it persists, these pages may need a "
-                "different model." % feedback["blockReason"])
+                "different model." % feedback["blockReason"]
+            )
         candidates = data.get("candidates") or []
         if not candidates:
-            raise ApiError("Gemini returned no response for this batch.",
-                           retryable=True)
+            raise ApiError("Gemini returned no response for this batch.", retryable=True)
         candidate = candidates[0]
         if candidate.get("finishReason") == "SAFETY":
             raise ApiError(
                 "Gemini stopped mid-response on this batch for safety "
-                "filtering. Try again, or switch model in Settings.")
+                "filtering. Try again, or switch model in Settings."
+            )
         parts = candidate.get("content", {}).get("parts", [])
         text = "".join(part.get("text", "") for part in parts)
         if candidate.get("finishReason") == "MAX_TOKENS":
@@ -393,14 +412,15 @@ class GeminiClient(_RetryMixin):
                 raise ApiError(
                     "Gemini used up this batch's token allowance "
                     "before writing any of the script. Lower Pages "
-                    "per request in Settings.")
+                    "per request in Settings."
+                )
             raise ApiError(
                 "Gemini ran out of its token allowance partway "
                 "through this batch, so the script is incomplete. "
-                "Lower Pages per request in Settings.")
+                "Lower Pages per request in Settings."
+            )
         if not text.strip():
-            raise ApiError("Gemini returned an empty response.",
-                           retryable=True)
+            raise ApiError("Gemini returned an empty response.", retryable=True)
         return text
 
     def request_scripts(self, system_prompt, content, cancel_check=None):
@@ -419,8 +439,7 @@ class GeminiClient(_RetryMixin):
             if cancel_check and cancel_check():
                 raise ApiError("Cancelled.")
             try:
-                response = requests.post(
-                    url, headers=headers, json=payload, timeout=600)
+                response = requests.post(url, headers=headers, json=payload, timeout=600)
             except requests.RequestException as error:
                 last_error = "network error: %s. %s" % (error, NETWORK_HINT)
                 if attempt == self.MAX_ATTEMPTS:
@@ -451,24 +470,23 @@ class GeminiClient(_RetryMixin):
                 raise ApiError(
                     "Gemini rejected the API key. Check your Gemini API key "
                     "in Settings (get a free key at aistudio.google.com).",
-                    key_exhausted=True)
+                    key_exhausted=True,
+                )
             if response.status_code == 404:
                 raise ApiError(
                     "Gemini model '%s' was not found. Check the model name "
-                    "in Settings." % self.model)
+                    "in Settings." % self.model
+                )
             if response.status_code == 400:
                 detail = readable_error(response)
-                if (self.send_thinking_config
-                        and "thinking" in detail.lower()):
+                if self.send_thinking_config and "thinking" in detail.lower():
                     # This model does not take the reasoning cap.
                     # Drop it and ask again rather than failing
                     # the batch over a setting we added.
                     self.send_thinking_config = False
-                    payload = self._build_payload(
-                        system_prompt, content)
+                    payload = self._build_payload(system_prompt, content)
                     continue
-                raise ApiError(
-                    "Gemini rejected the request: %s" % detail)
+                raise ApiError("Gemini rejected the request: %s" % detail)
             if response.status_code == 429:
                 try:
                     body = response.json()
@@ -476,10 +494,14 @@ class GeminiClient(_RetryMixin):
                     body = {}
                 message, retry_seconds, is_daily = parse_gemini_429(body)
                 diagnostics.write(
-                    "api", "rate limited", service="gemini",
-                    model=self.model, daily=is_daily,
+                    "api",
+                    "rate limited",
+                    service="gemini",
+                    model=self.model,
+                    daily=is_daily,
                     zero_allowance=gemini_allowance_is_zero(body),
-                    retry_seconds=retry_seconds)
+                    retry_seconds=retry_seconds,
+                )
                 if gemini_allowance_is_zero(body):
                     # Not a quota that resets, so no reset time is
                     # given. This is a verdict on the model's tier,
@@ -487,7 +509,8 @@ class GeminiClient(_RetryMixin):
                     # would only repeat the same answer.
                     raise ApiError(
                         "This model is not available on your API key. "
-                        "Choose another model in Settings.")
+                        "Choose another model in Settings."
+                    )
                 if is_daily:
                     raise ApiError(
                         "Gemini's daily free-tier quota for this model is "
@@ -495,11 +518,14 @@ class GeminiClient(_RetryMixin):
                         "progress is saved, so use Process again after the "
                         "reset (or switch to a model with a higher daily "
                         "limit, like a flash-lite model). Google's "
-                        "explanation: %s" % message, key_exhausted=True)
+                        "explanation: %s" % message,
+                        key_exhausted=True,
+                    )
                 if self.rotate_on_rate_limit:
                     raise ApiError(
-                        "Gemini is limiting how often this key may be "
-                        "used right now. %s" % message, key_exhausted=True)
+                        "Gemini is limiting how often this key may be used right now. %s" % message,
+                        key_exhausted=True,
+                    )
                 last_error = "rate limit: %s. %s" % (message, http_hint(429))
                 if attempt == self.MAX_ATTEMPTS:
                     break
@@ -508,24 +534,24 @@ class GeminiClient(_RetryMixin):
                 delay *= 2
                 continue
             if response.status_code in (500, 502, 503, 504):
-                last_error = ("HTTP %d. %s" % (
-                    response.status_code,
-                    http_hint(response.status_code)))
+                last_error = "HTTP %d. %s" % (response.status_code, http_hint(response.status_code))
                 if attempt == self.MAX_ATTEMPTS:
                     break
                 self._wait(delay, cancel_check)
                 delay *= 2
                 continue
-            raise ApiError("Gemini request failed: HTTP %d. %s %s"
-                           % (response.status_code,
-                              readable_error(response),
-                              http_hint(response.status_code)))
+            raise ApiError(
+                "Gemini request failed: HTTP %d. %s %s"
+                % (response.status_code, readable_error(response), http_hint(response.status_code))
+            )
 
         raise ApiError(
             "Request failed after %d attempts. Last error: %s. Your "
             "progress is saved; use Process again later to resume. If this "
             "was a daily rate limit, it resets at midnight Pacific time."
-            % (self.MAX_ATTEMPTS, last_error), key_exhausted=True)
+            % (self.MAX_ATTEMPTS, last_error),
+            key_exhausted=True,
+        )
 
 
 class AnthropicClient(_RetryMixin):
@@ -546,14 +572,16 @@ class AnthropicClient(_RetryMixin):
             if block["type"] == "text":
                 blocks.append({"type": "text", "text": block["text"]})
             elif block["type"] == "image":
-                blocks.append({
-                    "type": "image",
-                    "source": {
-                        "type": "base64",
-                        "media_type": "image/jpeg",
-                        "data": encode_image(block["path"]),
-                    },
-                })
+                blocks.append(
+                    {
+                        "type": "image",
+                        "source": {
+                            "type": "base64",
+                            "media_type": "image/jpeg",
+                            "data": encode_image(block["path"]),
+                        },
+                    }
+                )
         return {
             "model": self.model,
             "max_tokens": self.max_tokens,
@@ -564,11 +592,12 @@ class AnthropicClient(_RetryMixin):
     @staticmethod
     def extract_text(data):
         if data.get("stop_reason") == "refusal":
-            raise ApiError(
-                "Claude declined to process this batch of pages.")
-        text = "".join(block.get("text", "")
-                       for block in data.get("content", [])
-                       if block.get("type") == "text")
+            raise ApiError("Claude declined to process this batch of pages.")
+        text = "".join(
+            block.get("text", "")
+            for block in data.get("content", [])
+            if block.get("type") == "text"
+        )
         # A cut-off reply still parses: the pages that did arrive
         # would be saved and the rest lost without a word, and a
         # resume would skip them because they are recorded as done.
@@ -579,11 +608,13 @@ class AnthropicClient(_RetryMixin):
                 raise ApiError(
                     "Claude used up this batch's token allowance "
                     "before writing any of the script. Lower Pages "
-                    "per request in Settings.")
+                    "per request in Settings."
+                )
             raise ApiError(
                 "Claude ran out of its token allowance partway "
                 "through this batch, so the script is incomplete. "
-                "Lower Pages per request in Settings.")
+                "Lower Pages per request in Settings."
+            )
         if not text.strip():
             raise ApiError("Claude returned an empty response.")
         return text
@@ -604,8 +635,7 @@ class AnthropicClient(_RetryMixin):
             if cancel_check and cancel_check():
                 raise ApiError("Cancelled.")
             try:
-                response = requests.post(
-                    self.URL, headers=headers, json=payload, timeout=600)
+                response = requests.post(self.URL, headers=headers, json=payload, timeout=600)
             except requests.RequestException as error:
                 last_error = "network error: %s. %s" % (error, NETWORK_HINT)
                 if attempt == self.MAX_ATTEMPTS:
@@ -622,45 +652,46 @@ class AnthropicClient(_RetryMixin):
             if response.status_code in (401, 403):
                 raise ApiError(
                     "Claude rejected the API key. Check the API keys for "
-                    "this service in Settings: %s"
-                    % readable_error(response), key_exhausted=True)
+                    "this service in Settings: %s" % readable_error(response),
+                    key_exhausted=True,
+                )
             if response.status_code == 404:
                 raise ApiError(
                     "Claude does not have a model called '%s'. Use the "
                     "Refresh model list button in Settings to see what "
-                    "your key can use." % self.model)
+                    "your key can use." % self.model
+                )
             if response.status_code == 400:
-                raise ApiError(
-                    "Claude rejected the request: %s"
-                    % readable_error(response))
+                raise ApiError("Claude rejected the request: %s" % readable_error(response))
             if response.status_code in (429, 500, 502, 503, 529):
                 if response.status_code == 429 and self.rotate_on_rate_limit:
                     raise ApiError(
                         "Claude is limiting how often this key may be "
                         "used right now. %s" % readable_error(response),
-                        key_exhausted=True)
+                        key_exhausted=True,
+                    )
                 last_error = readable_error(response)
                 if attempt == self.MAX_ATTEMPTS:
                     break
                 wait = delay
                 if response.status_code == 429:
                     try:
-                        wait = max(delay,
-                                   float(response.headers.get("retry-after")))
+                        wait = max(delay, float(response.headers.get("retry-after")))
                     except (TypeError, ValueError):
                         pass
                 self._wait(min(wait, 120), cancel_check)
                 delay *= 2
                 continue
-            raise ApiError("Claude request failed: HTTP %d. %s %s"
-                           % (response.status_code,
-                              readable_error(response),
-                              http_hint(response.status_code)))
+            raise ApiError(
+                "Claude request failed: HTTP %d. %s %s"
+                % (response.status_code, readable_error(response), http_hint(response.status_code))
+            )
 
         raise ApiError(
             "Request failed after %d attempts. Last error: %s. Your "
-            "progress is saved; use Process again to resume."
-            % (self.MAX_ATTEMPTS, last_error), key_exhausted=True)
+            "progress is saved; use Process again to resume." % (self.MAX_ATTEMPTS, last_error),
+            key_exhausted=True,
+        )
 
 
 class OpenAIClient(_RetryMixin):
@@ -690,10 +721,14 @@ class OpenAIClient(_RetryMixin):
             if block["type"] == "text":
                 parts.append({"type": "text", "text": block["text"]})
             elif block["type"] == "image":
-                parts.append({"type": "image_url", "image_url": {
-                    "url": "data:image/jpeg;base64," +
-                           encode_image(block["path"]),
-                }})
+                parts.append(
+                    {
+                        "type": "image_url",
+                        "image_url": {
+                            "url": "data:image/jpeg;base64," + encode_image(block["path"]),
+                        },
+                    }
+                )
         return {
             "model": self.model,
             "messages": [
@@ -713,7 +748,8 @@ class OpenAIClient(_RetryMixin):
             raise ApiError(
                 "The service's content filter stopped this batch of "
                 "pages. Try again, or switch model or service in "
-                "Settings.")
+                "Settings."
+            )
         text = (choice.get("message") or {}).get("content") or ""
         # A cut-off reply still parses: the pages that did arrive
         # would be saved and the rest lost without a word, and a
@@ -725,11 +761,13 @@ class OpenAIClient(_RetryMixin):
                 raise ApiError(
                     "The service used up this batch's token "
                     "allowance before writing any of the script. "
-                    "Lower Pages per request in Settings.")
+                    "Lower Pages per request in Settings."
+                )
             raise ApiError(
                 "The service ran out of its token allowance partway "
                 "through this batch, so the script is incomplete. "
-                "Lower Pages per request in Settings.")
+                "Lower Pages per request in Settings."
+            )
         if not text.strip():
             raise ApiError("The service returned an empty response.")
         return text
@@ -749,8 +787,7 @@ class OpenAIClient(_RetryMixin):
             if cancel_check and cancel_check():
                 raise ApiError("Cancelled.")
             try:
-                response = requests.post(
-                    self.URL, headers=headers, json=payload, timeout=600)
+                response = requests.post(self.URL, headers=headers, json=payload, timeout=600)
             except requests.RequestException as error:
                 last_error = "network error: %s. %s" % (error, NETWORK_HINT)
                 if attempt == self.MAX_ATTEMPTS:
@@ -763,25 +800,25 @@ class OpenAIClient(_RetryMixin):
                 try:
                     return self.extract_text(response.json())
                 except ValueError:
-                    raise ApiError(
-                        "%s returned an unreadable response."
-                        % self.SERVICE_NAME)
+                    raise ApiError("%s returned an unreadable response." % self.SERVICE_NAME)
             if response.status_code in (401, 403):
                 # 403 is this key lacking access to the model or the
                 # project, which another key may well have.
                 raise ApiError(
                     "%s rejected the API key. Check the API keys for "
-                    "this service in Settings."
-                    % self.SERVICE_NAME, key_exhausted=True)
+                    "this service in Settings." % self.SERVICE_NAME,
+                    key_exhausted=True,
+                )
             if response.status_code == 404:
                 raise ApiError(
                     "%s does not have a model called '%s'. Use the "
                     "Refresh model list button in Settings to see what "
-                    "your key can use." % (self.SERVICE_NAME, self.model))
+                    "your key can use." % (self.SERVICE_NAME, self.model)
+                )
             if response.status_code == 400:
                 raise ApiError(
-                    "%s rejected the request: %s"
-                    % (self.SERVICE_NAME, readable_error(response)))
+                    "%s rejected the request: %s" % (self.SERVICE_NAME, readable_error(response))
+                )
             if response.status_code == 429:
                 try:
                     body = response.json()
@@ -795,8 +832,9 @@ class OpenAIClient(_RetryMixin):
                         "can never succeed until it is funded. Note that a "
                         "ChatGPT Plus subscription does NOT include API "
                         "usage -- API credit is bought separately at "
-                        "platform.openai.com. OpenAI's explanation: %s"
-                        % message, key_exhausted=True)
+                        "platform.openai.com. OpenAI's explanation: %s" % message,
+                        key_exhausted=True,
+                    )
                 if info["request_too_large"]:
                     raise ApiError(
                         "A single batch of pages needs more tokens than "
@@ -804,8 +842,8 @@ class OpenAIClient(_RetryMixin):
                         "model %s, so retrying cannot help. Lower Pages "
                         "per request in Settings (try 1 or 2 -- each page "
                         "image costs thousands of tokens), or use a model "
-                        "with higher limits. OpenAI's explanation: %s"
-                        % (self.model, message))
+                        "with higher limits. OpenAI's explanation: %s" % (self.model, message)
+                    )
                 if info["is_daily"]:
                     raise ApiError(
                         "OpenAI's daily limit for model %s on your account "
@@ -813,12 +851,14 @@ class OpenAIClient(_RetryMixin):
                         "Your progress is saved -- use Process again "
                         "later, or switch model or service in Settings. "
                         "OpenAI's explanation: %s" % (self.model, message),
-                        key_exhausted=True)
+                        key_exhausted=True,
+                    )
                 if self.rotate_on_rate_limit:
                     raise ApiError(
                         "%s is limiting how often this key may be used "
                         "right now. %s" % (self.SERVICE_NAME, message),
-                        key_exhausted=True)
+                        key_exhausted=True,
+                    )
                 last_error = "rate limit: %s. %s" % (message, http_hint(429))
                 if attempt == self.MAX_ATTEMPTS:
                     break
@@ -831,23 +871,27 @@ class OpenAIClient(_RetryMixin):
                 delay *= 2
                 continue
             if response.status_code in (500, 502, 503, 504):
-                last_error = ("HTTP %d. %s" % (
-                    response.status_code,
-                    http_hint(response.status_code)))
+                last_error = "HTTP %d. %s" % (response.status_code, http_hint(response.status_code))
                 if attempt == self.MAX_ATTEMPTS:
                     break
                 self._wait(delay, cancel_check)
                 delay *= 2
                 continue
-            raise ApiError("%s request failed: HTTP %d. %s %s"
-                           % (self.SERVICE_NAME, response.status_code,
-                              readable_error(response),
-                              http_hint(response.status_code)))
+            raise ApiError(
+                "%s request failed: HTTP %d. %s %s"
+                % (
+                    self.SERVICE_NAME,
+                    response.status_code,
+                    readable_error(response),
+                    http_hint(response.status_code),
+                )
+            )
 
         raise ApiError(
             "Request failed after %d attempts. Last error: %s. Your "
-            "progress is saved; use Process again to resume."
-            % (self.MAX_ATTEMPTS, last_error), key_exhausted=True)
+            "progress is saved; use Process again to resume." % (self.MAX_ATTEMPTS, last_error),
+            key_exhausted=True,
+        )
 
 
 class OpenRouterClient(OpenAIClient):
@@ -891,8 +935,7 @@ class RotatingClient:
 
     def _client_for(self, index):
         if index not in self._cache:
-            client = self.client_class(
-                self.api_keys[index], self.model, max_tokens=self.max_tokens)
+            client = self.client_class(self.api_keys[index], self.model, max_tokens=self.max_tokens)
             for attribute, value in self.retry_overrides.items():
                 setattr(client, attribute, value)
             self._cache[index] = client
@@ -912,24 +955,35 @@ class RotatingClient:
         problems = []
         if len(self.api_keys) > 1:
             answer = self._try_each_key(
-                system_prompt, content, cancel_check, problems,
-                hand_back_rate_limits=True)
+                system_prompt, content, cancel_check, problems, hand_back_rate_limits=True
+            )
             if answer is not None:
                 return answer
         answer = self._try_each_key(
-            system_prompt, content, cancel_check, problems,
-            hand_back_rate_limits=False, keys_to_try=1)
+            system_prompt,
+            content,
+            cancel_check,
+            problems,
+            hand_back_rate_limits=False,
+            keys_to_try=1,
+        )
         if answer is not None:
             return answer
         raise ApiError(
             "All %d API keys for this service are unavailable. Keys "
             "from the same project share one quota; keys from separate "
-            "projects have their own. Details -- %s"
-            % (len(self.api_keys), " | ".join(problems)))
+            "projects have their own. Details -- %s" % (len(self.api_keys), " | ".join(problems))
+        )
 
-
-    def _try_each_key(self, system_prompt, content, cancel_check, problems,
-                      hand_back_rate_limits, keys_to_try=None):
+    def _try_each_key(
+        self,
+        system_prompt,
+        content,
+        cancel_check,
+        problems,
+        hand_back_rate_limits,
+        keys_to_try=None,
+    ):
         """One sweep through the keys. Returns the reply, or None if
         every key tried refused in a way another key might survive."""
         rounds = keys_to_try or len(self.api_keys)
@@ -937,8 +991,7 @@ class RotatingClient:
             client = self._client_for(self.index)
             client.rotate_on_rate_limit = hand_back_rate_limits
             try:
-                return client.request_scripts(
-                    system_prompt, content, cancel_check=cancel_check)
+                return client.request_scripts(system_prompt, content, cancel_check=cancel_check)
             except ApiError as error:
                 if not getattr(error, "key_exhausted", False):
                     raise  # not key-specific (cancelled, bad request, ...)
@@ -947,8 +1000,7 @@ class RotatingClient:
                     raise
                 self.index = (self.index + 1) % len(self.api_keys)
                 if attempt < rounds - 1 and self.on_key_switch:
-                    self.on_key_switch(self.index + 1, len(self.api_keys),
-                                       str(error))
+                    self.on_key_switch(self.index + 1, len(self.api_keys), str(error))
         return None
 
 
@@ -958,8 +1010,7 @@ def set_retry_limits(client, max_attempts, initial_backoff):
     policy than batch processing does.
     """
     if isinstance(client, RotatingClient):
-        client.retry_overrides = {"MAX_ATTEMPTS": max_attempts,
-                                  "INITIAL_BACKOFF": initial_backoff}
+        client.retry_overrides = {"MAX_ATTEMPTS": max_attempts, "INITIAL_BACKOFF": initial_backoff}
         for cached in client._cache.values():
             cached.MAX_ATTEMPTS = max_attempts
             cached.INITIAL_BACKOFF = initial_backoff
@@ -977,8 +1028,7 @@ def set_retry_limits(client, max_attempts, initial_backoff):
 # Families that clearly cannot read manga pages. Exclusion rather than
 # positive vision detection, so a capable model is never hidden. The
 # settings box stays editable, so an excluded model can still be typed.
-_GEMINI_EXCLUDE = ("embedding", "tts", "image-generation", "audio",
-                   "moderation")
+_GEMINI_EXCLUDE = ("embedding", "tts", "image-generation", "audio", "moderation")
 
 
 def _version_key(name):
@@ -992,8 +1042,7 @@ def _version_key(name):
     Splitting on digits alternates text and number, so two keys
     always compare text against text and number against number.
     """
-    return [int(part) if part.isdigit() else part
-            for part in re.split(r"(\d+)", name)]
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name)]
 
 
 def parse_gemini_model_list(data):
@@ -1003,7 +1052,7 @@ def parse_gemini_model_list(data):
             continue
         name = entry.get("name", "")
         if name.startswith("models/"):
-            name = name[len("models/"):]
+            name = name[len("models/") :]
         lowered = name.lower()
         if any(word in lowered for word in _GEMINI_EXCLUDE):
             continue
@@ -1012,9 +1061,21 @@ def parse_gemini_model_list(data):
     return sorted(set(models), key=_version_key, reverse=True)
 
 
-_OPENAI_EXCLUDE = ("embedding", "whisper", "tts", "dall-e", "audio",
-                   "realtime", "moderation", "image", "transcribe",
-                   "davinci", "babbage", "codex", "search")
+_OPENAI_EXCLUDE = (
+    "embedding",
+    "whisper",
+    "tts",
+    "dall-e",
+    "audio",
+    "realtime",
+    "moderation",
+    "image",
+    "transcribe",
+    "davinci",
+    "babbage",
+    "codex",
+    "search",
+)
 
 
 def parse_openai_model_list(data):
@@ -1057,8 +1118,7 @@ def parse_openai_compatible_model_list(data, vision_only=False):
 
 
 def parse_anthropic_model_list(data):
-    models = [entry.get("id", "") for entry in data.get("data", [])
-              if entry.get("id")]
+    models = [entry.get("id", "") for entry in data.get("data", []) if entry.get("id")]
     return sorted(set(models), key=_version_key, reverse=True)
 
 
@@ -1081,21 +1141,24 @@ def check_keys(service, api_keys, base_url="", fetch=None):
     results = []
     for position, api_key in enumerate(api_keys, start=1):
         if not (api_key or "").strip():
-            results.append({"position": position, "working": False,
-                            "detail": "empty"})
+            results.append({"position": position, "working": False, "detail": "empty"})
             continue
         try:
             models = fetch(service, api_key, base_url=base_url)
         except ApiError as error:
-            results.append({"position": position, "working": False,
-                            "detail": str(error)})
+            results.append({"position": position, "working": False, "detail": str(error)})
         except Exception as error:  # network down, bad URL, ...
-            results.append({"position": position, "working": False,
-                            "detail": "%s: %s" % (type(error).__name__,
-                                                  error)})
+            results.append(
+                {
+                    "position": position,
+                    "working": False,
+                    "detail": "%s: %s" % (type(error).__name__, error),
+                }
+            )
         else:
-            results.append({"position": position, "working": True,
-                            "detail": "%d models" % len(models)})
+            results.append(
+                {"position": position, "working": True, "detail": "%d models" % len(models)}
+            )
     return results
 
 
@@ -1112,14 +1175,20 @@ def describe_key_check(results):
         return "No API keys are saved for this service."
     lines = []
     for result in results:
-        lines.append("Key %d: %s. %s"
-                     % (result["position"],
-                        "accepted" if result["working"] else "not accepted",
-                        result["detail"]))
+        lines.append(
+            "Key %d: %s. %s"
+            % (
+                result["position"],
+                "accepted" if result["working"] else "not accepted",
+                result["detail"],
+            )
+        )
     accepted = sum(1 for r in results if r["working"])
-    lines.insert(0, "%d of %d keys accepted. This does not check how "
-                    "much quota a key has left."
-                 % (accepted, len(results)))
+    lines.insert(
+        0,
+        "%d of %d keys accepted. This does not check how "
+        "much quota a key has left." % (accepted, len(results)),
+    )
     return "\n".join(lines)
 
 
@@ -1134,43 +1203,50 @@ def fetch_models(service, api_key, base_url=""):
     import requests
 
     if not api_key:
-        raise ApiError("Enter the API key for this service first, then "
-                       "refresh the model list.")
+        raise ApiError("Enter the API key for this service first, then refresh the model list.")
     try:
         if service == "openrouter":
             response = requests.get(
                 "https://openrouter.ai/api/v1/models",
-                headers={"Authorization": "Bearer " + api_key}, timeout=30)
+                headers={"Authorization": "Bearer " + api_key},
+                timeout=30,
+            )
+
             # OpenRouter carries hundreds of models, most text-only, so
             # keep only those that can actually read a manga page.
             def parser(data):
-                return parse_openai_compatible_model_list(
-                    data, vision_only=True)
+                return parse_openai_compatible_model_list(data, vision_only=True)
         elif service == "custom":
             if not base_url.strip():
                 raise ApiError(
-                    "Enter the endpoint URL for this service first, then "
-                    "refresh the model list.")
+                    "Enter the endpoint URL for this service first, then refresh the model list."
+                )
             response = requests.get(
                 base_url.strip().rstrip("/") + "/models",
-                headers={"Authorization": "Bearer " + api_key}, timeout=30)
+                headers={"Authorization": "Bearer " + api_key},
+                timeout=30,
+            )
             parser = parse_openai_compatible_model_list
         elif service == "gemini":
             response = requests.get(
-                "https://generativelanguage.googleapis.com/v1beta/models"
-                "?pageSize=200",
-                headers={"x-goog-api-key": api_key}, timeout=30)
+                "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200",
+                headers={"x-goog-api-key": api_key},
+                timeout=30,
+            )
             parser = parse_gemini_model_list
         elif service == "openai":
             response = requests.get(
                 "https://api.openai.com/v1/models",
-                headers={"Authorization": "Bearer " + api_key}, timeout=30)
+                headers={"Authorization": "Bearer " + api_key},
+                timeout=30,
+            )
             parser = parse_openai_model_list
         elif service == "anthropic":
             response = requests.get(
                 "https://api.anthropic.com/v1/models?limit=100",
-                headers={"x-api-key": api_key,
-                         "anthropic-version": "2023-06-01"}, timeout=30)
+                headers={"x-api-key": api_key, "anthropic-version": "2023-06-01"},
+                timeout=30,
+            )
             parser = parse_anthropic_model_list
         else:
             raise ApiError("Unknown service: %s" % service)
@@ -1178,12 +1254,12 @@ def fetch_models(service, api_key, base_url=""):
         raise ApiError("Could not reach the service: %s" % error)
 
     if response.status_code in (401, 403):
-        raise ApiError("The service rejected the API key. %s"
-                       % http_hint(response.status_code))
+        raise ApiError("The service rejected the API key. %s" % http_hint(response.status_code))
     if response.status_code != 200:
-        raise ApiError("The service returned HTTP %d: %s %s"
-                       % (response.status_code, readable_error(response),
-                          http_hint(response.status_code)))
+        raise ApiError(
+            "The service returned HTTP %d: %s %s"
+            % (response.status_code, readable_error(response), http_hint(response.status_code))
+        )
     try:
         models = parser(response.json())
     except ValueError:
@@ -1194,17 +1270,19 @@ def fetch_models(service, api_key, base_url=""):
 
 
 MISSING_KEY_MESSAGES = {
-    "gemini": ("No Gemini API key is set. Get a free key at "
-               "aistudio.google.com and enter it in Settings."),
-    "openrouter": ("No OpenRouter API key is set. Sign up free at "
-                   "openrouter.ai (no credit card needed), create a key, "
-                   "and enter it in Settings."),
-    "anthropic": ("No Claude API key is set. Enter one in Settings, or "
-                  "switch the AI service."),
-    "openai": ("No OpenAI API key is set. Enter one in Settings, or "
-               "switch the AI service."),
-    "custom": ("No API key is set for this service. Enter one in "
-               "Settings, or switch the AI service."),
+    "gemini": (
+        "No Gemini API key is set. Get a free key at aistudio.google.com and enter it in Settings."
+    ),
+    "openrouter": (
+        "No OpenRouter API key is set. Sign up free at "
+        "openrouter.ai (no credit card needed), create a key, "
+        "and enter it in Settings."
+    ),
+    "anthropic": ("No Claude API key is set. Enter one in Settings, or switch the AI service."),
+    "openai": ("No OpenAI API key is set. Enter one in Settings, or switch the AI service."),
+    "custom": (
+        "No API key is set for this service. Enter one in Settings, or switch the AI service."
+    ),
 }
 
 
@@ -1230,24 +1308,24 @@ def create_client(settings):
     if not keys:
         # A local model server needs no credentials; send a placeholder
         # so the OpenAI-style Authorization header is well formed.
-        if (provider == "custom"
-                and config.is_local_endpoint(settings.get("custom_base_url"))):
+        if provider == "custom" and config.is_local_endpoint(settings.get("custom_base_url")):
             keys = ["local"]
         else:
             raise ApiError(MISSING_KEY_MESSAGES[provider])
     model = settings.get("%s_model" % provider)
     if not model:
         raise ApiError(
-            "No model is set for this service. Enter one in Settings, or "
-            "use Refresh model list.")
+            "No model is set for this service. Enter one in Settings, or use Refresh model list."
+        )
     client_class = clients[provider]
     if provider == "custom":
         base_url = (settings.get("custom_base_url") or "").strip()
         if not base_url:
             raise ApiError(
                 "This service needs an endpoint URL. Enter it in Settings "
-                "(for example https://api.groq.com/openai/v1).")
+                "(for example https://api.groq.com/openai/v1)."
+            )
         client_class = functools.partial(OpenAIClient, base_url=base_url)
     return RotatingClient(
-        client_class, keys, model,
-        max_tokens=int(settings.get("max_tokens", 8000)))
+        client_class, keys, model, max_tokens=int(settings.get("max_tokens", 8000))
+    )

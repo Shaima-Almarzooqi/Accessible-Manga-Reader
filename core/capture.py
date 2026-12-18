@@ -1,4 +1,4 @@
-﻿"""Cutting reference pictures of characters out of the reader's pages.
+"""Cutting reference pictures of characters out of the reader's pages.
 
 The bank works because the model is shown what a character looks like:
 measured on one volume, a page read with the series' pictures named
@@ -50,8 +50,8 @@ PROMPT = (
 )
 
 MAX_PER_RUN = 6
-MIN_SIDE = 40           # pixels; smaller crops show nothing useful
-PADDING = 0.06          # a little room around the box
+MIN_SIDE = 40  # pixels; smaller crops show nothing useful
+PADDING = 0.06  # a little room around the box
 
 
 def parse_boxes(text):
@@ -70,7 +70,7 @@ def parse_boxes(text):
     if start == -1 or end <= start:
         return []
     try:
-        data = json.loads(candidate[start:end + 1])
+        data = json.loads(candidate[start : end + 1])
     except ValueError:
         return []
     if not isinstance(data, list):
@@ -94,10 +94,14 @@ def parse_boxes(text):
             page = int(item.get("page", 0))
         except (TypeError, ValueError):
             page = 0
-        out.append({"name": name,
-                    "description": str(item.get("description", "")).strip(),
-                    "page": page,
-                    "box": (top, left, bottom, right)})
+        out.append(
+            {
+                "name": name,
+                "description": str(item.get("description", "")).strip(),
+                "page": page,
+                "box": (top, left, bottom, right),
+            }
+        )
     return out
 
 
@@ -160,16 +164,17 @@ def store(record, book, boxes, page_paths):
         if not page_path or not os.path.exists(page_path):
             continue
         filename = "%s-%d.png" % (series.slug(name), item.get("page", 0))
-        if not crop_from_page(page_path, item["box"],
-                              os.path.join(folder, filename)):
+        if not crop_from_page(page_path, item["box"], os.path.join(folder, filename)):
             continue
-        source = "%s, page %d" % (book.title or "this book",
-                                  item.get("page", 0))
-        series.add_picture(record, name, filename,
-                           item.get("description", ""), source)
-        diagnostics.write("bank", "picture saved", character=name,
-                          page=item.get("page", 0),
-                          box=",".join(str(int(v)) for v in item["box"]),
-                          described=bool(item.get("description")))
+        source = "%s, page %d" % (book.title or "this book", item.get("page", 0))
+        series.add_picture(record, name, filename, item.get("description", ""), source)
+        diagnostics.write(
+            "bank",
+            "picture saved",
+            character=name,
+            page=item.get("page", 0),
+            box=",".join(str(int(v)) for v in item["box"]),
+            described=bool(item.get("description")),
+        )
         saved.append(name)
     return saved

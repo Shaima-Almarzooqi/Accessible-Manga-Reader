@@ -1,4 +1,4 @@
-﻿"""The application icon, for every window with a title bar."""
+"""The application icon, for every window with a title bar."""
 
 import os
 import sys
@@ -10,7 +10,8 @@ NAME = "AccessibleMangaReader.ico"
 
 def icon_path():
     base = getattr(sys, "_MEIPASS", "") or os.path.dirname(
-        os.path.dirname(os.path.abspath(__file__)))
+        os.path.dirname(os.path.abspath(__file__))
+    )
     return os.path.join(base, "assets", NAME)
 
 
@@ -24,4 +25,3 @@ def apply_to(frame):
         frame.SetIcon(wx.Icon(path, wx.BITMAP_TYPE_ICO))
     except Exception:
         pass
-

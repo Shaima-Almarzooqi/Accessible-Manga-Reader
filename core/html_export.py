@@ -1,4 +1,4 @@
-﻿"""Build an HTML document of a processed book for reading in a web
+"""Build an HTML document of a processed book for reading in a web
 browser, where screen reader browse mode gives heading navigation for
 free: H jumps to the next heading, 2 to the next page, 3 to the next
 panel.
@@ -27,8 +27,7 @@ p { margin: 0.4em 0; }
 
 
 def _paragraphs(text):
-    lines = [html.escape(line.strip())
-             for line in text.splitlines() if line.strip()]
+    lines = [html.escape(line.strip()) for line in text.splitlines() if line.strip()]
     # dir="auto" lets each line take its direction from its own first
     # strong character. A book's text and the app's current output
     # language can disagree -- an English book exported while the
@@ -40,8 +39,7 @@ def _paragraphs(text):
 
 def build_html(book, show_panel_labels=True, language="en"):
     """Return a complete HTML document for the whole book."""
-    show_panel_labels = library.show_panel_labels_for(
-        book, show_panel_labels)
+    show_panel_labels = library.show_panel_labels_for(book, show_panel_labels)
     language = config.language_code(language)
     direction = "rtl" if config.is_rtl(language) else "ltr"
     title = html.escape(book.title or "Book")
@@ -50,8 +48,7 @@ def build_html(book, show_panel_labels=True, language="en"):
     # right way round.
     opening = '<html dir="%s">' % direction
     if language:
-        opening = ('<html lang="%s" dir="%s">'
-                   % (html.escape(language), direction))
+        opening = '<html lang="%s" dir="%s">' % (html.escape(language), direction)
     parts = [
         "<!DOCTYPE html>",
         opening,
@@ -64,8 +61,7 @@ def build_html(book, show_panel_labels=True, language="en"):
         '<h1 dir="auto">%s</h1>' % title,
     ]
     for number in range(1, book.page_count + 1):
-        parts.append('<h2 dir="auto">Page %d of %d</h2>'
-                     % (number, book.page_count))
+        parts.append('<h2 dir="auto">Page %d of %d</h2>' % (number, book.page_count))
         script = book.scripts.get(number)
         if not script:
             parts.append('<p dir="auto">(This page has not been processed yet.)</p>')

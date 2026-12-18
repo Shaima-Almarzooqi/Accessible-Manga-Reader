@@ -1,4 +1,4 @@
-﻿"""Core test suite.
+"""Core test suite.
 
 Run with:  python -m tests.test_core   (from the project root)
 or:        python run_tests.py
@@ -37,7 +37,9 @@ class TestApplicationIcon(unittest.TestCase):
     def test_icon_has_every_windows_size(self):
         path = os.path.join(
             os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-            "assets", "AccessibleMangaReader.ico")
+            "assets",
+            "AccessibleMangaReader.ico",
+        )
         self.assertTrue(os.path.isfile(path))
         expected = {(size, size) for size in (16, 24, 32, 48, 64, 128, 256)}
         with Image.open(path) as icon:
@@ -54,8 +56,7 @@ class TestNaturalSort(unittest.TestCase):
     def test_mixed_case_and_nesting(self):
         names = ["Ch01/P002.png", "Ch01/P001.png", "ch01/p010.png"]
         names.sort(key=extract.natural_sort_key)
-        self.assertEqual(
-            names, ["Ch01/P001.png", "Ch01/P002.png", "ch01/p010.png"])
+        self.assertEqual(names, ["Ch01/P001.png", "Ch01/P002.png", "ch01/p010.png"])
 
 
 class WorkspaceTestCase(unittest.TestCase):
@@ -93,8 +94,7 @@ class TestArchiveExtraction(WorkspaceTestCase):
             make_test_image(4000, 6000).save(buffer, "PNG")
             zf.writestr("p1.png", buffer.getvalue())
         extract.extract_archive(cbz, self.workspace, max_dim=1568)
-        image = Image.open(
-            os.path.join(self.workspace, "pages", "0001.jpg"))
+        image = Image.open(os.path.join(self.workspace, "pages", "0001.jpg"))
         self.assertLessEqual(max(image.size), 1568)
 
     def test_image_batch_extraction(self):
@@ -106,12 +106,12 @@ class TestArchiveExtraction(WorkspaceTestCase):
         count = extract.extract_image_files(paths, self.workspace)
         self.assertEqual(count, 3)
         # a9 before a10 before b2 (natural sort).
-        self.assertTrue(os.path.exists(
-            os.path.join(self.workspace, "pages", "0003.jpg")))
+        self.assertTrue(os.path.exists(os.path.join(self.workspace, "pages", "0003.jpg")))
 
 
 try:
     import pypdfium2  # noqa: F401
+
     PDF_SUPPORT = True
 except ImportError:
     PDF_SUPPORT = False
@@ -195,15 +195,11 @@ Kenta: messy hair, always late."""
 
 class TestBatching(unittest.TestCase):
     def test_simple_batches(self):
-        self.assertEqual(
-            processor.make_batches([1, 2, 3, 4, 5], 2),
-            [[1, 2], [3, 4], [5]])
+        self.assertEqual(processor.make_batches([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]])
 
     def test_gaps_break_batches(self):
         # Pages 3 and 7 already processed: never bridge a gap in one request.
-        self.assertEqual(
-            processor.make_batches([1, 2, 4, 5, 6, 8], 4),
-            [[1, 2], [4, 5, 6], [8]])
+        self.assertEqual(processor.make_batches([1, 2, 4, 5, 6, 8], 4), [[1, 2], [4, 5, 6], [8]])
 
     def test_empty(self):
         self.assertEqual(processor.make_batches([], 4), [])
@@ -216,8 +212,7 @@ class TestLibrary(WorkspaceTestCase):
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
         for i in range(1, count + 1):
-            make_test_image().save(
-                os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
+            make_test_image().save(os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
         book.detect_page_count()
         return book
 
@@ -241,9 +236,7 @@ class TestLibrary(WorkspaceTestCase):
     def test_an_old_processed_book_is_a_panel_script(self):
         book = self._book_with_pages(1)
         with open(book.meta_path, "w", encoding="utf-8") as handle:
-            json.dump({"page_count": 1,
-                       "scripts": {"1": "Panel 1: A door opens."}},
-                      handle)
+            json.dump({"page_count": 1, "scripts": {"1": "Panel 1: A door opens."}}, handle)
         loaded = library.Book.load(self.workspace)
         self.assertEqual(loaded.script_style, "panel")
         self.assertEqual(library.script_style_of(loaded), "panel")
@@ -293,8 +286,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
         for i in range(1, count + 1):
-            make_test_image().save(
-                os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
+            make_test_image().save(os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
         book.detect_page_count()
         return book
 
@@ -302,17 +294,16 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
         from core import api_client
 
         class FakeClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 # Figure out which pages were requested from the labels.
-                pages = [int(block["text"].split()[1].rstrip(":"))
-                         for block in content
-                         if block["type"] == "text"
-                         and block["text"].startswith("Page ")]
+                pages = [
+                    int(block["text"].split()[1].rstrip(":"))
+                    for block in content
+                    if block["type"] == "text" and block["text"].startswith("Page ")
+                ]
                 parts = []
                 for n in pages:
-                    parts.append("=== PAGE %d ===\nPanel 1: page %d action."
-                                 % (n, n))
+                    parts.append("=== PAGE %d ===\nPanel 1: page %d action." % (n, n))
                 parts.append("=== CHARACTER NOTES ===\nHero: brave.")
                 return "\n\n".join(parts)
 
@@ -321,9 +312,9 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
         try:
             book = self._book_with_pages(5)
             settings = dict(config.DEFAULT_SETTINGS)
-            settings.update({"gemini_api_keys": ["test"],
-                             "pages_per_request": 2,
-                             "request_delay_seconds": 0})
+            settings.update(
+                {"gemini_api_keys": ["test"], "pages_per_request": 2, "request_delay_seconds": 0}
+            )
             result = processor.process_book(book, settings)
         finally:
             api_client.create_client = original
@@ -338,16 +329,18 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
 
     def test_story_style_reaches_the_prompt_and_the_saved_book(self):
         from core import api_client
+
         seen_prompts = []
 
         class FakeClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 seen_prompts.append(system_prompt)
-                return ("=== PAGE 1 ===\n"
-                        "Panel 1 (center): A figure opens a door.\n\n"
-                        "=== CHARACTER NOTES ===\n"
-                        "Figure: a person in a plain coat.")
+                return (
+                    "=== PAGE 1 ===\n"
+                    "Panel 1 (center): A figure opens a door.\n\n"
+                    "=== CHARACTER NOTES ===\n"
+                    "Figure: a person in a plain coat."
+                )
 
         original = api_client.create_client
         api_client.create_client = lambda settings: FakeClient()
@@ -357,8 +350,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
             book.script_style = "story"
             book.save()
             settings = dict(config.DEFAULT_SETTINGS)
-            settings.update({"gemini_api_keys": ["test"],
-                             "request_delay_seconds": 0})
+            settings.update({"gemini_api_keys": ["test"], "request_delay_seconds": 0})
             result = processor.process_book(book, settings)
         finally:
             api_client.create_client = original
@@ -366,8 +358,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
         self.assertEqual(result.pages_done, 1)
         self.assertEqual(book.script_style, "story")
         self.assertIn("continuous story", seen_prompts[0])
-        self.assertEqual(library.Book.load(self.workspace).script_style,
-                         "story")
+        self.assertEqual(library.Book.load(self.workspace).script_style, "story")
 
 
 class TestConfig(unittest.TestCase):
@@ -379,11 +370,9 @@ class TestConfig(unittest.TestCase):
             with open(config.settings_path(), "w", encoding="utf-8") as f:
                 json.dump({"gemini_model": "gemini-3.1-flash-lite"}, f)
             settings = config.load_settings()
-            self.assertEqual(settings["gemini_model"],
-                             "gemini-3.1-flash-lite")
+            self.assertEqual(settings["gemini_model"], "gemini-3.1-flash-lite")
             self.assertEqual(settings["provider"], "gemini")
-            self.assertEqual(settings["verbosity"],
-                             config.DEFAULT_SETTINGS["verbosity"])
+            self.assertEqual(settings["verbosity"], config.DEFAULT_SETTINGS["verbosity"])
         finally:
             if original is None:
                 del os.environ["APPDATA"]
@@ -408,13 +397,13 @@ class TestConfig(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-
-
 class TestProviderClients(unittest.TestCase):
     def test_build_content_is_provider_neutral(self):
         from core import api_client
+
         content = api_client.build_content(
-            [3, 4], ["/tmp/a.jpg", "/tmp/b.jpg"], "instructions here")
+            [3, 4], ["/tmp/a.jpg", "/tmp/b.jpg"], "instructions here"
+        )
         self.assertEqual(content[0], {"type": "text", "text": "Page 3:"})
         self.assertEqual(content[1], {"type": "image", "path": "/tmp/a.jpg"})
         self.assertEqual(content[-1]["text"], "instructions here")
@@ -422,64 +411,63 @@ class TestProviderClients(unittest.TestCase):
     def test_gemini_payload_structure(self):
         import tempfile
         from core import api_client
+
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
             make_test_image(10, 10).save(f, "JPEG")
             image_path = f.name
         try:
-            client = api_client.GeminiClient("key", "gemini-3.6-flash",
-                                             max_tokens=1234)
+            client = api_client.GeminiClient("key", "gemini-3.6-flash", max_tokens=1234)
             content = api_client.build_content([1], [image_path], "go")
             payload = client._build_payload("system text", content)
-            self.assertEqual(
-                payload["system_instruction"]["parts"][0]["text"],
-                "system text")
+            self.assertEqual(payload["system_instruction"]["parts"][0]["text"], "system text")
             parts = payload["contents"][0]["parts"]
             self.assertEqual(parts[0]["text"], "Page 1:")
-            self.assertEqual(parts[1]["inline_data"]["mime_type"],
-                             "image/jpeg")
+            self.assertEqual(parts[1]["inline_data"]["mime_type"], "image/jpeg")
             self.assertTrue(parts[1]["inline_data"]["data"])
             # The ceiling covers reasoning and script together, so
             # it is the script allowance plus the room reasoning is
             # allowed -- not the bare setting, which reasoning would
             # otherwise eat into.
             generation = payload["generationConfig"]
-            self.assertEqual(
-                generation["maxOutputTokens"],
-                1234 + client.THINKING_HEADROOM)
-            self.assertEqual(
-                generation["thinkingConfig"]["thinkingBudget"],
-                client.THINKING_BUDGET)
+            self.assertEqual(generation["maxOutputTokens"], 1234 + client.THINKING_HEADROOM)
+            self.assertEqual(generation["thinkingConfig"]["thinkingBudget"], client.THINKING_BUDGET)
             self.assertEqual(len(payload["safetySettings"]), 4)
         finally:
             os.unlink(image_path)
 
     def test_gemini_extract_text_success(self):
         from core import api_client
-        data = {"candidates": [{"content": {"parts": [
-            {"text": "=== PAGE 1 ==="}, {"text": "\nPanel 1: hi."}]}}]}
-        self.assertEqual(api_client.GeminiClient.extract_text(data),
-                         "=== PAGE 1 ===\nPanel 1: hi.")
+
+        data = {
+            "candidates": [
+                {"content": {"parts": [{"text": "=== PAGE 1 ==="}, {"text": "\nPanel 1: hi."}]}}
+            ]
+        }
+        self.assertEqual(api_client.GeminiClient.extract_text(data), "=== PAGE 1 ===\nPanel 1: hi.")
 
     def test_gemini_extract_text_blocked(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError):
-            api_client.GeminiClient.extract_text(
-                {"promptFeedback": {"blockReason": "SAFETY"}})
+            api_client.GeminiClient.extract_text({"promptFeedback": {"blockReason": "SAFETY"}})
 
     def test_gemini_extract_text_safety_stop(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError):
             api_client.GeminiClient.extract_text(
-                {"candidates": [{"finishReason": "SAFETY",
-                                 "content": {"parts": []}}]})
+                {"candidates": [{"finishReason": "SAFETY", "content": {"parts": []}}]}
+            )
 
     def test_gemini_extract_text_empty(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError):
             api_client.GeminiClient.extract_text({"candidates": []})
 
     def test_factory_requires_key(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
         with self.assertRaises(api_client.ApiError):
             api_client.create_client(settings)  # no gemini keys set
@@ -489,6 +477,7 @@ class TestProviderClients(unittest.TestCase):
 
     def test_factory_returns_rotating_gemini_client(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
         settings["gemini_api_keys"] = ["abc"]
         client = api_client.create_client(settings)
@@ -509,27 +498,28 @@ class TestGeminiThinkingBudget(unittest.TestCase):
 
     def _client(self, max_tokens=8000):
         from core import api_client
-        return api_client.GeminiClient("key", "gemini-3.8-flash",
-                                       max_tokens=max_tokens)
+
+        return api_client.GeminiClient("key", "gemini-3.8-flash", max_tokens=max_tokens)
 
     def test_reasoning_is_capped(self):
         config_sent = self._client()._generation_config()
-        self.assertEqual(config_sent["thinkingConfig"]["thinkingBudget"],
-                         self._client().THINKING_BUDGET)
+        self.assertEqual(
+            config_sent["thinkingConfig"]["thinkingBudget"], self._client().THINKING_BUDGET
+        )
 
     def test_the_ceiling_leaves_the_whole_allowance_for_the_script(self):
         # The ceiling covers reasoning and script together, so sending
         # the bare setting would let reasoning eat the script's share.
         client = self._client(8000)
-        self.assertEqual(client._generation_config()["maxOutputTokens"],
-                         8000 + client.THINKING_HEADROOM)
+        self.assertEqual(
+            client._generation_config()["maxOutputTokens"], 8000 + client.THINKING_HEADROOM
+        )
 
     def test_there_is_room_for_a_model_that_overspends(self):
         # One tested model spent 2063 tokens against a cap of 512, so
         # the headroom has to absorb more than the cap itself.
         client = self._client()
-        self.assertGreater(client.THINKING_HEADROOM,
-                           client.THINKING_BUDGET)
+        self.assertGreater(client.THINKING_HEADROOM, client.THINKING_BUDGET)
 
     def test_a_model_that_refuses_the_cap_is_still_usable(self):
         # Every model offered accepted it when tested, but refusing it
@@ -553,6 +543,7 @@ class TestTheLiteModelsAreNotMadeToReason(unittest.TestCase):
 
     def _config(self, model):
         from core import api_client
+
         return api_client.GeminiClient("key", model, 8000)
 
     def test_the_lite_models_are_sent_the_plain_ceiling(self):
@@ -562,8 +553,12 @@ class TestTheLiteModelsAreNotMadeToReason(unittest.TestCase):
             self.assertEqual(8000, sent["maxOutputTokens"])
 
     def test_the_reasoning_models_still_get_the_cap(self):
-        for model in ("gemini-3.8-flash", "gemini-3.7-flash",
-                      "gemini-3.6-flash", "gemini-3.5-flash"):
+        for model in (
+            "gemini-3.8-flash",
+            "gemini-3.7-flash",
+            "gemini-3.6-flash",
+            "gemini-3.5-flash",
+        ):
             sent = self._config(model)._generation_config()
             self.assertIn("thinkingConfig", sent)
 
@@ -573,12 +568,10 @@ class TestTheLiteModelsAreNotMadeToReason(unittest.TestCase):
         # a reasoning model nothing it needed.
         for model in config.SUGGESTED_MODELS["gemini"]:
             client = self._config(model)
-            self.assertEqual("lite" in model,
-                             not client.reasons_before_answering())
+            self.assertEqual("lite" in model, not client.reasons_before_answering())
 
     def test_the_decision_is_made_on_the_name_in_any_case(self):
-        self.assertFalse(
-            self._config("GEMINI-3.5-FLASH-LITE").reasons_before_answering())
+        self.assertFalse(self._config("GEMINI-3.5-FLASH-LITE").reasons_before_answering())
 
 
 class TestGeminiRunningOutOfTokens(unittest.TestCase):
@@ -588,19 +581,22 @@ class TestGeminiRunningOutOfTokens(unittest.TestCase):
 
     def _extract(self, finish, text):
         from core import api_client
+
         parts = [{"text": text}] if text else []
         return api_client.GeminiClient.extract_text(
-            {"candidates": [{"finishReason": finish,
-                             "content": {"parts": parts}}]})
+            {"candidates": [{"finishReason": finish, "content": {"parts": parts}}]}
+        )
 
     def test_running_out_before_writing_anything_says_so(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
             self._extract("MAX_TOKENS", "")
         self.assertIn("allowance", str(caught.exception))
 
     def test_running_out_partway_says_the_script_is_incomplete(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
             self._extract("MAX_TOKENS", "=== PAGE 1 ===\nPanel 1: hi.")
         self.assertIn("incomplete", str(caught.exception))
@@ -609,11 +605,11 @@ class TestGeminiRunningOutOfTokens(unittest.TestCase):
         # Asking again changes nothing, so retrying only makes the
         # reader wait longer for the same failure.
         from core import api_client
+
         for text in ("", "=== PAGE 1 ===\nPanel 1: hi."):
             with self.assertRaises(api_client.ApiError) as caught:
                 self._extract("MAX_TOKENS", text)
-            self.assertFalse(
-                getattr(caught.exception, "retryable", False), text)
+            self.assertFalse(getattr(caught.exception, "retryable", False), text)
 
     def test_it_points_at_the_setting_that_helps(self):
         # Only Pages per request. There is no Max tokens control in
@@ -622,6 +618,7 @@ class TestGeminiRunningOutOfTokens(unittest.TestCase):
         # looking for something that is not there and would not have
         # helped if it were.
         from core import api_client
+
         for text in ("", "=== PAGE 1 ===\nPanel 1: hi."):
             with self.assertRaises(api_client.ApiError) as caught:
                 self._extract("MAX_TOKENS", text)
@@ -633,13 +630,13 @@ class TestGeminiRunningOutOfTokens(unittest.TestCase):
         # A 200 carrying nothing, with no reason given, is a hiccup
         # worth asking about again.
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
             self._extract("STOP", "")
         self.assertTrue(getattr(caught.exception, "retryable", False))
 
     def test_a_finished_script_is_returned_unchanged(self):
-        self.assertEqual(self._extract("STOP", "=== PAGE 1 ==="),
-                         "=== PAGE 1 ===")
+        self.assertEqual(self._extract("STOP", "=== PAGE 1 ==="), "=== PAGE 1 ===")
 
 
 class TestClaudeAndChatGPTRunningOutOfTokens(unittest.TestCase):
@@ -653,18 +650,22 @@ class TestClaudeAndChatGPTRunningOutOfTokens(unittest.TestCase):
 
     def _claude(self, stop_reason, text):
         from core import api_client
+
         blocks = [{"type": "text", "text": text}] if text else []
         return api_client.AnthropicClient.extract_text(
-            {"stop_reason": stop_reason, "content": blocks})
+            {"stop_reason": stop_reason, "content": blocks}
+        )
 
     def _openai(self, finish_reason, text):
         from core import api_client
+
         return api_client.OpenAIClient.extract_text(
-            {"choices": [{"finish_reason": finish_reason,
-                          "message": {"content": text}}]})
+            {"choices": [{"finish_reason": finish_reason, "message": {"content": text}}]}
+        )
 
     def test_claude_running_out_partway_is_reported(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
             self._claude("max_tokens", "=== PAGE 1 ===\nPanel 1: hi.")
         self.assertIn("incomplete", str(caught.exception))
@@ -672,12 +673,14 @@ class TestClaudeAndChatGPTRunningOutOfTokens(unittest.TestCase):
 
     def test_claude_running_out_before_writing_is_reported(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
             self._claude("max_tokens", "")
         self.assertIn("allowance", str(caught.exception))
 
     def test_chatgpt_running_out_partway_is_reported(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
             self._openai("length", "=== PAGE 1 ===\nPanel 1: hi.")
         self.assertIn("incomplete", str(caught.exception))
@@ -685,6 +688,7 @@ class TestClaudeAndChatGPTRunningOutOfTokens(unittest.TestCase):
 
     def test_chatgpt_running_out_before_writing_is_reported(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
             self._openai("length", "")
         self.assertIn("allowance", str(caught.exception))
@@ -693,13 +697,12 @@ class TestClaudeAndChatGPTRunningOutOfTokens(unittest.TestCase):
         # The same request runs out at the same place, so a retry
         # only makes the reader wait for the same failure.
         from core import api_client
-        for call, reason in ((self._claude, "max_tokens"),
-                             (self._openai, "length")):
+
+        for call, reason in ((self._claude, "max_tokens"), (self._openai, "length")):
             for text in ("", "=== PAGE 1 ===\nPanel 1: hi."):
                 with self.assertRaises(api_client.ApiError) as caught:
                     call(reason, text)
-                self.assertFalse(
-                    getattr(caught.exception, "retryable", False))
+                self.assertFalse(getattr(caught.exception, "retryable", False))
 
     def test_a_finished_script_is_returned_unchanged(self):
         script = "=== PAGE 1 ===\nPanel 1 (top): A boy runs."
@@ -708,8 +711,8 @@ class TestClaudeAndChatGPTRunningOutOfTokens(unittest.TestCase):
 
     def test_an_empty_reply_with_no_reason_still_says_empty(self):
         from core import api_client
-        for call, reason in ((self._claude, "end_turn"),
-                             (self._openai, "stop")):
+
+        for call, reason in ((self._claude, "end_turn"), (self._openai, "stop")):
             with self.assertRaises(api_client.ApiError) as caught:
                 call(reason, "")
             self.assertIn("empty", str(caught.exception))
@@ -722,8 +725,7 @@ class TestSettingsMigration(unittest.TestCase):
         os.environ["APPDATA"] = tmp
         try:
             with open(config.settings_path(), "w", encoding="utf-8") as f:
-                json.dump({"api_key": "sk-old", "model": "claude-opus-4-8"},
-                          f)
+                json.dump({"api_key": "sk-old", "model": "claude-opus-4-8"}, f)
             settings = config.load_settings()
             self.assertEqual(settings["anthropic_api_keys"], ["sk-old"])
             self.assertEqual(settings["anthropic_model"], "claude-opus-4-8")
@@ -736,8 +738,6 @@ class TestSettingsMigration(unittest.TestCase):
             else:
                 os.environ["APPDATA"] = original
             shutil.rmtree(tmp, ignore_errors=True)
-
-
 
 
 class TestPanelSplitting(unittest.TestCase):
@@ -774,41 +774,40 @@ class TestOpenAIClient(unittest.TestCase):
     def test_payload_structure(self):
         import tempfile
         from core import api_client
+
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
             make_test_image(10, 10).save(f, "JPEG")
             image_path = f.name
         try:
-            client = api_client.OpenAIClient("key", "gpt-5.1",
-                                             max_tokens=2222)
+            client = api_client.OpenAIClient("key", "gpt-5.1", max_tokens=2222)
             content = api_client.build_content([1], [image_path], "go")
             payload = client._build_payload("system text", content)
             self.assertEqual(payload["messages"][0]["role"], "system")
-            self.assertEqual(payload["messages"][0]["content"],
-                             "system text")
+            self.assertEqual(payload["messages"][0]["content"], "system text")
             parts = payload["messages"][1]["content"]
             self.assertEqual(parts[0]["text"], "Page 1:")
-            self.assertTrue(parts[1]["image_url"]["url"].startswith(
-                "data:image/jpeg;base64,"))
+            self.assertTrue(parts[1]["image_url"]["url"].startswith("data:image/jpeg;base64,"))
             self.assertEqual(payload["max_completion_tokens"], 2222)
         finally:
             os.unlink(image_path)
 
     def test_extract_text_success(self):
         from core import api_client
-        data = {"choices": [{"message": {"content": "=== PAGE 1 ==="},
-                             "finish_reason": "stop"}]}
-        self.assertEqual(api_client.OpenAIClient.extract_text(data),
-                         "=== PAGE 1 ===")
+
+        data = {"choices": [{"message": {"content": "=== PAGE 1 ==="}, "finish_reason": "stop"}]}
+        self.assertEqual(api_client.OpenAIClient.extract_text(data), "=== PAGE 1 ===")
 
     def test_extract_text_content_filter(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError):
             api_client.OpenAIClient.extract_text(
-                {"choices": [{"message": {"content": ""},
-                              "finish_reason": "content_filter"}]})
+                {"choices": [{"message": {"content": ""}, "finish_reason": "content_filter"}]}
+            )
 
     def test_factory_returns_openai_client(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
         settings["provider"] = "openai"
         settings["openai_api_keys"] = ["abc"]
@@ -819,47 +818,71 @@ class TestOpenAIClient(unittest.TestCase):
 class TestModelListParsers(unittest.TestCase):
     def test_gemini_parser_filters_and_strips(self):
         from core import api_client
-        data = {"models": [
-            {"name": "models/gemini-3-flash-preview",
-             "supportedGenerationMethods": ["generateContent"]},
-            {"name": "models/gemini-embedding-001",
-             "supportedGenerationMethods": ["embedContent"]},
-            {"name": "models/imagen-4",
-             "supportedGenerationMethods": ["generateContent"]},
-        ]}
-        self.assertEqual(api_client.parse_gemini_model_list(data),
-                         ["gemini-3-flash-preview"])
+
+        data = {
+            "models": [
+                {
+                    "name": "models/gemini-3-flash-preview",
+                    "supportedGenerationMethods": ["generateContent"],
+                },
+                {
+                    "name": "models/gemini-embedding-001",
+                    "supportedGenerationMethods": ["embedContent"],
+                },
+                {"name": "models/imagen-4", "supportedGenerationMethods": ["generateContent"]},
+            ]
+        }
+        self.assertEqual(api_client.parse_gemini_model_list(data), ["gemini-3-flash-preview"])
 
     def test_gemini_parser_excludes_non_vision_families(self):
         """Families that cannot read pages are hidden from the dropdown
         even when they support generateContent."""
         from core import api_client
-        data = {"models": [
-            {"name": "models/gemini-2.5-flash",
-             "supportedGenerationMethods": ["generateContent"]},
-            {"name": "models/gemini-2.5-pro",
-             "supportedGenerationMethods": ["generateContent"]},
-            {"name": "models/gemini-2.5-flash-preview-tts",
-             "supportedGenerationMethods": ["generateContent"]},
-            {"name": "models/gemini-2.0-flash-preview-image-generation",
-             "supportedGenerationMethods": ["generateContent"]},
-            {"name": "models/gemini-2.5-flash-native-audio-dialog",
-             "supportedGenerationMethods": ["generateContent"]},
-            {"name": "models/gemini-embedding-exp",
-             "supportedGenerationMethods": ["generateContent"]},
-        ]}
-        self.assertEqual(api_client.parse_gemini_model_list(data),
-                         ["gemini-2.5-pro", "gemini-2.5-flash"])
+
+        data = {
+            "models": [
+                {
+                    "name": "models/gemini-2.5-flash",
+                    "supportedGenerationMethods": ["generateContent"],
+                },
+                {
+                    "name": "models/gemini-2.5-pro",
+                    "supportedGenerationMethods": ["generateContent"],
+                },
+                {
+                    "name": "models/gemini-2.5-flash-preview-tts",
+                    "supportedGenerationMethods": ["generateContent"],
+                },
+                {
+                    "name": "models/gemini-2.0-flash-preview-image-generation",
+                    "supportedGenerationMethods": ["generateContent"],
+                },
+                {
+                    "name": "models/gemini-2.5-flash-native-audio-dialog",
+                    "supportedGenerationMethods": ["generateContent"],
+                },
+                {
+                    "name": "models/gemini-embedding-exp",
+                    "supportedGenerationMethods": ["generateContent"],
+                },
+            ]
+        }
+        self.assertEqual(
+            api_client.parse_gemini_model_list(data), ["gemini-2.5-pro", "gemini-2.5-flash"]
+        )
 
     def test_openai_parser_excludes_non_chat(self):
         from core import api_client
-        data = {"data": [
-            {"id": "gpt-5.1"},
-            {"id": "whisper-1"},
-            {"id": "text-embedding-3-large"},
-            {"id": "dall-e-3"},
-            {"id": "gpt-4o"},
-        ]}
+
+        data = {
+            "data": [
+                {"id": "gpt-5.1"},
+                {"id": "whisper-1"},
+                {"id": "text-embedding-3-large"},
+                {"id": "dall-e-3"},
+                {"id": "gpt-4o"},
+            ]
+        }
         models = api_client.parse_openai_model_list(data)
         self.assertIn("gpt-5.1", models)
         self.assertIn("gpt-4o", models)
@@ -870,23 +893,26 @@ class TestModelListParsers(unittest.TestCase):
         """Audio, TTS, image-generation and moderation variants are
         hidden; ordinary chat/vision models remain."""
         from core import api_client
-        data = {"data": [
-            {"id": "gpt-4o"},
-            {"id": "gpt-4o-audio-preview"},
-            {"id": "gpt-4o-mini-tts"},
-            {"id": "gpt-4o-transcribe"},
-            {"id": "gpt-image-1"},
-            {"id": "gpt-4o-realtime-preview"},
-            {"id": "omni-moderation-latest"},
-            {"id": "o3"},
-        ]}
+
+        data = {
+            "data": [
+                {"id": "gpt-4o"},
+                {"id": "gpt-4o-audio-preview"},
+                {"id": "gpt-4o-mini-tts"},
+                {"id": "gpt-4o-transcribe"},
+                {"id": "gpt-image-1"},
+                {"id": "gpt-4o-realtime-preview"},
+                {"id": "omni-moderation-latest"},
+                {"id": "o3"},
+            ]
+        }
         models = api_client.parse_openai_model_list(data)
         self.assertEqual(sorted(models), ["gpt-4o", "o3"])
 
     def test_anthropic_parser(self):
         from core import api_client
-        data = {"data": [{"id": "claude-sonnet-4-6"},
-                         {"id": "claude-opus-4-8"}]}
+
+        data = {"data": [{"id": "claude-sonnet-4-6"}, {"id": "claude-opus-4-8"}]}
         models = api_client.parse_anthropic_model_list(data)
         self.assertEqual(models, ["claude-sonnet-4-6", "claude-opus-4-8"])
 
@@ -897,14 +923,18 @@ class TestUpdateCheck(unittest.TestCase):
 
     @staticmethod
     def _release(tag, prerelease=False, **extra):
-        release = {"tag_name": tag, "prerelease": prerelease,
-                   "body": "notes for %s" % tag,
-                   "html_url": "https://example.invalid/%s" % tag}
+        release = {
+            "tag_name": tag,
+            "prerelease": prerelease,
+            "body": "notes for %s" % tag,
+            "html_url": "https://example.invalid/%s" % tag,
+        }
         release.update(extra)
         return release
 
     def test_newer_stable_version_is_offered(self):
         from core import updates
+
         releases = [self._release("v0.9.0"), self._release("v0.11.0")]
         update = updates.newest_release(releases, "0.10.1")
         self.assertEqual(update.version, "0.11.0")
@@ -913,48 +943,49 @@ class TestUpdateCheck(unittest.TestCase):
 
     def test_equal_or_older_version_is_not_offered(self):
         from core import updates
-        self.assertIsNone(updates.newest_release(
-            [self._release("v0.10.1")], "0.10.1"))
-        self.assertIsNone(updates.newest_release(
-            [self._release("v0.9.0")], "0.10.1"))
+
+        self.assertIsNone(updates.newest_release([self._release("v0.10.1")], "0.10.1"))
+        self.assertIsNone(updates.newest_release([self._release("v0.9.0")], "0.10.1"))
 
     def test_comparison_is_numeric_not_string(self):
         from core import updates
+
         # As strings "0.9.0" > "0.10.0"; numerically it is older.
-        update = updates.newest_release(
-            [self._release("v0.10.0")], "0.9.0")
+        update = updates.newest_release([self._release("v0.10.0")], "0.9.0")
         self.assertIsNotNone(update)
         self.assertEqual(update.version, "0.10.0")
-        self.assertIsNone(updates.newest_release(
-            [self._release("v0.9.0")], "0.10.0"))
+        self.assertIsNone(updates.newest_release([self._release("v0.9.0")], "0.10.0"))
 
     def test_prereleases_ignored_when_betas_off(self):
         from core import updates
-        releases = [self._release("v0.12.0", prerelease=True),
-                    self._release("v0.11.0")]
-        update = updates.newest_release(
-            releases, "0.10.1", include_betas=False)
+
+        releases = [self._release("v0.12.0", prerelease=True), self._release("v0.11.0")]
+        update = updates.newest_release(releases, "0.10.1", include_betas=False)
         self.assertEqual(update.version, "0.11.0")
-        update = updates.newest_release(
-            releases, "0.10.1", include_betas=True)
+        update = updates.newest_release(releases, "0.10.1", include_betas=True)
         self.assertEqual(update.version, "0.12.0")
 
     def test_drafts_are_ignored(self):
         from core import updates
-        self.assertIsNone(updates.newest_release(
-            [self._release("v9.9.9", draft=True)], "0.10.1"))
+
+        self.assertIsNone(updates.newest_release([self._release("v9.9.9", draft=True)], "0.10.1"))
 
     def test_malformed_data_returns_none_without_raising(self):
         from core import updates
-        for data in (None, {}, "nonsense", 42,
-                     [None, 42, "text"],
-                     [{"tag_name": "not-a-version"}],
-                     [{"no_tag": "at all"}],
-                     [{"tag_name": ""}]):
+
+        for data in (
+            None,
+            {},
+            "nonsense",
+            42,
+            [None, 42, "text"],
+            [{"tag_name": "not-a-version"}],
+            [{"no_tag": "at all"}],
+            [{"tag_name": ""}],
+        ):
             self.assertIsNone(updates.newest_release(data, "0.10.1"))
         # A malformed current version is also survived.
-        self.assertIsNone(updates.newest_release(
-            [self._release("v0.11.0")], "garbage"))
+        self.assertIsNone(updates.newest_release([self._release("v0.11.0")], "garbage"))
 
 
 class TestBookKindAndPositions(unittest.TestCase):
@@ -977,25 +1008,25 @@ class TestBookKindAndPositions(unittest.TestCase):
     def test_new_settings_defaults(self):
         self.assertEqual(config.DEFAULT_SETTINGS["reader_view"], "book")
         self.assertIn("openai", config.SUGGESTED_MODELS)
-        self.assertEqual(config.DEFAULT_SETTINGS["gemini_model"],
-                         "gemini-3.6-flash")
-
-
+        self.assertEqual(config.DEFAULT_SETTINGS["gemini_model"], "gemini-3.6-flash")
 
 
 class Test429Parsing(unittest.TestCase):
     def test_gemini_daily_quota_detected(self):
         from core import api_client
-        body = {"error": {
-            "message": "You exceeded your current quota.",
-            "details": [
-                {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
-                 "violations": [{
-                     "quotaId": "GenerateRequestsPerDayPerProjectPerModel"
-                 }]},
-                {"@type": "type.googleapis.com/google.rpc.RetryInfo",
-                 "retryDelay": "37s"},
-            ]}}
+
+        body = {
+            "error": {
+                "message": "You exceeded your current quota.",
+                "details": [
+                    {
+                        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                        "violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel"}],
+                    },
+                    {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "37s"},
+                ],
+            }
+        }
         message, retry_seconds, is_daily = api_client.parse_gemini_429(body)
         self.assertTrue(is_daily)
         self.assertEqual(retry_seconds, 37.0)
@@ -1003,14 +1034,18 @@ class Test429Parsing(unittest.TestCase):
 
     def test_gemini_per_minute_quota_is_retryable(self):
         from core import api_client
-        body = {"error": {
-            "message": "Resource has been exhausted.",
-            "details": [
-                {"@type": "type.googleapis.com/google.rpc.QuotaFailure",
-                 "violations": [{
-                     "quotaId": "GenerateRequestsPerMinutePerProject"
-                 }]},
-            ]}}
+
+        body = {
+            "error": {
+                "message": "Resource has been exhausted.",
+                "details": [
+                    {
+                        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                        "violations": [{"quotaId": "GenerateRequestsPerMinutePerProject"}],
+                    },
+                ],
+            }
+        }
         _message, _retry, is_daily = api_client.parse_gemini_429(body)
         self.assertFalse(is_daily)
 
@@ -1022,24 +1057,37 @@ class Test429Parsing(unittest.TestCase):
         """
         from core import api_client
 
-        body = {"error": {"code": 429, "message": (
-            "Quota exceeded for metric: "
-            "generativelanguage.googleapis.com/"
-            "generate_content_free_tier_requests, limit: 0, "
-            "model: gemini-4-argon, description: Generate content "
-            "requests per day limit exceeded on Free Tier."), "details": [
-                {"@type": "type.googleapis.com/google.rpc.RetryInfo",
-                 "retryDelay": "47837s"}]}}
+        body = {
+            "error": {
+                "code": 429,
+                "message": (
+                    "Quota exceeded for metric: "
+                    "generativelanguage.googleapis.com/"
+                    "generate_content_free_tier_requests, limit: 0, "
+                    "model: gemini-4-argon, description: Generate content "
+                    "requests per day limit exceeded on Free Tier."
+                ),
+                "details": [
+                    {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "47837s"}
+                ],
+            }
+        }
         self.assertTrue(api_client.gemini_allowance_is_zero(body))
 
     def test_a_model_with_zero_allowance_does_not_try_every_key(self):
         """Zero allowance describes the model tier, not a spent key."""
         from core import api_client
 
-        body = {"error": {"code": 429, "message": (
-            "Quota exceeded for metric: "
-            "generate_content_free_tier_requests, limit: 0, "
-            "model: gemini-4-argon.")}}
+        body = {
+            "error": {
+                "code": 429,
+                "message": (
+                    "Quota exceeded for metric: "
+                    "generate_content_free_tier_requests, limit: 0, "
+                    "model: gemini-4-argon."
+                ),
+            }
+        }
 
         class FakeResponse:
             status_code = 429
@@ -1063,7 +1111,8 @@ class Test429Parsing(unittest.TestCase):
             client = api_client.RotatingClient(
                 api_client.GeminiClient,
                 ["key%d" % number for number in range(1, 7)],
-                "gemini-4-argon")
+                "gemini-4-argon",
+            )
             switches = []
             client.on_key_switch = lambda *args: switches.append(args)
             with self.assertRaises(api_client.ApiError) as caught:
@@ -1078,20 +1127,25 @@ class Test429Parsing(unittest.TestCase):
         self.assertEqual(switches, [])
         self.assertEqual(
             str(caught.exception),
-            "This model is not available on your API key. "
-            "Choose another model in Settings.")
+            "This model is not available on your API key. Choose another model in Settings.",
+        )
         self.assertNotIn("All 6 API keys", str(caught.exception))
 
     def test_a_zero_quota_value_counts_too(self):
         from core import api_client
 
-        body = {"error": {"code": 429, "message": "Quota exceeded.",
-                          "details": [{
-                              "@type": "type.googleapis.com/"
-                                       "google.rpc.QuotaFailure",
-                              "violations": [{"quotaValue": "0",
-                                              "description": "no allowance"}]
-                          }]}}
+        body = {
+            "error": {
+                "code": 429,
+                "message": "Quota exceeded.",
+                "details": [
+                    {
+                        "@type": "type.googleapis.com/google.rpc.QuotaFailure",
+                        "violations": [{"quotaValue": "0", "description": "no allowance"}],
+                    }
+                ],
+            }
+        }
         self.assertTrue(api_client.gemini_allowance_is_zero(body))
 
     def test_an_ordinary_daily_quota_is_not_mistaken_for_zero(self):
@@ -1099,27 +1153,34 @@ class Test429Parsing(unittest.TestCase):
         # does reset overnight.
         from core import api_client
 
-        body = {"error": {"code": 429, "message": (
-            "Quota exceeded for metric: "
-            "generate_content_free_tier_requests, limit: 250, "
-            "model: gemini-3.6-flash, description: Generate content "
-            "requests per day limit exceeded on Free Tier.")}}
+        body = {
+            "error": {
+                "code": 429,
+                "message": (
+                    "Quota exceeded for metric: "
+                    "generate_content_free_tier_requests, limit: 250, "
+                    "model: gemini-3.6-flash, description: Generate content "
+                    "requests per day limit exceeded on Free Tier."
+                ),
+            }
+        }
         self.assertFalse(api_client.gemini_allowance_is_zero(body))
         self.assertTrue(api_client.parse_gemini_429(body)[2])
 
     def test_a_limit_that_merely_starts_with_zero_is_not_zero(self):
         from core import api_client
 
-        body = {"error": {"code": 429,
-                          "message": "Quota exceeded, limit: 0.5"}}
+        body = {"error": {"code": 429, "message": "Quota exceeded, limit: 0.5"}}
         self.assertFalse(api_client.gemini_allowance_is_zero(body))
 
     def test_empty_body_has_no_zero_allowance(self):
         from core import api_client
+
         self.assertFalse(api_client.gemini_allowance_is_zero({}))
 
     def test_gemini_empty_body_is_safe(self):
         from core import api_client
+
         message, retry_seconds, is_daily = api_client.parse_gemini_429({})
         self.assertTrue(message)
         self.assertIsNone(retry_seconds)
@@ -1127,23 +1188,31 @@ class Test429Parsing(unittest.TestCase):
 
     def test_openai_insufficient_quota_detected(self):
         from core import api_client
-        body = {"error": {
-            "message": "You exceeded your current quota, please check "
-                       "your plan and billing details.",
-            "type": "insufficient_quota",
-            "code": "insufficient_quota"}}
+
+        body = {
+            "error": {
+                "message": "You exceeded your current quota, please check "
+                "your plan and billing details.",
+                "type": "insufficient_quota",
+                "code": "insufficient_quota",
+            }
+        }
         info = api_client.parse_openai_429(body)
         self.assertTrue(info["insufficient"])
         self.assertIn("billing", info["message"])
 
     def test_openai_plain_rate_limit_is_retryable(self):
         from core import api_client
-        body = {"error": {
-            "message": "Rate limit reached for gpt-5.1 on requests per "
-                       "min (RPM): Limit 500, Used 500, Requested 1. "
-                       "Please try again in 120ms.",
-            "type": "requests",
-            "code": "rate_limit_exceeded"}}
+
+        body = {
+            "error": {
+                "message": "Rate limit reached for gpt-5.1 on requests per "
+                "min (RPM): Limit 500, Used 500, Requested 1. "
+                "Please try again in 120ms.",
+                "type": "requests",
+                "code": "rate_limit_exceeded",
+            }
+        }
         info = api_client.parse_openai_429(body)
         self.assertFalse(info["insufficient"])
         self.assertFalse(info["is_daily"])
@@ -1152,37 +1221,48 @@ class Test429Parsing(unittest.TestCase):
 
     def test_openai_single_request_exceeds_tpm(self):
         from core import api_client
-        body = {"error": {
-            "message": "Rate limit reached for gpt-4o on tokens per min "
-                       "(TPM): Limit 30000, Used 0, Requested 45123. "
-                       "Please reduce your prompt.",
-            "type": "tokens",
-            "code": "rate_limit_exceeded"}}
+
+        body = {
+            "error": {
+                "message": "Rate limit reached for gpt-4o on tokens per min "
+                "(TPM): Limit 30000, Used 0, Requested 45123. "
+                "Please reduce your prompt.",
+                "type": "tokens",
+                "code": "rate_limit_exceeded",
+            }
+        }
         info = api_client.parse_openai_429(body)
         self.assertTrue(info["request_too_large"])
         self.assertFalse(info["insufficient"])
 
     def test_openai_daily_limit_detected(self):
         from core import api_client
-        body = {"error": {
-            "message": "Rate limit reached for gpt-5.1 on requests per "
-                       "day (RPD): Limit 200, Used 200, Requested 1.",
-            "type": "requests",
-            "code": "rate_limit_exceeded"}}
+
+        body = {
+            "error": {
+                "message": "Rate limit reached for gpt-5.1 on requests per "
+                "day (RPD): Limit 200, Used 200, Requested 1.",
+                "type": "requests",
+                "code": "rate_limit_exceeded",
+            }
+        }
         info = api_client.parse_openai_429(body)
         self.assertTrue(info["is_daily"])
         self.assertFalse(info["request_too_large"])
 
     def test_openai_limit_numbers_with_commas(self):
         from core import api_client
-        body = {"error": {
-            "message": "Rate limit reached on tokens per min (TPM): "
-                       "Limit 30,000, Used 0, Requested 61,500.",
-            "type": "tokens", "code": "rate_limit_exceeded"}}
+
+        body = {
+            "error": {
+                "message": "Rate limit reached on tokens per min (TPM): "
+                "Limit 30,000, Used 0, Requested 61,500.",
+                "type": "tokens",
+                "code": "rate_limit_exceeded",
+            }
+        }
         info = api_client.parse_openai_429(body)
         self.assertTrue(info["request_too_large"])
-
-
 
 
 class TestReadableError(unittest.TestCase):
@@ -1198,18 +1278,15 @@ class TestReadableError(unittest.TestCase):
 
     def test_extracts_error_message(self):
         from core import api_client
-        response = self.FakeResponse(
-            {"error": {"message": "Invalid model name.", "code": 400}})
-        self.assertEqual(api_client.readable_error(response),
-                         "Invalid model name.")
+
+        response = self.FakeResponse({"error": {"message": "Invalid model name.", "code": 400}})
+        self.assertEqual(api_client.readable_error(response), "Invalid model name.")
 
     def test_falls_back_to_raw_text(self):
         from core import api_client
+
         response = self.FakeResponse(None, "<html>Bad gateway</html>")
-        self.assertEqual(api_client.readable_error(response),
-                         "<html>Bad gateway</html>")
-
-
+        self.assertEqual(api_client.readable_error(response), "<html>Bad gateway</html>")
 
 
 class TestPanelPositions(unittest.TestCase):
@@ -1246,17 +1323,15 @@ Panel 3 (bottom half): Silent. Aiko turns away."""
 class TestUserInstructions(unittest.TestCase):
     def test_instructions_included_in_user_text(self):
         text = prompts.build_user_text(
-            [1, 2], "", "Vol 1",
-            user_instructions="Aiko: short dark hair. Kenta: messy hair.")
+            [1, 2], "", "Vol 1", user_instructions="Aiko: short dark hair. Kenta: messy hair."
+        )
         self.assertIn("READER'S INSTRUCTIONS", text)
         self.assertIn("Kenta: messy hair.", text)
         # Instructions come before the character notes section.
-        self.assertLess(text.index("READER'S INSTRUCTIONS"),
-                        text.index("CHARACTER NOTES"))
+        self.assertLess(text.index("READER'S INSTRUCTIONS"), text.index("CHARACTER NOTES"))
 
     def test_blank_instructions_add_nothing(self):
-        text = prompts.build_user_text([1], "", "Vol 1",
-                                       user_instructions="   ")
+        text = prompts.build_user_text([1], "", "Vol 1", user_instructions="   ")
         self.assertNotIn("READER'S INSTRUCTIONS", text)
 
     def test_instructions_round_trip_in_book(self):
@@ -1266,12 +1341,9 @@ class TestUserInstructions(unittest.TestCase):
             book.user_instructions = "Main character is Yuki."
             book.save()
             loaded = library.Book.load(tmp)
-            self.assertEqual(loaded.user_instructions,
-                             "Main character is Yuki.")
+            self.assertEqual(loaded.user_instructions, "Main character is Yuki.")
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
-
-
 
 
 class TestVerbosityAndObjectivity(unittest.TestCase):
@@ -1316,14 +1388,13 @@ class TestProgressPercent(WorkspaceTestCase):
         from core import api_client
 
         class FakeClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
-                pages = [int(block["text"].split()[1].rstrip(":"))
-                         for block in content
-                         if block["type"] == "text"
-                         and block["text"].startswith("Page ")]
-                parts = ["=== PAGE %d ===\nPanel 1 (top right): x." % n
-                         for n in pages]
+            def request_scripts(self, system_prompt, content, cancel_check=None):
+                pages = [
+                    int(block["text"].split()[1].rstrip(":"))
+                    for block in content
+                    if block["type"] == "text" and block["text"].startswith("Page ")
+                ]
+                parts = ["=== PAGE %d ===\nPanel 1 (top right): x." % n for n in pages]
                 return "\n\n".join(parts)
 
         book = library.Book(self.workspace)
@@ -1331,8 +1402,7 @@ class TestProgressPercent(WorkspaceTestCase):
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
         for i in range(1, 5):
-            make_test_image().save(
-                os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
+            make_test_image().save(os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
         book.detect_page_count()
 
         messages = []
@@ -1340,12 +1410,10 @@ class TestProgressPercent(WorkspaceTestCase):
         api_client.create_client = lambda settings: FakeClient()
         try:
             settings = dict(config.DEFAULT_SETTINGS)
-            settings.update({"gemini_api_keys": ["k"],
-                             "pages_per_request": 2,
-                             "request_delay_seconds": 0})
-            processor.process_book(
-                book, settings,
-                on_progress=lambda m, d, t: messages.append(m))
+            settings.update(
+                {"gemini_api_keys": ["k"], "pages_per_request": 2, "request_delay_seconds": 0}
+            )
+            processor.process_book(book, settings, on_progress=lambda m, d, t: messages.append(m))
         finally:
             api_client.create_client = original
 
@@ -1371,17 +1439,17 @@ class TestCharacterBankProgress(unittest.TestCase):
 
     def test_processing_reports_what_the_bank_supplies(self):
         book = types.SimpleNamespace(series="Sample Series")
-        bank = {"name": "Sample Series", "characters": [
-            {"name": "Figure", "pictures": []},
-            {"name": "Companion", "pictures": []},
-        ]}
-        message = processor.character_bank_status(
-            book, bank, reference_count=1)
+        bank = {
+            "name": "Sample Series",
+            "characters": [
+                {"name": "Figure", "pictures": []},
+                {"name": "Companion", "pictures": []},
+            ],
+        }
+        message = processor.character_bank_status(book, bank, reference_count=1)
         self.assertIn("using Sample Series", message)
         self.assertIn("2 saved characters", message)
         self.assertIn("1 reference picture", message)
-
-
 
 
 class TestProcessorTokenBudget(WorkspaceTestCase):
@@ -1391,18 +1459,17 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
         for i in range(1, pages + 1):
-            make_test_image().save(
-                os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
+            make_test_image().save(os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
         book.detect_page_count()
         return book
 
     def test_extensive_verbosity_boosts_max_tokens(self):
         from core import api_client
+
         captured = {}
 
         class FakeClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 return "=== PAGE 1 ===\nPanel 1 (top right): x."
 
         def fake_factory(settings):
@@ -1414,9 +1481,14 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
         try:
             book = self._book(1)
             settings = dict(config.DEFAULT_SETTINGS)
-            settings.update({"gemini_api_keys": ["k"], "verbosity": "extensive",
-                             "pages_per_request": 4,
-                             "request_delay_seconds": 0})
+            settings.update(
+                {
+                    "gemini_api_keys": ["k"],
+                    "verbosity": "extensive",
+                    "pages_per_request": 4,
+                    "request_delay_seconds": 0,
+                }
+            )
             processor.process_book(book, settings)
         finally:
             api_client.create_client = original
@@ -1425,11 +1497,11 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
 
     def test_concise_keeps_configured_budget(self):
         from core import api_client
+
         captured = {}
 
         class FakeClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 return "=== PAGE 1 ===\nPanel 1 (top right): x."
 
         def fake_factory(settings):
@@ -1441,9 +1513,14 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
         try:
             book = self._book(1)
             settings = dict(config.DEFAULT_SETTINGS)
-            settings.update({"gemini_api_keys": ["k"], "verbosity": "concise",
-                             "pages_per_request": 4,
-                             "request_delay_seconds": 0})
+            settings.update(
+                {
+                    "gemini_api_keys": ["k"],
+                    "verbosity": "concise",
+                    "pages_per_request": 4,
+                    "request_delay_seconds": 0,
+                }
+            )
             processor.process_book(book, settings)
         finally:
             api_client.create_client = original
@@ -1471,20 +1548,20 @@ class TestAnAnswerThatArrivesAfterACancel(WorkspaceTestCase):
 
     def _run(self, client):
         from core import api_client
+
         original = api_client.create_client
         api_client.create_client = lambda settings: client
         try:
             settings = dict(config.DEFAULT_SETTINGS)
-            settings.update({"gemini_api_keys": ["k"],
-                             "request_delay_seconds": 0})
-            return processor.process_book(
-                self.book, settings, cancel_check=self.cancel.is_set)
+            settings.update({"gemini_api_keys": ["k"], "request_delay_seconds": 0})
+            return processor.process_book(self.book, settings, cancel_check=self.cancel.is_set)
         finally:
             api_client.create_client = original
 
     def setUp(self):
         super().setUp()
         import threading
+
         self.cancel = threading.Event()
         self.book = self._book()
 
@@ -1492,8 +1569,7 @@ class TestAnAnswerThatArrivesAfterACancel(WorkspaceTestCase):
         cancel = self.cancel
 
         class FakeClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 # The reader cancels while this request is in flight;
                 # the reply still arrives afterwards.
                 cancel.set()
@@ -1502,8 +1578,7 @@ class TestAnAnswerThatArrivesAfterACancel(WorkspaceTestCase):
         result = self._run(FakeClient())
         self.assertTrue(result.cancelled)
         self.assertIn("late reply", self.book.scripts[1])
-        self.assertIn("late reply",
-                      library.Book.load(self.workspace).scripts[1])
+        self.assertIn("late reply", library.Book.load(self.workspace).scripts[1])
         self.assertEqual(result.pages_done, 1)
 
     def test_a_page_written_since_is_left_alone(self):
@@ -1511,8 +1586,7 @@ class TestAnAnswerThatArrivesAfterACancel(WorkspaceTestCase):
         workspace = self.workspace
 
         class FakeClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 cancel.set()
                 # Another run saved this page while this one was being
                 # cancelled. Its work is the one to keep.
@@ -1528,11 +1602,11 @@ class TestAnAnswerThatArrivesAfterACancel(WorkspaceTestCase):
         self.assertNotIn("late reply", saved)
         self.assertEqual(result.pages_done, 0)
 
+
 class TestKeyParsing(unittest.TestCase):
     def test_parse_lines_strips_and_dedupes(self):
         text = "  key-one \n\nkey-two\nkey-one\n   \nkey-three"
-        self.assertEqual(config.parse_api_keys(text),
-                         ["key-one", "key-two", "key-three"])
+        self.assertEqual(config.parse_api_keys(text), ["key-one", "key-two", "key-three"])
 
     def test_parse_empty(self):
         self.assertEqual(config.parse_api_keys("   \n\n"), [])
@@ -1550,8 +1624,8 @@ class TestTellingSavedKeysApart(unittest.TestCase):
 
     def test_entry_names_the_position_and_the_last_four(self):
         self.assertEqual(
-            config.describe_api_key(3, "AIzaSyAbCdEfGhIjKlMnOp4f7a"),
-            "Key 3, ending 4f7a")
+            config.describe_api_key(3, "AIzaSyAbCdEfGhIjKlMnOp4f7a"), "Key 3, ending 4f7a"
+        )
 
     def test_two_keys_from_one_project_are_still_told_apart(self):
         # Keys issued together share a long prefix, so the start of a
@@ -1562,8 +1636,8 @@ class TestTellingSavedKeysApart(unittest.TestCase):
 
     def test_surrounding_space_is_ignored(self):
         self.assertEqual(
-            config.describe_api_key(1, "  AIzaSyAbCdEfGhIjKl9z8y  "),
-            "Key 1, ending 9z8y")
+            config.describe_api_key(1, "  AIzaSyAbCdEfGhIjKl9z8y  "), "Key 1, ending 9z8y"
+        )
 
     def test_a_short_key_is_listed_by_position_alone(self):
         # Reading out most of a four-character key would show the key
@@ -1584,15 +1658,12 @@ class TestTellingSavedKeysApart(unittest.TestCase):
         # check_keys and the quota messages both report by position, so
         # "Key 2" has to mean the same thing in all three places.
         keys = ["AIzaSyFirstKeyaaaa1111", "AIzaSySecondKeybbbb2222"]
-        listed = [config.describe_api_key(position, key)
-                  for position, key in enumerate(keys, 1)]
+        listed = [config.describe_api_key(position, key) for position, key in enumerate(keys, 1)]
         self.assertTrue(listed[0].startswith("Key 1,"))
         self.assertTrue(listed[1].startswith("Key 2,"))
         from core import api_client
 
-        checked = api_client.check_keys(
-            "gemini", keys,
-            fetch=lambda *a, **k: ["gemini-3.6-flash"])
+        checked = api_client.check_keys("gemini", keys, fetch=lambda *a, **k: ["gemini-3.6-flash"])
         self.assertEqual([r["position"] for r in checked], [1, 2])
 
     def test_no_cap_on_how_many_keys_are_stored(self):
@@ -1611,8 +1682,7 @@ class TestKeyRotation(unittest.TestCase):
             def __init__(self, api_key, model, max_tokens=8000):
                 self.api_key = api_key
 
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 return behaviours[self.api_key]()
 
         return api_client.RotatingClient(FakeClient, list(keys), "model")
@@ -1621,14 +1691,15 @@ class TestKeyRotation(unittest.TestCase):
         from core import api_client
 
         def exhausted():
-            raise api_client.ApiError("daily quota used up",
-                                      key_exhausted=True)
+            raise api_client.ApiError("daily quota used up", key_exhausted=True)
 
-        client = self._rotating({
-            "k1": exhausted,
-            "k2": lambda: "=== PAGE 1 ===\nPanel 1 (top right): ok.",
-            "k3": exhausted,
-        })
+        client = self._rotating(
+            {
+                "k1": exhausted,
+                "k2": lambda: "=== PAGE 1 ===\nPanel 1 (top right): ok.",
+                "k3": exhausted,
+            }
+        )
         switches = []
         client.on_key_switch = lambda i, t, r: switches.append((i, t))
         result = client.request_scripts("sys", [])
@@ -1671,8 +1742,7 @@ class TestKeyRotation(unittest.TestCase):
         from core import api_client
 
         def exhausted():
-            raise api_client.ApiError("daily quota used up",
-                                      key_exhausted=True)
+            raise api_client.ApiError("daily quota used up", key_exhausted=True)
 
         client = self._rotating({"k1": exhausted}, keys=("k1",))
         with self.assertRaises(api_client.ApiError) as caught:
@@ -1701,8 +1771,7 @@ class TestCurrentPageForRanges(unittest.TestCase):
         class Reader:
             current_page = 77
 
-        self.assertEqual(
-            library.current_page_of(self.book, Reader()), 77)
+        self.assertEqual(library.current_page_of(self.book, Reader()), 77)
 
     def test_the_saved_position_is_used_from_the_library(self):
         self.assertEqual(library.current_page_of(self.book), 42)
@@ -1742,11 +1811,14 @@ class TestEveryProviderFlagsKeyFailures(unittest.TestCase):
 
     def _answer(self, status, body=None, headers=None):
         """Make every POST return one canned reply."""
+
         class FakeResponse:
             status_code = status
             text = json.dumps(body or {})
+
             def json(self):
                 return body or {}
+
         FakeResponse.headers = headers or {}
         fake = types.ModuleType("requests")
         fake.post = lambda *a, **kw: FakeResponse()
@@ -1754,12 +1826,16 @@ class TestEveryProviderFlagsKeyFailures(unittest.TestCase):
 
     def _clients(self):
         from core import api_client
-        return [("Gemini", api_client.GeminiClient),
-                ("Claude", api_client.AnthropicClient),
-                ("ChatGPT", api_client.OpenAIClient)]
+
+        return [
+            ("Gemini", api_client.GeminiClient),
+            ("Claude", api_client.AnthropicClient),
+            ("ChatGPT", api_client.OpenAIClient),
+        ]
 
     def _call(self, client_class, status, headers=None):
         from core import api_client
+
         self._answer(status, {"error": {"message": "no"}}, headers)
         client = client_class("key", "model")
         api_client.set_retry_limits(client, 1, 0)
@@ -1803,17 +1879,23 @@ class TestEveryProviderFlagsKeyFailures(unittest.TestCase):
     def _count_requests(self, client_class, status, rotate):
         """How many times a client asks before giving the key back."""
         from core import api_client
+
         calls = []
+
         class FakeResponse:
             status_code = status
             headers = {}
             text = json.dumps({"error": {"message": "slow down"}})
+
             def json(self):
                 return {"error": {"message": "slow down"}}
+
         fake = types.ModuleType("requests")
+
         def post(*args, **kwargs):
             calls.append(1)
             return FakeResponse()
+
         fake.post = post
         sys.modules["requests"] = fake
         client = client_class("key", "model")
@@ -1828,17 +1910,13 @@ class TestEveryProviderFlagsKeyFailures(unittest.TestCase):
         # be free right now, and waiting out the backoff first leaves
         # every other key idle for minutes.
         for name, client_class in self._clients():
-            self.assertEqual(
-                1, self._count_requests(client_class, 429, rotate=True),
-                name)
+            self.assertEqual(1, self._count_requests(client_class, 429, rotate=True), name)
 
     def test_with_nowhere_to_go_it_still_waits_and_retries(self):
         # On the last pass there is no other key, so the ordinary
         # wait-and-retry behaviour has to survive the change above.
         for name, client_class in self._clients():
-            self.assertEqual(
-                5, self._count_requests(client_class, 429, rotate=False),
-                name)
+            self.assertEqual(5, self._count_requests(client_class, 429, rotate=False), name)
 
 
 class TestCheckingTheKeys(unittest.TestCase):
@@ -1858,12 +1936,13 @@ class TestCheckingTheKeys(unittest.TestCase):
             if isinstance(outcome, Exception):
                 raise outcome
             return outcome
+
         return fetch
 
     def test_each_key_is_reported_by_position(self):
         from core import api_client
-        fetch = self._fake(a=["m1", "m2"],
-                           b=api_client.ApiError("rejected the API key"))
+
+        fetch = self._fake(a=["m1", "m2"], b=api_client.ApiError("rejected the API key"))
         results = api_client.check_keys("gemini", ["a", "b"], fetch=fetch)
         self.assertEqual([1, 2], [r["position"] for r in results])
         self.assertEqual([True, False], [r["working"] for r in results])
@@ -1872,17 +1951,17 @@ class TestCheckingTheKeys(unittest.TestCase):
     def test_the_key_itself_is_never_reported(self):
         # A reader reads this out loud, and may be screen sharing.
         from core import api_client
+
         secret = "sk-do-not-leak-me"
         fetch = self._fake(**{secret: ["m1"]})
         results = api_client.check_keys("openai", [secret], fetch=fetch)
         self.assertNotIn(secret, str(results))
-        self.assertNotIn(secret,
-                         api_client.describe_key_check(results))
+        self.assertNotIn(secret, api_client.describe_key_check(results))
 
     def test_a_blank_line_is_not_a_key(self):
         from core import api_client
-        results = api_client.check_keys("gemini", ["   "],
-                                        fetch=self._fake())
+
+        results = api_client.check_keys("gemini", ["   "], fetch=self._fake())
         self.assertFalse(results[0]["working"])
         self.assertEqual("empty", results[0]["detail"])
 
@@ -1890,6 +1969,7 @@ class TestCheckingTheKeys(unittest.TestCase):
         # One unreachable service must not stop the other keys being
         # tried, and must not take the dialog down.
         from core import api_client
+
         fetch = self._fake(a=OSError("connection refused"), b=["m1"])
         results = api_client.check_keys("gemini", ["a", "b"], fetch=fetch)
         self.assertFalse(results[0]["working"])
@@ -1898,10 +1978,11 @@ class TestCheckingTheKeys(unittest.TestCase):
 
     def test_the_summary_counts_the_working_ones(self):
         from core import api_client
-        fetch = self._fake(a=["m1"], b=api_client.ApiError("no"),
-                           c=["m1", "m2"])
+
+        fetch = self._fake(a=["m1"], b=api_client.ApiError("no"), c=["m1", "m2"])
         text = api_client.describe_key_check(
-            api_client.check_keys("gemini", ["a", "b", "c"], fetch=fetch))
+            api_client.check_keys("gemini", ["a", "b", "c"], fetch=fetch)
+        )
         self.assertIn("2 of 3 keys accepted", text)
         self.assertIn("Key 2: not accepted", text)
         # Listing models costs no quota, so this cannot speak for quota
@@ -1910,10 +1991,11 @@ class TestCheckingTheKeys(unittest.TestCase):
 
     def test_no_keys_says_so(self):
         from core import api_client
-        self.assertIn("No API keys",
-                      api_client.describe_key_check(
-                          api_client.check_keys("gemini", [],
-                                                fetch=self._fake())))
+
+        self.assertIn(
+            "No API keys",
+            api_client.describe_key_check(api_client.check_keys("gemini", [], fetch=self._fake())),
+        )
 
 
 class TestMovingBooks(unittest.TestCase):
@@ -1929,8 +2011,7 @@ class TestMovingBooks(unittest.TestCase):
         os.environ["APPDATA"] = self.appdata
         root = config.books_dir()
         os.makedirs(root, exist_ok=True)
-        for folder, title in (("a", "Cherry"), ("b", "Apple"),
-                              ("c", "Banana")):
+        for folder, title in (("a", "Cherry"), ("b", "Apple"), ("c", "Banana")):
             workspace = os.path.join(root, folder)
             os.makedirs(os.path.join(workspace, "pages"), exist_ok=True)
             book = library.Book(workspace)
@@ -1996,8 +2077,7 @@ class TestMovingBooks(unittest.TestCase):
         # Nothing has been arranged, so titles decide, and an import
         # lands where the alphabet puts it rather than at the end.
         library.create_book("d", "Damson", "src")
-        self.assertEqual(self._titles(),
-                         ["Apple", "Banana", "Cherry", "Damson"])
+        self.assertEqual(self._titles(), ["Apple", "Banana", "Cherry", "Damson"])
 
     def test_several_imports_keep_their_order_at_the_end(self):
         library.move_book(self._find("Cherry"), -1)
@@ -2083,8 +2163,7 @@ class TestFinishedReading(unittest.TestCase):
         # It lives in a file of its own precisely so that a whole-file
         # save of book.json cannot carry a stale value over it.
         library.set_finished(self._reload(), True)
-        with open(os.path.join(self.workspace, "book.json"),
-                  "r", encoding="utf-8") as f:
+        with open(os.path.join(self.workspace, "book.json"), "r", encoding="utf-8") as f:
             self.assertNotIn("finished", json.load(f))
 
     def test_a_stale_copy_saving_does_not_clear_the_mark(self):
@@ -2133,16 +2212,14 @@ class TestFinishedReading(unittest.TestCase):
         # behind; a book imported into that folder is not finished.
         library.set_finished(self._reload(), True)
         os.remove(os.path.join(self.workspace, "book.json"))
-        fresh = library.create_book(
-            os.path.basename(self.workspace), "Something else", "src")
+        fresh = library.create_book(os.path.basename(self.workspace), "Something else", "src")
         self.assertFalse(fresh.finished)
 
     def test_reusing_a_workspace_keeps_an_existing_book_marked(self):
         # Importing the same source again reuses its workspace and
         # returns the book already there, mark and all.
         library.set_finished(self._reload(), True)
-        again = library.create_book(
-            os.path.basename(self.workspace), "Cherry", "src")
+        again = library.create_book(os.path.basename(self.workspace), "Cherry", "src")
         self.assertTrue(again.finished)
 
     def test_the_mark_does_not_disturb_the_order(self):
@@ -2189,14 +2266,12 @@ class TestLibraryStatusText(unittest.TestCase):
         return book
 
     def test_a_processed_book_is_ready_to_read(self):
-        self.assertEqual(library.status_text(self._book()),
-                         "ready to read, 3 pages")
+        self.assertEqual(library.status_text(self._book()), "ready to read, 3 pages")
 
     def test_a_finished_book_is_not_told_it_is_ready_to_read(self):
         # It has been read. Saying "ready to read" after the reader has
         # marked it done is noise in front of everything else.
-        self.assertEqual(library.status_text(self._book(finished=True)),
-                         "finished, 3 pages")
+        self.assertEqual(library.status_text(self._book(finished=True)), "finished, 3 pages")
 
     def test_a_finished_book_still_gives_its_length(self):
         status = library.status_text(self._book(pages=208, finished=True))
@@ -2206,43 +2281,38 @@ class TestLibraryStatusText(unittest.TestCase):
     def test_the_mark_is_heard_first(self):
         # Before the counts, so arrowing down the library does not mean
         # listening past a page count to learn the book was finished.
-        self.assertTrue(library.status_text(
-            self._book(finished=True)).startswith("finished, "))
+        self.assertTrue(library.status_text(self._book(finished=True)).startswith("finished, "))
 
     def test_a_part_processed_book_reports_its_progress(self):
-        self.assertEqual(library.status_text(self._book(pages=17, done=12)),
-                         "12 of 17 pages processed")
+        self.assertEqual(
+            library.status_text(self._book(pages=17, done=12)), "12 of 17 pages processed"
+        )
 
     def test_a_finished_part_processed_book_keeps_its_progress(self):
         # The unconverted pages are worth saying: the mark means the
         # reader is done, not that every page was converted. This has no
         # "ready to read" in it to drop.
         self.assertEqual(
-            library.status_text(self._book(pages=17, done=12,
-                                           finished=True)),
-            "finished, 12 of 17 pages processed")
+            library.status_text(self._book(pages=17, done=12, finished=True)),
+            "finished, 12 of 17 pages processed",
+        )
 
     def test_a_book_with_no_pages_says_so(self):
-        self.assertEqual(library.status_text(self._book(pages=0, done=0)),
-                         "no pages")
+        self.assertEqual(library.status_text(self._book(pages=0, done=0)), "no pages")
 
     def test_a_running_job_is_announced(self):
-        status = library.status_text(self._book(pages=17, done=2),
-                                     processing=True)
+        status = library.status_text(self._book(pages=17, done=2), processing=True)
         self.assertEqual(status, "being processed now, 2 of 17 pages processed")
 
     def test_a_finished_book_being_reprocessed_reports_both(self):
-        status = library.status_text(self._book(finished=True),
-                                     processing=True)
+        status = library.status_text(self._book(finished=True), processing=True)
         self.assertEqual(status, "finished, being processed now, 3 pages")
 
     def test_nothing_is_announced_twice(self):
         for finished in (False, True):
             for processing in (False, True):
-                status = library.status_text(
-                    self._book(finished=finished), processing=processing)
-                self.assertEqual(status.count("finished,"),
-                                 1 if finished else 0, status)
+                status = library.status_text(self._book(finished=finished), processing=processing)
+                self.assertEqual(status.count("finished,"), 1 if finished else 0, status)
                 self.assertEqual(status.count("pages"), 1, status)
 
 
@@ -2256,24 +2326,19 @@ class TestRangeForScope(unittest.TestCase):
     """
 
     def test_the_whole_book_starts_at_one(self):
-        self.assertEqual(library.range_for_scope("whole", 42, 189),
-                         (1, 189))
+        self.assertEqual(library.range_for_scope("whole", 42, 189), (1, 189))
 
     def test_a_range_starts_where_the_reader_is(self):
-        self.assertEqual(library.range_for_scope("range", 42, 189),
-                         (42, 189))
+        self.assertEqual(library.range_for_scope("range", 42, 189), (42, 189))
 
     def test_this_page_is_just_that_page(self):
-        self.assertEqual(library.range_for_scope("current", 42, 189),
-                         (42, 42))
+        self.assertEqual(library.range_for_scope("current", 42, 189), (42, 42))
 
     def test_a_position_past_the_end_is_brought_back(self):
-        self.assertEqual(library.range_for_scope("range", 500, 189),
-                         (189, 189))
+        self.assertEqual(library.range_for_scope("range", 500, 189), (189, 189))
 
     def test_an_unread_book_starts_at_one(self):
-        self.assertEqual(library.range_for_scope("range", 0, 189),
-                         (1, 189))
+        self.assertEqual(library.range_for_scope("range", 0, 189), (1, 189))
 
     def test_a_single_page_book_is_not_confused(self):
         self.assertEqual(library.range_for_scope("whole", 1, 1), (1, 1))
@@ -2281,10 +2346,8 @@ class TestRangeForScope(unittest.TestCase):
     def test_changing_your_mind_returns_the_reader(self):
         # Choosing the whole book and going back to a range should not
         # lose the page you were on.
-        self.assertEqual(library.range_for_scope("whole", 42, 189),
-                         (1, 189))
-        self.assertEqual(library.range_for_scope("range", 42, 189),
-                         (42, 189))
+        self.assertEqual(library.range_for_scope("whole", 42, 189), (1, 189))
+        self.assertEqual(library.range_for_scope("range", 42, 189), (42, 189))
 
 
 class TestFolderImportSummary(unittest.TestCase):
@@ -2297,8 +2360,7 @@ class TestFolderImportSummary(unittest.TestCase):
 
     def setUp(self):
         # The summary is plain text, so it is loaded without wx.
-        source = open(os.path.join("gui", "main_frame.py"),
-                      encoding="utf-8-sig").read()
+        source = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
         namespace = {"os": os}
         start = source.index("def folder_title(")
         end = source.index("class MainFrame(")
@@ -2322,8 +2384,7 @@ class TestFolderImportSummary(unittest.TestCase):
         # Listing twenty successes would bury the one that needs
         # attention.
         text = self.summary(["a", "b"], [], ["c (no images found)"])
-        self.assertNotIn("a", text.split("could not")[0].replace(
-            "already", ""))
+        self.assertNotIn("a", text.split("could not")[0].replace("already", ""))
         self.assertIn("no images found", text)
 
     def test_nothing_imported_still_says_something(self):
@@ -2365,8 +2426,7 @@ class TestFolderImportSummary(unittest.TestCase):
         self.assertEqual(self.chosen(Cancelled()), [])
 
     def test_an_archive_name_becomes_the_title(self):
-        self.assertEqual(self.archive_title("/manga/Volume 3.cbz"),
-                         "Volume 3")
+        self.assertEqual(self.archive_title("/manga/Volume 3.cbz"), "Volume 3")
 
     def test_a_pdf_is_unpacked_as_a_pdf(self):
         # PDFs are read differently from zipped archives, so the batch
@@ -2389,6 +2449,7 @@ class TestInstallKind(unittest.TestCase):
 
     def setUp(self):
         from core import install
+
         self.install = install
         self.installed = "/home/me/AppData/Local/Programs/AMR"
 
@@ -2397,29 +2458,38 @@ class TestInstallKind(unittest.TestCase):
             self.install.install_kind(
                 executable=self.installed + "/app.exe",
                 meipass=self.installed + "/_internal",
-                frozen=True, installed=self.installed),
-            self.install.INSTALLED)
+                frozen=True,
+                installed=self.installed,
+            ),
+            self.install.INSTALLED,
+        )
 
     def test_a_copy_beside_its_parts_is_a_folder(self):
         self.assertEqual(
             self.install.install_kind(
                 executable="/portable/amr/app.exe",
                 meipass="/portable/amr/_internal",
-                frozen=True, installed=self.installed),
-            self.install.FOLDER)
+                frozen=True,
+                installed=self.installed,
+            ),
+            self.install.FOLDER,
+        )
 
     def test_a_copy_unpacked_elsewhere_is_the_single_file(self):
         # A one-file build extracts itself to a temporary folder to
         # run, which is what distinguishes it.
         self.assertEqual(
             self.install.install_kind(
-                executable="/downloads/app.exe", meipass="/tmp/_MEI123",
-                frozen=True, installed=self.installed),
-            self.install.SINGLE)
+                executable="/downloads/app.exe",
+                meipass="/tmp/_MEI123",
+                frozen=True,
+                installed=self.installed,
+            ),
+            self.install.SINGLE,
+        )
 
     def test_running_from_source_is_recognised(self):
-        self.assertEqual(self.install.install_kind(frozen=False),
-                         self.install.SOURCE)
+        self.assertEqual(self.install.install_kind(frozen=False), self.install.SOURCE)
 
 
 class TestChoosingADownload(unittest.TestCase):
@@ -2428,6 +2498,7 @@ class TestChoosingADownload(unittest.TestCase):
 
     def setUp(self):
         from core import install, updates
+
         self.install = install
         self.assets = [
             updates.Asset("AccessibleMangaReader-x64-setup.exe", "a", 1),
@@ -2443,27 +2514,26 @@ class TestChoosingADownload(unittest.TestCase):
         return chosen.name if chosen else None
 
     def test_an_installed_copy_gets_the_installer(self):
-        self.assertEqual(self._pick(self.install.INSTALLED, "x64"),
-                         "AccessibleMangaReader-x64-setup.exe")
+        self.assertEqual(
+            self._pick(self.install.INSTALLED, "x64"), "AccessibleMangaReader-x64-setup.exe"
+        )
 
     def test_a_folder_copy_gets_the_zip(self):
-        self.assertEqual(self._pick(self.install.FOLDER, "arm64"),
-                         "AccessibleMangaReader-arm64.zip")
+        self.assertEqual(
+            self._pick(self.install.FOLDER, "arm64"), "AccessibleMangaReader-arm64.zip"
+        )
 
     def test_a_single_file_copy_gets_the_plain_exe(self):
         # Not the installer, even though both end in .exe.
-        self.assertEqual(self._pick(self.install.SINGLE, "x64"),
-                         "AccessibleMangaReader-x64.exe")
+        self.assertEqual(self._pick(self.install.SINGLE, "x64"), "AccessibleMangaReader-x64.exe")
 
     def test_the_architecture_is_respected(self):
-        for kind in (self.install.INSTALLED, self.install.FOLDER,
-                     self.install.SINGLE):
+        for kind in (self.install.INSTALLED, self.install.FOLDER, self.install.SINGLE):
             self.assertIn("arm64", self._pick(kind, "arm64"))
             self.assertNotIn("arm64", self._pick(kind, "x64"))
 
     def test_nothing_suitable_returns_nothing(self):
-        self.assertIsNone(
-            self.install.choose_asset([], self.install.FOLDER, "x64"))
+        self.assertIsNone(self.install.choose_asset([], self.install.FOLDER, "x64"))
 
 
 class TestUpdateRefusals(unittest.TestCase):
@@ -2472,6 +2542,7 @@ class TestUpdateRefusals(unittest.TestCase):
 
     def setUp(self):
         from core import install
+
         self.install = install
 
     def test_the_single_file_explains_itself(self):
@@ -2479,17 +2550,18 @@ class TestUpdateRefusals(unittest.TestCase):
         self.assertIn("cannot replace itself", reason)
 
     def test_source_checkouts_are_left_alone(self):
-        self.assertIn("git", self.install.can_update_here(
-            self.install.SOURCE))
+        self.assertIn("git", self.install.can_update_here(self.install.SOURCE))
 
     def test_an_unwritable_folder_is_caught_before_downloading(self):
         reason = self.install.can_update_here(
-            self.install.FOLDER, folder="/definitely/not/writable/here")
+            self.install.FOLDER, folder="/definitely/not/writable/here"
+        )
         self.assertIsNotNone(reason)
 
     def test_a_writable_folder_is_fine(self):
-        self.assertIsNone(self.install.can_update_here(
-            self.install.FOLDER, folder=tempfile.mkdtemp()))
+        self.assertIsNone(
+            self.install.can_update_here(self.install.FOLDER, folder=tempfile.mkdtemp())
+        )
 
 
 class TestUpdateDownload(unittest.TestCase):
@@ -2498,6 +2570,7 @@ class TestUpdateDownload(unittest.TestCase):
 
     def setUp(self):
         from core import install
+
         self.install = install
         self.tmp = tempfile.mkdtemp()
 
@@ -2508,15 +2581,14 @@ class TestUpdateDownload(unittest.TestCase):
         import core.install as module
 
         class FakeResponse:
-            headers = {"Content-Length": str(
-                length if length is not None else len(payload))}
+            headers = {"Content-Length": str(length if length is not None else len(payload))}
 
             def raise_for_status(self):
                 pass
 
             def iter_content(self, chunk_size=1):
                 for start in range(0, len(payload), chunk_size):
-                    yield payload[start:start + chunk_size]
+                    yield payload[start : start + chunk_size]
 
             def __enter__(self):
                 return self
@@ -2532,8 +2604,7 @@ class TestUpdateDownload(unittest.TestCase):
     def test_a_complete_download_is_kept(self):
         module = self._serve(b"installer bytes")
         target = os.path.join(self.tmp, "setup.exe")
-        result = module.download("http://x", target,
-                                 expected_size=len(b"installer bytes"))
+        result = module.download("http://x", target, expected_size=len(b"installer bytes"))
         self.assertEqual(result, target)
         with open(target, "rb") as handle:
             self.assertEqual(handle.read(), b"installer bytes")
@@ -2549,8 +2620,7 @@ class TestUpdateDownload(unittest.TestCase):
     def test_nothing_is_left_behind_when_cancelled(self):
         module = self._serve(b"abcdefgh" * 100)
         target = os.path.join(self.tmp, "setup.exe")
-        result = module.download("http://x", target,
-                                 cancel_check=lambda: True)
+        result = module.download("http://x", target, cancel_check=lambda: True)
         self.assertIsNone(result)
         self.assertFalse(os.path.exists(target))
         self.assertFalse(os.path.exists(target + ".part"))
@@ -2562,6 +2632,7 @@ class TestFolderUpdate(unittest.TestCase):
 
     def setUp(self):
         from core import install
+
         self.install = install
         self.tmp = tempfile.mkdtemp()
         self.folder = os.path.join(self.tmp, "amr")
@@ -2570,8 +2641,7 @@ class TestFolderUpdate(unittest.TestCase):
             handle.write("old")
         self.launched = []
         self.real_popen = subprocess.Popen
-        subprocess.Popen = lambda *a, **k: (
-            self.launched.append(a[0]) or type("P", (), {})())
+        subprocess.Popen = lambda *a, **k: self.launched.append(a[0]) or type("P", (), {})()
 
     def tearDown(self):
         subprocess.Popen = self.real_popen
@@ -2586,8 +2656,10 @@ class TestFolderUpdate(unittest.TestCase):
 
     def test_the_working_copy_is_untouched_until_the_app_exits(self):
         self.install.apply_folder_update(
-            self._zip({"app.exe": "new"}), folder=self.folder,
-            executable=os.path.join(self.folder, "app.exe"))
+            self._zip({"app.exe": "new"}),
+            folder=self.folder,
+            executable=os.path.join(self.folder, "app.exe"),
+        )
         with open(os.path.join(self.folder, "app.exe")) as handle:
             self.assertEqual(handle.read(), "old")
 
@@ -2595,23 +2667,26 @@ class TestFolderUpdate(unittest.TestCase):
         self.install.apply_folder_update(
             self._zip({"app.exe": "new", "_internal/lib.dll": "x"}),
             folder=self.folder,
-            executable=os.path.join(self.folder, "app.exe"))
+            executable=os.path.join(self.folder, "app.exe"),
+        )
         self.assertTrue(os.path.isdir(self.folder + ".new"))
         with open(os.path.join(self.folder + ".new", "app.exe")) as handle:
             self.assertEqual(handle.read(), "new")
 
     def test_the_swap_is_handed_to_a_script(self):
         script = self.install.apply_folder_update(
-            self._zip({"app.exe": "new"}), folder=self.folder,
-            executable=os.path.join(self.folder, "app.exe"))
+            self._zip({"app.exe": "new"}),
+            folder=self.folder,
+            executable=os.path.join(self.folder, "app.exe"),
+        )
         self.assertTrue(script.endswith(".bat"))
         self.assertEqual(self.launched[0][:2], ["cmd", "/c"])
 
     def test_an_empty_archive_changes_nothing(self):
         with self.assertRaises(OSError):
             self.install.apply_folder_update(
-                self._zip({}), folder=self.folder,
-                executable=os.path.join(self.folder, "app.exe"))
+                self._zip({}), folder=self.folder, executable=os.path.join(self.folder, "app.exe")
+            )
         with open(os.path.join(self.folder, "app.exe")) as handle:
             self.assertEqual(handle.read(), "old")
 
@@ -2623,17 +2698,19 @@ class TestSwapScript(unittest.TestCase):
 
     def setUp(self):
         from core import install
+
         self.script = install.swap_script(
-            r"C:\amr", r"C:\amr.new", r"C:\amr\app.exe", r"C:\amr.old")
+            r"C:\amr", r"C:\amr.new", r"C:\amr\app.exe", r"C:\amr.old"
+        )
 
     def test_the_old_copy_is_kept_until_the_new_one_is_in_place(self):
-        moved = self.script.index("move \"C:\\amr\" \"C:\\amr.old\"")
-        replaced = self.script.index("move \"C:\\amr.new\" \"C:\\amr\"")
+        moved = self.script.index('move "C:\\amr" "C:\\amr.old"')
+        replaced = self.script.index('move "C:\\amr.new" "C:\\amr"')
         self.assertLess(moved, replaced)
 
     def test_a_failure_puts_the_old_copy_back(self):
         self.assertIn(":restore", self.script)
-        self.assertIn("move \"C:\\amr.old\" \"C:\\amr\"", self.script)
+        self.assertIn('move "C:\\amr.old" "C:\\amr"', self.script)
 
     def test_the_app_restarts_whether_or_not_it_worked(self):
         self.assertEqual(self.script.count('start ""'), 2)
@@ -2668,30 +2745,26 @@ class TestRetiredModels(unittest.TestCase):
 
     def _load_with(self, model):
         with open(config.settings_path(), "w", encoding="utf-8") as handle:
-            json.dump({"provider": "gemini", "gemini_model": model,
-                       "gemini_api_keys": ["k"]}, handle)
+            json.dump(
+                {"provider": "gemini", "gemini_model": model, "gemini_api_keys": ["k"]}, handle
+            )
         return config.load_settings()
 
     def test_a_shutdown_model_is_replaced(self):
-        self.assertEqual(
-            self._load_with("gemini-2.5-flash")["gemini_model"],
-            "gemini-3.6-flash")
+        self.assertEqual(self._load_with("gemini-2.5-flash")["gemini_model"], "gemini-3.6-flash")
 
     def test_the_lite_model_moves_to_a_lite_model(self):
         # Somebody chose a cheap, fast model on purpose; the
         # replacement should keep that character.
         self.assertEqual(
-            self._load_with("gemini-2.5-flash-lite")["gemini_model"],
-            "gemini-3.5-flash-lite")
+            self._load_with("gemini-2.5-flash-lite")["gemini_model"], "gemini-3.5-flash-lite"
+        )
 
     def test_a_current_model_is_left_alone(self):
-        self.assertEqual(
-            self._load_with("gemini-3.6-flash")["gemini_model"],
-            "gemini-3.6-flash")
+        self.assertEqual(self._load_with("gemini-3.6-flash")["gemini_model"], "gemini-3.6-flash")
 
     def test_other_settings_survive_the_move(self):
-        self.assertEqual(
-            self._load_with("gemini-2.5-flash")["gemini_api_keys"], ["k"])
+        self.assertEqual(self._load_with("gemini-2.5-flash")["gemini_api_keys"], ["k"])
 
     def test_no_offered_model_is_a_retired_one(self):
         retired = config.RETIRED_MODELS["gemini_model"]
@@ -2715,25 +2788,22 @@ class TestRateLimitRotation(unittest.TestCase):
 
     def _rotating(self, keys=("k1", "k2", "k3")):
         from core import api_client
+
         waited = []
 
         class FakeClient(api_client._RetryMixin):
             def __init__(self, api_key, model, max_tokens=8000):
                 self.api_key = api_key
 
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 if self.api_key in ("k1", "k2"):
                     if self.rotate_on_rate_limit:
-                        raise api_client.ApiError(
-                            "rate limited", key_exhausted=True)
+                        raise api_client.ApiError("rate limited", key_exhausted=True)
                     waited.append(self.api_key)
-                    raise api_client.ApiError(
-                        "still limited", key_exhausted=True)
+                    raise api_client.ApiError("still limited", key_exhausted=True)
                 return "=== PAGE 1 ===\nPanel 1 (top right): ok."
 
-        return api_client.RotatingClient(
-            FakeClient, list(keys), "model"), waited
+        return api_client.RotatingClient(FakeClient, list(keys), "model"), waited
 
     def test_a_limited_key_is_passed_over_without_waiting(self):
         client, waited = self._rotating()
@@ -2748,34 +2818,33 @@ class TestRateLimitRotation(unittest.TestCase):
     def test_waiting_still_happens_when_every_key_is_limited(self):
         # Nowhere left to go, so waiting is the only thing left.
         from core import api_client
+
         waited = []
 
         class AlwaysLimited(api_client._RetryMixin):
             def __init__(self, api_key, model, max_tokens=8000):
                 self.api_key = api_key
 
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 if not self.rotate_on_rate_limit:
                     waited.append(self.api_key)
                 raise api_client.ApiError("limited", key_exhausted=True)
 
-        client = api_client.RotatingClient(
-            AlwaysLimited, ["k1", "k2"], "model")
+        client = api_client.RotatingClient(AlwaysLimited, ["k1", "k2"], "model")
         with self.assertRaises(api_client.ApiError):
             client.request_scripts("s", [])
         self.assertTrue(waited)
 
     def test_a_single_key_still_waits_rather_than_giving_up(self):
         from core import api_client
+
         waited = []
 
         class OneKey(api_client._RetryMixin):
             def __init__(self, api_key, model, max_tokens=8000):
                 self.api_key = api_key
 
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 self.assertFalse = None
                 if not self.rotate_on_rate_limit:
                     waited.append(self.api_key)
@@ -2796,12 +2865,10 @@ class TestOriginalLanguage(unittest.TestCase):
     """
 
     def test_it_is_offered_first(self):
-        self.assertEqual(config.SUGGESTED_LANGUAGES[0],
-                         config.ORIGINAL_LANGUAGE)
+        self.assertEqual(config.SUGGESTED_LANGUAGES[0], config.ORIGINAL_LANGUAGE)
 
     def test_the_prompt_stops_asking_for_a_translation(self):
-        prompt = prompts.build_system_prompt(
-            "manga", "detailed", config.ORIGINAL_LANGUAGE)
+        prompt = prompts.build_system_prompt("manga", "detailed", config.ORIGINAL_LANGUAGE)
         self.assertIn("Do not translate", prompt)
         self.assertNotIn("translate it into", prompt)
 
@@ -2813,16 +2880,14 @@ class TestOriginalLanguage(unittest.TestCase):
     def test_the_structural_markers_survive_either_way(self):
         # The parser depends on these, so they stay English regardless.
         for language in (config.ORIGINAL_LANGUAGE, "Japanese"):
-            prompt = prompts.build_system_prompt(
-                "manga", "detailed", language)
+            prompt = prompts.build_system_prompt("manga", "detailed", language)
             self.assertIn("=== PAGE n ===", prompt)
             self.assertIn("=== CHARACTER NOTES ===", prompt)
 
     def test_exports_do_not_claim_a_language_they_cannot_know(self):
         # Saying "English" would have a screen reader read a Japanese
         # book in an English voice.
-        self.assertEqual(
-            config.language_code(config.ORIGINAL_LANGUAGE), "")
+        self.assertEqual(config.language_code(config.ORIGINAL_LANGUAGE), "")
 
     def test_a_named_language_still_gets_a_code(self):
         self.assertEqual(config.language_code("Japanese"), "ja")
@@ -2833,16 +2898,13 @@ class TestStoryNarrationStyle(unittest.TestCase):
 
     def test_panel_scripts_remain_the_default(self):
         book = types.SimpleNamespace(script_style="", scripts={})
-        self.assertEqual(
-            library.processing_settings(book, {})["script_style"], "panel")
-        prompt = prompts.build_system_prompt(
-            "manga", "detailed", "English")
+        self.assertEqual(library.processing_settings(book, {})["script_style"], "panel")
+        prompt = prompts.build_system_prompt("manga", "detailed", "English")
         self.assertIn('<Speaker>: "<dialogue>"', prompt)
         self.assertNotIn("writing a continuous story", prompt)
 
     def test_story_prompt_keeps_layout_and_parser_markers(self):
-        prompt = prompts.build_system_prompt(
-            "manga", "detailed", "English", script_style="story")
+        prompt = prompts.build_system_prompt("manga", "detailed", "English", script_style="story")
         self.assertIn("RIGHT-TO-LEFT", prompt)
         self.assertIn("=== PAGE <number> ===", prompt)
         self.assertIn("Panel <n> (<position>):", prompt)
@@ -2853,56 +2915,54 @@ class TestStoryNarrationStyle(unittest.TestCase):
 
     def test_story_prompt_keeps_exact_text_and_objectivity(self):
         prompt = prompts.build_system_prompt(
-            "western", "extensive", "English", script_style="story")
+            "western", "extensive", "English", script_style="story"
+        )
         self.assertIn("Preserve its words, order, capitalisation", prompt)
         self.assertIn("Never invent anything", prompt)
         self.assertIn("every panel and every piece of printed text", prompt)
-        self.assertIn("without headings, checklists, or interpretation",
-                      prompt)
+        self.assertIn("without headings, checklists, or interpretation", prompt)
 
     def test_original_language_story_instructions_read_naturally(self):
         prompt = prompts.build_system_prompt(
-            "manga", "detailed", config.ORIGINAL_LANGUAGE,
-            script_style="story")
+            "manga", "detailed", config.ORIGINAL_LANGUAGE, script_style="story"
+        )
         self.assertNotIn(config.ORIGINAL_LANGUAGE, prompt)
-        self.assertIn("the language the comic's dialogue is printed in",
-                      prompt)
+        self.assertIn("the language the comic's dialogue is printed in", prompt)
 
     def test_story_continuity_is_context_not_text_to_repeat(self):
         text = prompts.build_user_text(
-            [5, 6], "", "Example Book", script_style="story",
-            previous_ending="A figure closes the door behind them.")
+            [5, 6],
+            "",
+            "Example Book",
+            script_style="story",
+            previous_ending="A figure closes the door behind them.",
+        )
         self.assertIn("PREVIOUS ENDING FOR CONTINUITY ONLY", text)
         self.assertIn("do not repeat", text)
         self.assertIn("A figure closes the door", text)
         self.assertIn("Produce the story narration now.", text)
 
     def test_panel_user_text_does_not_gain_story_context(self):
-        text = prompts.build_user_text(
-            [5], "", previous_ending="This must not be included.")
+        text = prompts.build_user_text([5], "", previous_ending="This must not be included.")
         self.assertNotIn("PREVIOUS ENDING", text)
         self.assertNotIn("This must not be included", text)
         self.assertIn("Produce the script now.", text)
 
     def test_a_partial_book_cannot_silently_mix_styles(self):
-        book = types.SimpleNamespace(
-            script_style="panel", scripts={1: "Panel 1: A door."})
-        settings = library.processing_settings(
-            book, {"script_style": "story"})
+        book = types.SimpleNamespace(script_style="panel", scripts={1: "Panel 1: A door."})
+        settings = library.processing_settings(book, {"script_style": "story"})
         self.assertEqual(settings["script_style"], "panel")
 
     def test_an_empty_book_takes_the_style_chosen_for_it(self):
         # The style lives on the book, so a global preference cannot
         # reach in and change what an unread book will be read as.
         book = types.SimpleNamespace(script_style="story", scripts={})
-        settings = library.processing_settings(
-            book, {"script_style": "panel"})
+        settings = library.processing_settings(book, {"script_style": "panel"})
         self.assertEqual(settings["script_style"], "story")
 
     def test_a_book_with_no_style_of_its_own_reads_as_panels(self):
         book = types.SimpleNamespace(script_style="", scripts={})
-        settings = library.processing_settings(
-            book, {"script_style": "story"})
+        settings = library.processing_settings(book, {"script_style": "story"})
         self.assertEqual(settings["script_style"], "panel")
 
 
@@ -2912,6 +2972,7 @@ class TestAudioKeyRotation(unittest.TestCase):
 
     def _limited(self, working=("k3",)):
         import urllib.error, io, json as _json
+
         tried = []
 
         def speak(text, key):
@@ -2919,18 +2980,17 @@ class TestAudioKeyRotation(unittest.TestCase):
             if key in working:
                 return b"\x00\x00" * 100
             body = _json.dumps({"error": {"details": [{"retryDelay": "60s"}]}})
-            raise urllib.error.HTTPError(
-                "u", 429, "Too Many", {}, io.BytesIO(body.encode()))
+            raise urllib.error.HTTPError("u", 429, "Too Many", {}, io.BytesIO(body.encode()))
 
         return speak, tried
 
     def setUp(self):
         from core import tts
+
         self.tts = tts
         self.waits = []
         self.real_wait = tts._wait
-        tts._wait = lambda seconds, cancel_check=None: (
-            self.waits.append(seconds) or True)
+        tts._wait = lambda seconds, cancel_check=None: self.waits.append(seconds) or True
 
     def tearDown(self):
         self.tts._wait = self.real_wait
@@ -2970,13 +3030,16 @@ class TestEmptyResponseRetry(unittest.TestCase):
 
     def test_an_empty_reply_is_marked_retryable(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
             api_client.GeminiClient.extract_text(
-                {"candidates": [{"content": {"parts": [{"text": " "}]}}]})
+                {"candidates": [{"content": {"parts": [{"text": " "}]}}]}
+            )
         self.assertTrue(caught.exception.retryable)
 
     def test_no_candidates_is_marked_retryable(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
             api_client.GeminiClient.extract_text({"candidates": []})
         self.assertTrue(caught.exception.retryable)
@@ -2985,17 +3048,20 @@ class TestEmptyResponseRetry(unittest.TestCase):
         # That is a decision about the content, not a blip, so repeating
         # the request would only waste the reader's allowance.
         from core import api_client
+
         with self.assertRaises(api_client.ApiError) as caught:
-            api_client.GeminiClient.extract_text(
-                {"promptFeedback": {"blockReason": "SAFETY"}})
+            api_client.GeminiClient.extract_text({"promptFeedback": {"blockReason": "SAFETY"}})
         self.assertFalse(caught.exception.retryable)
 
     def test_good_text_is_returned(self):
         from core import api_client
+
         self.assertEqual(
             api_client.GeminiClient.extract_text(
-                {"candidates": [{"content": {"parts": [{"text": "hi"}]}}]}),
-            "hi")
+                {"candidates": [{"content": {"parts": [{"text": "hi"}]}}]}
+            ),
+            "hi",
+        )
 
 
 class TestKeyListMigration(unittest.TestCase):
@@ -3005,9 +3071,9 @@ class TestKeyListMigration(unittest.TestCase):
         os.environ["APPDATA"] = tmp
         try:
             with open(config.settings_path(), "w", encoding="utf-8") as f:
-                json.dump({"provider": "gemini",
-                           "gemini_api_key": "AIza-old",
-                           "openai_api_key": ""}, f)
+                json.dump(
+                    {"provider": "gemini", "gemini_api_key": "AIza-old", "openai_api_key": ""}, f
+                )
             settings = config.load_settings()
             self.assertEqual(settings["gemini_api_keys"], ["AIza-old"])
             self.assertEqual(settings["openai_api_keys"], [])
@@ -3019,93 +3085,107 @@ class TestKeyListMigration(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-
-
 class TestOpenAICompatibleServices(unittest.TestCase):
     def test_openrouter_uses_its_own_endpoint(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
         settings["provider"] = "openrouter"
         settings["openrouter_api_keys"] = ["k"]
         client = api_client.create_client(settings)
         inner = client._client_for(0)
-        self.assertEqual(
-            inner.URL, "https://openrouter.ai/api/v1/chat/completions")
+        self.assertEqual(inner.URL, "https://openrouter.ai/api/v1/chat/completions")
         self.assertEqual(inner.SERVICE_NAME, "OpenRouter")
 
     def test_openai_endpoint_unchanged(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
         settings["provider"] = "openai"
         settings["openai_api_keys"] = ["k"]
         inner = api_client.create_client(settings)._client_for(0)
-        self.assertEqual(
-            inner.URL, "https://api.openai.com/v1/chat/completions")
+        self.assertEqual(inner.URL, "https://api.openai.com/v1/chat/completions")
 
     def test_custom_endpoint_url_is_used(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
-        settings.update({
-            "provider": "custom",
-            "custom_api_keys": ["k"],
-            "custom_model": "llama-4-scout",
-            "custom_base_url": "https://api.groq.com/openai/v1/",
-        })
+        settings.update(
+            {
+                "provider": "custom",
+                "custom_api_keys": ["k"],
+                "custom_model": "llama-4-scout",
+                "custom_base_url": "https://api.groq.com/openai/v1/",
+            }
+        )
         inner = api_client.create_client(settings)._client_for(0)
-        self.assertEqual(
-            inner.URL, "https://api.groq.com/openai/v1/chat/completions")
+        self.assertEqual(inner.URL, "https://api.groq.com/openai/v1/chat/completions")
 
     def test_custom_without_url_raises(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
-        settings.update({"provider": "custom", "custom_api_keys": ["k"],
-                         "custom_model": "m", "custom_base_url": ""})
+        settings.update(
+            {
+                "provider": "custom",
+                "custom_api_keys": ["k"],
+                "custom_model": "m",
+                "custom_base_url": "",
+            }
+        )
         with self.assertRaises(api_client.ApiError):
             api_client.create_client(settings)
 
     def test_missing_model_raises(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
-        settings.update({"provider": "custom", "custom_api_keys": ["k"],
-                         "custom_model": "",
-                         "custom_base_url": "https://example.com/v1"})
+        settings.update(
+            {
+                "provider": "custom",
+                "custom_api_keys": ["k"],
+                "custom_model": "",
+                "custom_base_url": "https://example.com/v1",
+            }
+        )
         with self.assertRaises(api_client.ApiError):
             api_client.create_client(settings)
 
     def test_openrouter_payload_is_openai_shaped(self):
         import tempfile
         from core import api_client
+
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
             make_test_image(10, 10).save(f, "JPEG")
             image_path = f.name
         try:
-            client = api_client.OpenRouterClient(
-                "k", "google/gemma-4-31b-it:free")
+            client = api_client.OpenRouterClient("k", "google/gemma-4-31b-it:free")
             content = api_client.build_content([1], [image_path], "go")
             payload = client._build_payload("sys", content)
             self.assertEqual(payload["model"], "google/gemma-4-31b-it:free")
             parts = payload["messages"][1]["content"]
-            self.assertTrue(parts[1]["image_url"]["url"].startswith(
-                "data:image/jpeg;base64,"))
+            self.assertTrue(parts[1]["image_url"]["url"].startswith("data:image/jpeg;base64,"))
         finally:
             os.unlink(image_path)
 
 
 class TestOpenAICompatibleModelList(unittest.TestCase):
-    DATA = {"data": [
-        {"id": "text/only-model:free",
-         "architecture": {"input_modalities": ["text"]}},
-        {"id": "google/gemma-4-31b-it:free",
-         "architecture": {"input_modalities": ["text", "image"]}},
-        {"id": "paid/vision-model",
-         "architecture": {"input_modalities": ["text", "image"]}},
-        {"id": "unknown/no-metadata"},
-    ]}
+    DATA = {
+        "data": [
+            {"id": "text/only-model:free", "architecture": {"input_modalities": ["text"]}},
+            {
+                "id": "google/gemma-4-31b-it:free",
+                "architecture": {"input_modalities": ["text", "image"]},
+            },
+            {"id": "paid/vision-model", "architecture": {"input_modalities": ["text", "image"]}},
+            {"id": "unknown/no-metadata"},
+        ]
+    }
 
     def test_vision_filter_keeps_image_models_and_unknowns(self):
         from core import api_client
-        models = api_client.parse_openai_compatible_model_list(
-            self.DATA, vision_only=True)
+
+        models = api_client.parse_openai_compatible_model_list(self.DATA, vision_only=True)
         self.assertIn("google/gemma-4-31b-it:free", models)
         self.assertIn("paid/vision-model", models)
         # Text-only models are useless for reading manga pages.
@@ -3115,52 +3195,68 @@ class TestOpenAICompatibleModelList(unittest.TestCase):
 
     def test_free_models_are_listed_first(self):
         from core import api_client
+
         models = api_client.parse_openai_compatible_model_list(self.DATA)
         self.assertTrue(models[0].endswith(":free"))
         self.assertFalse(models[-1].endswith(":free"))
 
     def test_without_filter_keeps_everything(self):
         from core import api_client
+
         models = api_client.parse_openai_compatible_model_list(self.DATA)
         self.assertEqual(len(models), 4)
 
 
-
-
 class TestLocalEndpoints(unittest.TestCase):
     def test_recognises_local_urls(self):
-        for url in ("http://localhost:11434/v1", "http://127.0.0.1:1234/v1",
-                    "HTTP://LocalHost:8080/v1", "http://[::1]:5000/v1"):
+        for url in (
+            "http://localhost:11434/v1",
+            "http://127.0.0.1:1234/v1",
+            "HTTP://LocalHost:8080/v1",
+            "http://[::1]:5000/v1",
+        ):
             self.assertTrue(config.is_local_endpoint(url), url)
 
     def test_remote_and_empty_urls_are_not_local(self):
-        for url in ("https://api.groq.com/openai/v1",
-                    "https://openrouter.ai/api/v1", "", None,
-                    "https://localhost.evil.com/v1"):
+        for url in (
+            "https://api.groq.com/openai/v1",
+            "https://openrouter.ai/api/v1",
+            "",
+            None,
+            "https://localhost.evil.com/v1",
+        ):
             self.assertFalse(config.is_local_endpoint(url), url)
 
     def test_local_server_needs_no_api_key(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
-        settings.update({"provider": "custom", "custom_api_keys": [],
-                         "custom_model": "qwen3-vl:8b",
-                         "custom_base_url": "http://localhost:11434/v1"})
+        settings.update(
+            {
+                "provider": "custom",
+                "custom_api_keys": [],
+                "custom_model": "qwen3-vl:8b",
+                "custom_base_url": "http://localhost:11434/v1",
+            }
+        )
         client = api_client.create_client(settings)
         self.assertEqual(client.api_keys, ["local"])
-        self.assertEqual(
-            client._client_for(0).URL,
-            "http://localhost:11434/v1/chat/completions")
+        self.assertEqual(client._client_for(0).URL, "http://localhost:11434/v1/chat/completions")
 
     def test_remote_service_still_requires_a_key(self):
         from core import api_client
+
         settings = dict(config.DEFAULT_SETTINGS)
-        settings.update({"provider": "custom", "custom_api_keys": [],
-                         "custom_model": "llama-4-scout",
-                         "custom_base_url": "https://api.groq.com/openai/v1"})
+        settings.update(
+            {
+                "provider": "custom",
+                "custom_api_keys": [],
+                "custom_model": "llama-4-scout",
+                "custom_base_url": "https://api.groq.com/openai/v1",
+            }
+        )
         with self.assertRaises(api_client.ApiError):
             api_client.create_client(settings)
-
-
 
 
 class TestLanguageSetting(unittest.TestCase):
@@ -3194,24 +3290,21 @@ class TestLanguageSetting(unittest.TestCase):
         # note, so the template now carries placeholders instead and
         # there is no English label left to copy.
         for comic_type in prompts.COMIC_TYPE_TEXT:
-            for language in ("English", "Arabic",
-                             config.ORIGINAL_LANGUAGE):
-                prompt = prompts.build_system_prompt(
-                    comic_type, "detailed", language)
+            for language in ("English", "Arabic", config.ORIGINAL_LANGUAGE):
+                prompt = prompts.build_system_prompt(comic_type, "detailed", language)
                 self.assertIn("<NARRATION>", prompt)
                 self.assertIn("<SFX>", prompt)
                 self.assertIn("<TEXT>", prompt)
                 self.assertIn("<THINKING>", prompt)
                 self.assertIn("placeholders, not words to copy", prompt)
-                for literal in ("Narration:", "SFX:", "Text:",
-                                "(thinking)", "(off-panel)"):
+                for literal in ("Narration:", "SFX:", "Text:", "(thinking)", "(off-panel)"):
                     self.assertNotIn(literal, prompt)
         # The instruction has to name the language the labels are
         # to be written in, whichever language that is.
         self.assertIn(
-            "in the language this script is being written in, "
-            "which is Arabic",
-            prompts.build_system_prompt("manga", "detailed", "Arabic"))
+            "in the language this script is being written in, which is Arabic",
+            prompts.build_system_prompt("manga", "detailed", "Arabic"),
+        )
 
     def test_the_labels_are_settled_once_and_kept(self):
         # A book whose labels change halfway through reads as two
@@ -3236,13 +3329,11 @@ class TestLanguageSetting(unittest.TestCase):
         # the spelling clause no longer repeats it: naming it here
         # read as "the same the comic's own language spelling"
         # once the language was a phrase rather than a name.
-        self.assertIn("the same spelling you use in the script",
-                      prompt)
+        self.assertIn("the same spelling you use in the script", prompt)
 
     def test_fallback_labels_follow_the_language(self):
         prompt = prompts.build_system_prompt("manga", "detailed", "Arabic")
-        self.assertIn('the equivalent in Arabic of "Off-panel voice:" '
-                      'or "Unknown:"', prompt)
+        self.assertIn('the equivalent in Arabic of "Off-panel voice:" or "Unknown:"', prompt)
 
     def test_names_are_transliterated_into_the_target_alphabet(self):
         # Character names now follow the target language's alphabet, and
@@ -3250,22 +3341,21 @@ class TestLanguageSetting(unittest.TestCase):
         # so the two never diverge.
         prompt = prompts.build_system_prompt("manga", "detailed", "Arabic")
         self.assertIn("transliterated into the Arabic alphabet", prompt)
-        self.assertIn("the speaker label for that same character uses "
-                      "that identical spelling", prompt)
-
-
+        self.assertIn(
+            "the speaker label for that same character uses that identical spelling", prompt
+        )
 
 
 class TestAnthropicRestClient(unittest.TestCase):
     def test_payload_shape(self):
         import tempfile
         from core import api_client
+
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
             make_test_image(10, 10).save(f, "JPEG")
             image_path = f.name
         try:
-            client = api_client.AnthropicClient(
-                "k", "claude-sonnet-4-6", max_tokens=4321)
+            client = api_client.AnthropicClient("k", "claude-sonnet-4-6", max_tokens=4321)
             content = api_client.build_content([1], [image_path], "go")
             payload = client._build_payload("system text", content)
             self.assertEqual(payload["model"], "claude-sonnet-4-6")
@@ -3280,22 +3370,29 @@ class TestAnthropicRestClient(unittest.TestCase):
 
     def test_extract_text(self):
         from core import api_client
-        data = {"content": [{"type": "text", "text": "=== PAGE 1 ==="},
-                            {"type": "text", "text": "\nPanel 1: x."}],
-                "stop_reason": "end_turn"}
-        self.assertEqual(api_client.AnthropicClient.extract_text(data),
-                         "=== PAGE 1 ===\nPanel 1: x.")
+
+        data = {
+            "content": [
+                {"type": "text", "text": "=== PAGE 1 ==="},
+                {"type": "text", "text": "\nPanel 1: x."},
+            ],
+            "stop_reason": "end_turn",
+        }
+        self.assertEqual(
+            api_client.AnthropicClient.extract_text(data), "=== PAGE 1 ===\nPanel 1: x."
+        )
 
     def test_refusal_is_reported(self):
         from core import api_client
+
         with self.assertRaises(api_client.ApiError):
-            api_client.AnthropicClient.extract_text(
-                {"content": [], "stop_reason": "refusal"})
+            api_client.AnthropicClient.extract_text({"content": [], "stop_reason": "refusal"})
 
     def test_no_sdk_dependency(self):
         # The exe bundles no Anthropic SDK, so the client must work
         # through plain REST like the other services.
         import core.api_client as module
+
         source = open(module.__file__).read()
         self.assertNotIn("import anthropic", source)
 
@@ -3306,8 +3403,7 @@ class TestProcessorRobustness(WorkspaceTestCase):
         book.title = "Robust Book"
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
-        make_test_image().save(
-            os.path.join(pages_dir, "0001.jpg"), "JPEG")
+        make_test_image().save(os.path.join(pages_dir, "0001.jpg"), "JPEG")
         book.detect_page_count()
         return book
 
@@ -3315,8 +3411,7 @@ class TestProcessorRobustness(WorkspaceTestCase):
         from core import api_client
 
         class ExplodingClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 raise RuntimeError("something unforeseen")
 
         original = api_client.create_client
@@ -3324,8 +3419,7 @@ class TestProcessorRobustness(WorkspaceTestCase):
         try:
             book = self._book()
             settings = dict(config.DEFAULT_SETTINGS)
-            settings.update({"gemini_api_keys": ["k"],
-                             "request_delay_seconds": 0})
+            settings.update({"gemini_api_keys": ["k"], "request_delay_seconds": 0})
             result = processor.process_book(book, settings)
         finally:
             api_client.create_client = original
@@ -3334,8 +3428,6 @@ class TestProcessorRobustness(WorkspaceTestCase):
         self.assertIn("something unforeseen", result.error)
         self.assertEqual(result.pages_failed, [1])
         self.assertEqual(book.scripts, {})
-
-
 
 
 class TestStricterPromptRules(unittest.TestCase):
@@ -3389,33 +3481,29 @@ class TestCopyingTheTextRatherThanRewordingIt(unittest.TestCase):
         # background, and the tail rules treat it as monologue or
         # narration. Counting lines by bubbles alone would drop it.
         prompt = self._prompt()
-        self.assertIn("with no bubble around it gets a line of its "
-                      "own", prompt)
+        self.assertIn("with no bubble around it gets a line of its own", prompt)
 
     def test_the_text_rule_does_not_reorder_the_output(self):
         # OUTPUT FORMAT puts the panel description first and the
         # dialogue beneath it. Nothing here may suggest otherwise.
         prompt = self._prompt()
-        self.assertIn("Take the words from what is printed on the "
-                      "page", prompt)
-        self.assertIn("Dialogue lines come AFTER the panel "
-                      "description line", prompt)
+        self.assertIn("Take the words from what is printed on the page", prompt)
+        self.assertIn("Dialogue lines come AFTER the panel description line", prompt)
 
     def test_the_rules_hold_when_translating_too(self):
         # Translating changes the choice of words and nothing else:
         # the capitals and the one-line-per-bubble count still hold.
         for language in ("English", "Arabic", config.ORIGINAL_LANGUAGE):
             prompt = self._prompt(language)
-            self.assertIn("Translate an all-capitals line into all "
-                          "capital letters", prompt, language)
-            self.assertIn("Still write one line per bubble", prompt,
-                          language)
+            self.assertIn(
+                "Translate an all-capitals line into all capital letters", prompt, language
+            )
+            self.assertIn("Still write one line per bubble", prompt, language)
 
     def test_a_bubble_on_the_background_is_not_a_panel(self):
         prompt = self._prompt()
         self.assertIn("A panel is one drawn picture", prompt)
-        self.assertIn("holds no drawn picture of its own is not a "
-                      "panel", prompt)
+        self.assertIn("holds no drawn picture of its own is not a panel", prompt)
         self.assertIn("Do not count a bubble", prompt)
 
     def test_an_unframed_panel_still_counts(self):
@@ -3423,41 +3511,31 @@ class TestCopyingTheTextRatherThanRewordingIt(unittest.TestCase):
         # background rather than a frame, and a panel elsewhere can
         # be drawn borderless on purpose. Both are still panels.
         for comic_type in ("manga", "manhwa", "webtoon", "western"):
-            prompt = prompts.build_system_prompt(
-                comic_type, "detailed", "English")
-            self.assertIn("A panel may also have no frame at all",
-                          prompt, comic_type)
-            self.assertIn("Count those as panels too", prompt,
-                          comic_type)
+            prompt = prompts.build_system_prompt(comic_type, "detailed", "English")
+            self.assertIn("A panel may also have no frame at all", prompt, comic_type)
+            self.assertIn("Count those as panels too", prompt, comic_type)
 
     def test_the_language_is_read_off_the_bubbles(self):
         # Two models wrote their descriptions in a language with no
         # presence on the page at all.
         prompt = self._prompt(config.ORIGINAL_LANGUAGE)
-        self.assertIn("inside the speech "
-                      "bubbles", prompt)
+        self.assertIn("inside the speech bubbles", prompt)
         self.assertIn("Do not decide it from the setting", prompt)
-        self.assertIn("printed in English is an "
-                      "English comic", prompt)
+        self.assertIn("printed in English is an English comic", prompt)
 
     def test_a_watermark_is_transcribed_like_any_other_text(self):
         prompt = self._prompt()
-        self.assertIn("the publisher's or scanlation group's watermark "
-                      "or logo", prompt)
-        self.assertIn("for a watermark say that it is a watermark",
-                      prompt)
+        self.assertIn("the publisher's or scanlation group's watermark or logo", prompt)
+        self.assertIn("for a watermark say that it is a watermark", prompt)
 
     def test_unbubbled_lettering_is_not_scene_text(self):
         # A character's inner voice printed over the art is literally
         # visible in the art, so it was landing on a text line and
         # reaching the reader as though it were a sign on a wall.
         for comic_type in ("manga", "manhwa", "webtoon", "western"):
-            prompt = prompts.build_system_prompt(
-                comic_type, "detailed", "English")
-            self.assertIn("with no bubble, no box, and no object it "
-                          "belongs to", prompt, comic_type)
-            self.assertIn("is a character's voice or narration instead",
-                          prompt, comic_type)
+            prompt = prompts.build_system_prompt(comic_type, "detailed", "English")
+            self.assertIn("with no bubble, no box, and no object it belongs to", prompt, comic_type)
+            self.assertIn("is a character's voice or narration instead", prompt, comic_type)
 
     def test_the_watermark_is_not_caught_by_that(self):
         # A watermark is also printed straight onto the page, so the
@@ -3475,14 +3553,12 @@ class TestCopyingTheTextRatherThanRewordingIt(unittest.TestCase):
         # plain oval bubbles as inner thought, which turns a
         # conversation into one character's monologue.
         for comic_type in ("manga", "manhwa", "webtoon", "western"):
-            prompt = prompts.build_system_prompt(
-                comic_type, "detailed", "English")
-            self.assertIn("Mark a line as thought only when its bubble "
-                          "is cloud-shaped", prompt, comic_type)
-            self.assertIn("is speech, with or without a tail", prompt,
-                          comic_type)
-            self.assertIn("Most lines on a page are speech", prompt,
-                          comic_type)
+            prompt = prompts.build_system_prompt(comic_type, "detailed", "English")
+            self.assertIn(
+                "Mark a line as thought only when its bubble is cloud-shaped", prompt, comic_type
+            )
+            self.assertIn("is speech, with or without a tail", prompt, comic_type)
+            self.assertIn("Most lines on a page are speech", prompt, comic_type)
 
     def test_the_circle_trail_must_be_looked_for(self):
         # A blanket "write it as speech when unsure" made one model
@@ -3490,22 +3566,17 @@ class TestCopyingTheTextRatherThanRewordingIt(unittest.TestCase):
         # trail of circles rather than a cloud outline. The absence of
         # a trail has to be established, not assumed.
         for comic_type in ("manga", "manhwa", "webtoon", "western"):
-            prompt = prompts.build_system_prompt(
-                comic_type, "detailed", "English")
-            self.assertIn("Look for that trail of circles", prompt,
-                          comic_type)
-            self.assertIn("no cloud outline and no trail of circles",
-                          prompt, comic_type)
+            prompt = prompts.build_system_prompt(comic_type, "detailed", "English")
+            self.assertIn("Look for that trail of circles", prompt, comic_type)
+            self.assertIn("no cloud outline and no trail of circles", prompt, comic_type)
 
     def test_text_outside_a_bubble_is_still_monologue(self):
         # The new rule settles what a BUBBLE is. The vertical
         # formats also rule on text with no bubble at all, and that
         # must not be swept up by it.
         for comic_type in ("manhwa", "webtoon"):
-            prompt = prompts.build_system_prompt(
-                comic_type, "detailed", "English")
-            self.assertIn("is usually internal monologue", prompt,
-                          comic_type)
+            prompt = prompts.build_system_prompt(comic_type, "detailed", "English")
+            self.assertIn("is usually internal monologue", prompt, comic_type)
 
     def test_the_label_placeholders_are_left_alone(self):
         # The substitution these drive is what keeps <SFX> and
@@ -3519,10 +3590,12 @@ class TestCopyingTheTextRatherThanRewordingIt(unittest.TestCase):
 
 
 class TestPanelLabelStripping(unittest.TestCase):
-    SCRIPT = ("Panel 1 (top right): A boy runs down the street.\n"
-              'Aiko: "Wait for me!"\n'
-              "Panel 2: Silent. She stops.\n"
-              "The sign says Panel 3 is next.")
+    SCRIPT = (
+        "Panel 1 (top right): A boy runs down the street.\n"
+        'Aiko: "Wait for me!"\n'
+        "Panel 2: Silent. She stops.\n"
+        "The sign says Panel 3 is next."
+    )
 
     def test_prefixes_removed_content_kept(self):
         stripped = prompts.strip_panel_labels(self.SCRIPT)
@@ -3549,13 +3622,16 @@ class TestHtmlExport(WorkspaceTestCase):
         book = library.Book(self.workspace)
         book.title = "HTML <Test> & Co"
         book.page_count = 2
-        book.scripts[1] = ("Panel 1 (top right): A <b>boy</b> runs.\n"
-                           'Aiko: "Wait & see!"\n'
-                           "Panel 2 (bottom left): Silent.")
+        book.scripts[1] = (
+            "Panel 1 (top right): A <b>boy</b> runs.\n"
+            'Aiko: "Wait & see!"\n'
+            "Panel 2 (bottom left): Silent."
+        )
         return book
 
     def test_headings_with_labels(self):
         from core import html_export
+
         page = html_export.build_html(self._book(), show_panel_labels=True)
         self.assertIn(">HTML &lt;Test&gt; &amp; Co</h1>", page)
         self.assertIn(">Page 1 of 2</h2>", page)
@@ -3567,6 +3643,7 @@ class TestHtmlExport(WorkspaceTestCase):
 
     def test_continuous_mode_has_page_headings_only(self):
         from core import html_export
+
         page = html_export.build_html(self._book(), show_panel_labels=False)
         self.assertIn(">Page 1 of 2</h2>", page)
         self.assertNotIn("<h3", page)
@@ -3575,6 +3652,7 @@ class TestHtmlExport(WorkspaceTestCase):
 
     def test_unprocessed_page_placeholder(self):
         from core import html_export
+
         page = html_export.build_html(self._book(), show_panel_labels=True)
         self.assertIn(">Page 2 of 2</h2>", page)
         self.assertIn("not been processed yet", page)
@@ -3587,11 +3665,9 @@ class TestPageImageCleanup(WorkspaceTestCase):
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
         for i in (1, 2):
-            make_test_image().save(
-                os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
+            make_test_image().save(os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
         book.detect_page_count()
-        book.scripts = {1: "Panel 1 (top right): x.",
-                        2: "Panel 1 (top right): y."}
+        book.scripts = {1: "Panel 1 (top right): x.", 2: "Panel 1 (top right): y."}
         book.save()
         return book
 
@@ -3607,8 +3683,6 @@ class TestPageImageCleanup(WorkspaceTestCase):
         self.assertEqual(loaded.page_count, 2)
         self.assertIn("Panel 1 (top right): x.", loaded.full_text())
         self.assertTrue(loaded.is_complete())
-
-
 
 
 class TestComicTypes(unittest.TestCase):
@@ -3641,13 +3715,11 @@ class TestComicTypes(unittest.TestCase):
 
     def test_legacy_direction_values_still_work(self):
         # Old settings saved rtl/ltr/vertical; these must still resolve.
-        self.assertIn("RIGHT-TO-LEFT",
-                      prompts.build_system_prompt("rtl", "detailed", "English"))
-        self.assertIn("Z-path",
-                      prompts.build_system_prompt("ltr", "detailed", "English"))
-        self.assertIn("vertical-scroll",
-                      prompts.build_system_prompt("vertical", "detailed",
-                                                  "English"))
+        self.assertIn("RIGHT-TO-LEFT", prompts.build_system_prompt("rtl", "detailed", "English"))
+        self.assertIn("Z-path", prompts.build_system_prompt("ltr", "detailed", "English"))
+        self.assertIn(
+            "vertical-scroll", prompts.build_system_prompt("vertical", "detailed", "English")
+        )
 
     def test_unknown_type_falls_back_to_manga(self):
         p = prompts.build_system_prompt("nonsense", "detailed", "English")
@@ -3671,14 +3743,16 @@ class TestPromptEnhancements(unittest.TestCase):
 
     def test_custom_prompt_included_when_present(self):
         p = prompts.build_system_prompt(
-            "manga", "detailed", "English",
-            custom_prompt="Always name the weather in each outdoor scene.")
+            "manga",
+            "detailed",
+            "English",
+            custom_prompt="Always name the weather in each outdoor scene.",
+        )
         self.assertIn("ADDITIONAL INSTRUCTIONS FOR THIS COMIC TYPE", p)
         self.assertIn("name the weather", p)
 
     def test_custom_prompt_absent_when_empty(self):
-        p = prompts.build_system_prompt("manga", "detailed", "English",
-                                        custom_prompt="   ")
+        p = prompts.build_system_prompt("manga", "detailed", "English", custom_prompt="   ")
         self.assertNotIn("ADDITIONAL INSTRUCTIONS FOR THIS COMIC TYPE", p)
 
 
@@ -3707,8 +3781,6 @@ class TestComicTypeSettings(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
-
-
 class TestModelDefaultsAndLists(unittest.TestCase):
     def test_gemini_default_is_stable_flash(self):
         # Read against real pages, 3.6 Flash found more of the
@@ -3717,18 +3789,14 @@ class TestModelDefaultsAndLists(unittest.TestCase):
         # 3.8 Flash answered one request in five, the rest timing out
         # or returning high-demand errors, so it stays on the list
         # but not as the default.
-        self.assertEqual(config.SUGGESTED_MODELS["gemini"][0],
-                         "gemini-3.6-flash")
-        self.assertEqual(config.DEFAULT_SETTINGS["gemini_model"],
-                         "gemini-3.6-flash")
-        self.assertIn(config.DEFAULT_SETTINGS["gemini_model"],
-                      config.SUGGESTED_MODELS["gemini"])
+        self.assertEqual(config.SUGGESTED_MODELS["gemini"][0], "gemini-3.6-flash")
+        self.assertEqual(config.DEFAULT_SETTINGS["gemini_model"], "gemini-3.6-flash")
+        self.assertIn(config.DEFAULT_SETTINGS["gemini_model"], config.SUGGESTED_MODELS["gemini"])
 
     def test_every_default_model_is_in_its_suggested_list(self):
         for service in ("gemini", "anthropic", "openai", "openrouter"):
             default = config.DEFAULT_SETTINGS["%s_model" % service]
-            self.assertIn(default, config.SUGGESTED_MODELS[service],
-                          service)
+            self.assertIn(default, config.SUGGESTED_MODELS[service], service)
 
     def test_the_reading_options_window_is_shown_by_default(self):
         self.assertTrue(config.DEFAULT_SETTINGS["show_reading_options"])
@@ -3737,9 +3805,11 @@ class TestModelDefaultsAndLists(unittest.TestCase):
         # Script style, the instructions prompt and the bank offer all
         # moved onto the book or into one window. A key left behind in
         # the defaults would be read by nothing.
-        for retired in ("script_style",
-                        "ask_instructions_before_processing",
-                        "ask_character_bank_after_processing"):
+        for retired in (
+            "script_style",
+            "ask_instructions_before_processing",
+            "ask_character_bank_after_processing",
+        ):
             self.assertNotIn(retired, config.DEFAULT_SETTINGS)
 
     def test_gemini_list_offers_several_current_models(self):
@@ -3748,8 +3818,6 @@ class TestModelDefaultsAndLists(unittest.TestCase):
         # October shutdown and the preview id with them.
         self.assertGreaterEqual(len(models), 4)
         self.assertEqual(len(set(models)), len(models))  # no duplicates
-
-
 
 
 class TestNewProviderModels(unittest.TestCase):
@@ -3773,8 +3841,7 @@ class TestNewProviderModels(unittest.TestCase):
         # Haiku 5.5 found more of the dialogue on real pages than
         # either Sonnet, kept the lettering's own capitals, and
         # costs a fraction as much.
-        self.assertEqual(config.DEFAULT_SETTINGS["anthropic_model"],
-                         "claude-haiku-5-5")
+        self.assertEqual(config.DEFAULT_SETTINGS["anthropic_model"], "claude-haiku-5-5")
 
     def test_the_gpt_6_family_is_offered(self):
         models = config.SUGGESTED_MODELS["openai"]
@@ -3793,14 +3860,11 @@ class TestNewProviderModels(unittest.TestCase):
         # strange thing to describe comic pages with. 6.1 Terra is
         # the only model either provider calls built for reading
         # images, at a quarter the price.
-        self.assertEqual(config.DEFAULT_SETTINGS["openai_model"],
-                         "gpt-6.1-terra")
+        self.assertEqual(config.DEFAULT_SETTINGS["openai_model"], "gpt-6.1-terra")
 
     def test_the_gemini_default_is_the_one_that_read_best(self):
-        self.assertEqual(config.DEFAULT_SETTINGS["gemini_model"],
-                         "gemini-3.6-flash")
-        self.assertIn("gemini-3.8-flash",
-                      config.SUGGESTED_MODELS["gemini"])
+        self.assertEqual(config.DEFAULT_SETTINGS["gemini_model"], "gemini-3.6-flash")
+        self.assertIn("gemini-3.8-flash", config.SUGGESTED_MODELS["gemini"])
 
     def test_no_list_repeats_a_model(self):
         for service, models in config.SUGGESTED_MODELS.items():
@@ -3813,39 +3877,37 @@ class TestVoiceModelsAreSettledReleases(unittest.TestCase):
 
     def _tts(self):
         from core import tts
+
         return tts
 
     def test_only_the_settled_pair_is_offered(self):
         names = [name for name, _ in self._tts().TTS_MODELS]
-        self.assertEqual(names,
-                         ["gemini-3.8-flash-tts",
-                          "gemini-3.8-flash-lite-tts"])
+        self.assertEqual(names, ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"])
 
     def test_no_preview_voice_model_is_offered(self):
         for name, _ in self._tts().TTS_MODELS:
             self.assertNotIn("preview", name)
 
     def test_the_default_is_the_first_offered(self):
-        self.assertEqual(self._tts().DEFAULT_TTS_MODEL,
-                         self._tts().TTS_MODELS[0][0])
+        self.assertEqual(self._tts().DEFAULT_TTS_MODEL, self._tts().TTS_MODELS[0][0])
 
     def test_the_default_setting_matches(self):
-        self.assertEqual(config.DEFAULT_SETTINGS["tts_model"],
-                         self._tts().DEFAULT_TTS_MODEL)
+        self.assertEqual(config.DEFAULT_SETTINGS["tts_model"], self._tts().DEFAULT_TTS_MODEL)
 
     def test_a_saved_legacy_voice_model_is_moved_on(self):
         # Otherwise the setting points at a model marked legacy, or at
         # one served only to projects that already used it, and the
         # export fails for a reason the reader cannot act on.
-        for old in ("gemini-3.1-flash-tts-preview",
-                    "gemini-2.5-flash-preview-tts",
-                    "gemini-2.5-pro-preview-tts"):
+        for old in (
+            "gemini-3.1-flash-tts-preview",
+            "gemini-2.5-flash-preview-tts",
+            "gemini-2.5-pro-preview-tts",
+        ):
             moved = config._migrate({"tts_model": old})["tts_model"]
             self.assertEqual(moved, "gemini-3.8-flash-tts", old)
 
     def test_a_chosen_voice_model_is_left_alone(self):
-        kept = config._migrate(
-            {"tts_model": "gemini-3.8-flash-lite-tts"})["tts_model"]
+        kept = config._migrate({"tts_model": "gemini-3.8-flash-lite-tts"})["tts_model"]
         self.assertEqual(kept, "gemini-3.8-flash-lite-tts")
 
     def test_every_retired_model_points_at_one_we_offer(self):
@@ -3866,13 +3928,13 @@ class TestVoiceModelsAreSettledReleases(unittest.TestCase):
 class TestInteractiveRetryPolicy(unittest.TestCase):
     def test_ask_uses_a_short_retry_policy(self):
         from core import ask
-        self.assertLess(ask.ASK_MAX_ATTEMPTS,
-                        api_client_module().GeminiClient.MAX_ATTEMPTS)
-        self.assertLess(ask.ASK_INITIAL_BACKOFF,
-                        api_client_module().GeminiClient.INITIAL_BACKOFF)
+
+        self.assertLess(ask.ASK_MAX_ATTEMPTS, api_client_module().GeminiClient.MAX_ATTEMPTS)
+        self.assertLess(ask.ASK_INITIAL_BACKOFF, api_client_module().GeminiClient.INITIAL_BACKOFF)
 
     def test_limits_apply_to_a_plain_client(self):
         from core import api_client
+
         client = api_client.GeminiClient("key", "model")
         api_client.set_retry_limits(client, 2, 4.0)
         self.assertEqual(client.MAX_ATTEMPTS, 2)
@@ -3880,8 +3942,8 @@ class TestInteractiveRetryPolicy(unittest.TestCase):
 
     def test_limits_reach_every_key_of_a_rotating_client(self):
         from core import api_client
-        rotating = api_client.RotatingClient(
-            api_client.GeminiClient, ["one", "two"], "model")
+
+        rotating = api_client.RotatingClient(api_client.GeminiClient, ["one", "two"], "model")
         first = rotating._client_for(0)
         api_client.set_retry_limits(rotating, 2, 4.0)
         second = rotating._client_for(1)
@@ -3892,12 +3954,14 @@ class TestInteractiveRetryPolicy(unittest.TestCase):
 
 def api_client_module():
     from core import api_client
+
     return api_client
 
 
 class TestErrorHints(unittest.TestCase):
     def test_server_errors_explained(self):
         from core import api_client
+
         for code in (500, 502, 503, 504):
             hint = api_client.http_hint(code)
             self.assertIn("overloaded", hint)
@@ -3905,21 +3969,22 @@ class TestErrorHints(unittest.TestCase):
 
     def test_quota_error_explained(self):
         from core import api_client
+
         hint = api_client.http_hint(429)
         self.assertIn("delay between requests", hint)
         self.assertIn("resets", hint)
 
     def test_key_model_and_size_errors_explained(self):
         from core import api_client
+
         self.assertIn("API key", api_client.http_hint(401))
         self.assertIn("Refresh model list", api_client.http_hint(404))
         self.assertIn("Pages per request", api_client.http_hint(400))
 
     def test_unknown_status_adds_nothing(self):
         from core import api_client
+
         self.assertEqual(api_client.http_hint(418), "")
-
-
 
 
 class TestAskFeature(WorkspaceTestCase):
@@ -3929,16 +3994,15 @@ class TestAskFeature(WorkspaceTestCase):
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
         for i in (1, 2, 3):
-            make_test_image().save(
-                os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
+            make_test_image().save(os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
         book.detect_page_count()
-        book.scripts = {1: "Panel 1 (top right): A door.",
-                        2: "Panel 1 (top right): A key."}
+        book.scripts = {1: "Panel 1 (top right): A door.", 2: "Panel 1 (top right): A key."}
         book.character_notes = "Aiko: short dark hair."
         return book
 
     def test_ask_system_prompt_is_grounded_and_localised(self):
         from core import ask
+
         settings = dict(config.DEFAULT_SETTINGS)
         settings["output_language"] = "Arabic"
         prompt = ask.build_ask_system_prompt(settings)
@@ -3949,14 +4013,14 @@ class TestAskFeature(WorkspaceTestCase):
 
     def test_ask_content_includes_context_and_images(self):
         from core import ask
+
         book = self._book()
         content = ask.build_ask_content(
-            book, [1, 2], "Whose door is that?",
-            history=[("Earlier q?", "Earlier a.")])
+            book, [1, 2], "Whose door is that?", history=[("Earlier q?", "Earlier a.")]
+        )
         images = [c for c in content if c.get("type") == "image"]
         self.assertEqual(len(images), 2)
-        text = " ".join(c["text"] for c in content
-                        if c.get("type") == "text")
+        text = " ".join(c["text"] for c in content if c.get("type") == "text")
         self.assertIn("Aiko: short dark hair.", text)
         self.assertIn("A door.", text)
         self.assertIn("Earlier q?", text)
@@ -3969,10 +4033,8 @@ class TestAskFeature(WorkspaceTestCase):
             def __init__(self):
                 self.seen_pages = None
 
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
-                self.seen_pages = [
-                    c for c in content if c.get("type") == "image"]
+            def request_scripts(self, system_prompt, content, cancel_check=None):
+                self.seen_pages = [c for c in content if c.get("type") == "image"]
                 return "  The door belongs to Aiko.  "
 
         fake = FakeClient()
@@ -3982,26 +4044,26 @@ class TestAskFeature(WorkspaceTestCase):
             book = self._book()
             settings = dict(config.DEFAULT_SETTINGS)
             settings["gemini_api_keys"] = ["k"]
-            answer = ask.ask_question(
-                book, settings, "Whose door?", list(range(1, 30)))
+            answer = ask.ask_question(book, settings, "Whose door?", list(range(1, 30)))
         finally:
             api_client.create_client = original
         self.assertEqual(answer, "The door belongs to Aiko.")
         self.assertLessEqual(len(fake.seen_pages), ask.MAX_ASK_PAGES)
 
 
-
-
 class TestAskAnswerFormatting(unittest.TestCase):
-    SAMPLE = ("Based on **Page 2**, a detective explains.\n"
-              "### **Row 1 (Top of the page)**\n"
-              "*   **Panel 1:** The mansion.\n"
-              "*   **Panel 2:** The room.\n"
-              "---\n"
-              "He begins: *\"IT WAS...\"*")
+    SAMPLE = (
+        "Based on **Page 2**, a detective explains.\n"
+        "### **Row 1 (Top of the page)**\n"
+        "*   **Panel 1:** The mansion.\n"
+        "*   **Panel 2:** The room.\n"
+        "---\n"
+        'He begins: *"IT WAS..."*'
+    )
 
     def test_markdown_symbols_never_reach_the_reader(self):
         from core import ask
+
         html_out = ask.answer_to_html(self.SAMPLE)
         for symbol in ("**", "###", "---", "* "):
             self.assertNotIn(symbol, html_out)
@@ -4011,11 +4073,13 @@ class TestAskAnswerFormatting(unittest.TestCase):
 
     def test_plain_prose_becomes_paragraphs(self):
         from core import ask
+
         html_out = ask.answer_to_html("First line.\n\nSecond line.")
         self.assertEqual(html_out.count("<p>"), 2)
 
     def test_content_is_escaped(self):
         from core import ask
+
         html_out = ask.answer_to_html("A <script> tag & more")
         self.assertNotIn("<script>", html_out)
         self.assertIn("&lt;script&gt;", html_out)
@@ -4023,14 +4087,15 @@ class TestAskAnswerFormatting(unittest.TestCase):
 
     def test_conversation_headings_per_question(self):
         from core import ask
-        doc = ask.conversation_html(
-            "Book", [("Q one?", "Answer one."), ("Q two?", "Answer two.")])
+
+        doc = ask.conversation_html("Book", [("Q one?", "Answer one."), ("Q two?", "Answer two.")])
         self.assertIn("<h2>Question 1: Q one?</h2>", doc)
         # The newest heading also carries the jump anchor.
         self.assertIn("Question 2: Q two?</h2>", doc)
 
     def test_ask_prompt_forbids_markdown(self):
         from core import ask
+
         prompt = ask.build_ask_system_prompt(dict(config.DEFAULT_SETTINGS))
         self.assertIn("do not use Markdown", prompt)
 
@@ -4041,20 +4106,22 @@ class TestAskConversationDocument(unittest.TestCase):
 
     def test_question_and_answer_are_both_headings(self):
         from core import ask
+
         doc = ask.conversation_html("Book", [("Q?", "A.")])
         self.assertIn("Question 1: Q?</h2>", doc)
         self.assertIn("<h3>Answer</h3>", doc)
 
     def test_empty_conversation_still_has_a_document(self):
         from core import ask
+
         doc = ask.conversation_html("Book", [])
         self.assertIn("<title>", doc)
         self.assertIn("No questions yet", doc)
 
     def test_pending_question_is_shown_with_progress_note(self):
         from core import ask
-        doc = ask.conversation_html(
-            "Book", [], pending=("Why is she running?", ask.WAITING_TEXT))
+
+        doc = ask.conversation_html("Book", [], pending=("Why is she running?", ask.WAITING_TEXT))
         self.assertIn("Question 1: Why is she running?</h2>", doc)
         self.assertIn("<h3>Answer</h3>", doc)
         self.assertIn("Waiting for the answer", doc)
@@ -4062,9 +4129,10 @@ class TestAskConversationDocument(unittest.TestCase):
 
     def test_pending_question_follows_completed_ones(self):
         from core import ask
+
         doc = ask.conversation_html(
-            "Book", [("First?", "Done.")],
-            pending=("Second?", ask.STOPPED_TEXT))
+            "Book", [("First?", "Done.")], pending=("Second?", ask.STOPPED_TEXT)
+        )
         self.assertIn("Question 1: First?</h2>", doc)
         self.assertIn("Question 2: Second?</h2>", doc)
         self.assertLess(doc.index("First?"), doc.index("Second?"))
@@ -4072,12 +4140,13 @@ class TestAskConversationDocument(unittest.TestCase):
 
     def test_waiting_note_stays_free_of_mechanics(self):
         from core import ask
+
         self.assertNotIn("page images", ask.WAITING_TEXT)
 
     def test_document_carries_no_script(self):
         from core import ask
-        doc = ask.conversation_html(
-            "Book", [("First?", "Done."), ("Second?", "Also done.")])
+
+        doc = ask.conversation_html("Book", [("First?", "Done."), ("Second?", "Also done.")])
         self.assertIn("<body>", doc)
         self.assertNotIn("onload", doc)
         self.assertNotIn("tabindex", doc)
@@ -4094,13 +4163,17 @@ class TestMergedBatchRecovery(unittest.TestCase):
         os.makedirs(os.path.join(self.tmp, "pages"))
         for n in (1, 2):
             Image.new("RGB", (10, 10), "white").save(
-                os.path.join(self.tmp, "pages", "%04d.jpg" % n))
+                os.path.join(self.tmp, "pages", "%04d.jpg" % n)
+            )
         self.book = library.Book(self.tmp)
         self.book.detect_page_count()
         self.settings = {
-            "service": "gemini", "gemini_api_keys": ["k"],
-            "pages_per_request": 2, "request_delay_seconds": 0,
-            "comic_type": "manga", "verbosity": "detailed",
+            "service": "gemini",
+            "gemini_api_keys": ["k"],
+            "pages_per_request": 2,
+            "request_delay_seconds": 0,
+            "comic_type": "manga",
+            "verbosity": "detailed",
             "output_language": "English",
         }
 
@@ -4110,11 +4183,11 @@ class TestMergedBatchRecovery(unittest.TestCase):
     def _run_with(self, responses):
         """Run process_book against a client returning canned responses."""
         from core import api_client, processor as proc
+
         calls = []
 
         class StubClient:
-            def request_scripts(inner, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(inner, system_prompt, content, cancel_check=None):
                 calls.append(content)
                 return responses[len(calls) - 1]
 
@@ -4137,8 +4210,9 @@ class TestMergedBatchRecovery(unittest.TestCase):
         self.assertEqual(result.pages_failed, [])
 
     def test_a_normal_batch_makes_only_one_request(self):
-        good = ("=== PAGE 1 ===\nPanel 1 (top right): one.\n"
-                "=== PAGE 2 ===\nPanel 1 (top right): two.\n")
+        good = (
+            "=== PAGE 1 ===\nPanel 1 (top right): one.\n=== PAGE 2 ===\nPanel 1 (top right): two.\n"
+        )
         result, calls = self._run_with([good])
         self.assertEqual(len(calls), 1)
         self.assertEqual(self.book.processed_count(), 2)
@@ -4168,27 +4242,22 @@ class TestAlignToBatch(unittest.TestCase):
         # pages 1 and 2.
         scripts = {1: "third page", 2: "fourth page"}
         self.assertEqual(
-            processor.align_to_batch(scripts, [3, 4]),
-            {3: "third page", 4: "fourth page"})
+            processor.align_to_batch(scripts, [3, 4]), {3: "third page", 4: "fourth page"}
+        )
 
     def test_single_page_batch_is_remapped(self):
         # With one page per request, every batch after the first failed.
-        self.assertEqual(
-            processor.align_to_batch({1: "page two"}, [2]),
-            {2: "page two"})
+        self.assertEqual(processor.align_to_batch({1: "page two"}, [2]), {2: "page two"})
 
     def test_order_is_preserved_when_remapping(self):
         scripts = {1: "a", 2: "b", 3: "c"}
-        self.assertEqual(
-            processor.align_to_batch(scripts, [7, 8, 9]),
-            {7: "a", 8: "b", 9: "c"})
+        self.assertEqual(processor.align_to_batch(scripts, [7, 8, 9]), {7: "a", 8: "b", 9: "c"})
 
     def test_a_genuinely_partial_response_is_not_misfiled(self):
         # One block for a two-page batch really is a missing page, and
         # must stay missing rather than being assigned to the wrong one.
         scripts = {1: "only one page came back"}
-        self.assertEqual(
-            processor.align_to_batch(scripts, [5, 6]), scripts)
+        self.assertEqual(processor.align_to_batch(scripts, [5, 6]), scripts)
 
     def test_empty_response_is_untouched(self):
         self.assertEqual(processor.align_to_batch({}, [1, 2]), {})
@@ -4199,9 +4268,7 @@ class TestAlignToBatch(unittest.TestCase):
         # the images went in order, so position decides -- the labels
         # are exactly what cannot be trusted here.
         scripts = {5: "a", 9: "b"}
-        self.assertEqual(
-            processor.align_to_batch(scripts, [5, 6]),
-            {5: "a", 6: "b"})
+        self.assertEqual(processor.align_to_batch(scripts, [5, 6]), {5: "a", 6: "b"})
 
 
 class TestConvertedPagesSetting(unittest.TestCase):
@@ -4221,8 +4288,7 @@ class TestConvertedPagesSetting(unittest.TestCase):
             self.assertTrue(settings["converted_pages_one_page"])
             settings["converted_pages_one_page"] = False
             config.save_settings(settings)
-            self.assertFalse(
-                config.load_settings()["converted_pages_one_page"])
+            self.assertFalse(config.load_settings()["converted_pages_one_page"])
         finally:
             if old is None:
                 os.environ.pop("APPDATA", None)
@@ -4239,6 +4305,7 @@ class TestExportFormats(unittest.TestCase):
 
     def setUp(self):
         from core import export
+
         self.export = export
         self.tmp = tempfile.mkdtemp()
         workspace = os.path.join(self.tmp, "ws")
@@ -4247,8 +4314,7 @@ class TestExportFormats(unittest.TestCase):
         self.book.title = "Harbour Lights"
         self.book.page_count = 2
         self.book.scripts = {
-            1: 'Panel 1 (top right): A street.\nAiko: "Late."\n'
-               "Panel 2 (top left): A clock.",
+            1: 'Panel 1 (top right): A street.\nAiko: "Late."\nPanel 2 (top left): A clock.',
             2: "Panel 1 (top right): Kenta runs.",
         }
 
@@ -4263,8 +4329,8 @@ class TestExportFormats(unittest.TestCase):
     def test_outline_nests_title_pages_and_panels(self):
         kinds = [kind for kind, _ in self.export.book_outline(self.book)]
         self.assertEqual(kinds[0], "h1")
-        self.assertEqual(kinds.count("h2"), 2)   # one per page
-        self.assertEqual(kinds.count("h3"), 3)   # panels across both pages
+        self.assertEqual(kinds.count("h2"), 2)  # one per page
+        self.assertEqual(kinds.count("h3"), 3)  # panels across both pages
         self.assertIn("p", kinds)
 
     def test_outline_without_panel_labels_has_no_panel_headings(self):
@@ -4274,8 +4340,7 @@ class TestExportFormats(unittest.TestCase):
 
     def test_story_narration_hides_its_internal_panel_markers(self):
         self.book.script_style = "story"
-        items = self.export.book_outline(
-            self.book, show_panel_labels=True)
+        items = self.export.book_outline(self.book, show_panel_labels=True)
         self.assertEqual([kind for kind, _text in items].count("h3"), 0)
         visible = "\n".join(text for _kind, text in items)
         self.assertNotIn("Panel 1", visible)
@@ -4310,15 +4375,19 @@ class TestExportFormats(unittest.TestCase):
         # Required by the EPUB specification; readers reject it otherwise.
         archive = self._epub()
         self.assertEqual(archive.namelist()[0], "mimetype")
-        self.assertEqual(archive.infolist()[0].compress_type,
-                         zipfile.ZIP_STORED)
+        self.assertEqual(archive.infolist()[0].compress_type, zipfile.ZIP_STORED)
         self.assertEqual(archive.read("mimetype"), b"application/epub+zip")
 
     def test_epub_parts_are_well_formed_xml(self):
         import xml.dom.minidom as dom
+
         archive = self._epub()
-        for name in ("META-INF/container.xml", "OEBPS/package.opf",
-                     "OEBPS/nav.xhtml", "OEBPS/content.xhtml"):
+        for name in (
+            "META-INF/container.xml",
+            "OEBPS/package.opf",
+            "OEBPS/nav.xhtml",
+            "OEBPS/content.xhtml",
+        ):
             dom.parseString(archive.read(name))
 
     def test_epub_has_a_heading_for_every_page_and_panel(self):
@@ -4338,6 +4407,7 @@ class TestExportFormats(unittest.TestCase):
     def test_books_from_older_versions_have_no_language(self):
         # Loading a book saved before this field existed must not fail.
         import json
+
         path = os.path.join(self.book.workspace, "book.json")
         self.book.save()
         with open(path, encoding="utf-8") as handle:
@@ -4354,6 +4424,7 @@ class TestExportFormats(unittest.TestCase):
         # one direction forced on the whole document, punctuation moves
         # to the wrong end of a line and words run together.
         from core import html_export
+
         page = html_export.build_html(self.book, language="Arabic")
         self.assertIn('<p dir="auto">', page)
         self.assertIn('<h2 dir="auto">', page)
@@ -4372,8 +4443,12 @@ class TestExportFormats(unittest.TestCase):
         self.assertIn('lang="ar"', content)
 
     def test_epub_sets_rtl_and_ltr_direction(self):
-        for language, expected in (("Arabic", "rtl"), ("English", "ltr"),
-                                   ("fa", "rtl"), ("ja", "ltr")):
+        for language, expected in (
+            ("Arabic", "rtl"),
+            ("English", "ltr"),
+            ("fa", "rtl"),
+            ("ja", "ltr"),
+        ):
             path = self._path(language.replace(" ", "-") + ".epub")
             self.export.write_epub(self.book, path, language=language)
             archive = zipfile.ZipFile(path)
@@ -4396,6 +4471,7 @@ class TestExportFormats(unittest.TestCase):
 
     def test_docx_parts_are_well_formed_xml(self):
         import xml.dom.minidom as dom
+
         archive = self._docx()
         for name in archive.namelist():
             dom.parseString(archive.read(name))
@@ -4415,8 +4491,12 @@ class TestExportFormats(unittest.TestCase):
 
     def test_docx_has_the_parts_word_requires(self):
         names = self._docx().namelist()
-        for required in ("[Content_Types].xml", "_rels/.rels",
-                         "word/document.xml", "word/styles.xml"):
+        for required in (
+            "[Content_Types].xml",
+            "_rels/.rels",
+            "word/document.xml",
+            "word/styles.xml",
+        ):
             self.assertIn(required, names)
 
     def test_docx_marks_rtl_paragraphs_and_runs(self):
@@ -4471,8 +4551,9 @@ class TestExportFormats(unittest.TestCase):
         original = self.export._find_browsers
         self.export._find_browsers = lambda: []
         try:
-            self.assertFalse(self.export._write_tagged_pdf(
-                self.book, self._path("none.pdf"), True, "English"))
+            self.assertFalse(
+                self.export._write_tagged_pdf(self.book, self._path("none.pdf"), True, "English")
+            )
         finally:
             self.export._find_browsers = original
 
@@ -4486,12 +4567,11 @@ class TestExportFormats(unittest.TestCase):
         def fake_run(command, **kwargs):
             commands.append(command)
             target = next(
-                item.split("=", 1)[1] for item in command
-                if item.startswith("--print-to-pdf="))
+                item.split("=", 1)[1] for item in command if item.startswith("--print-to-pdf=")
+            )
             with open(target, "wb") as handle:
                 handle.write(b"%PDF test")
-            return type("Result", (), {
-                "returncode": 0, "stdout": "", "stderr": ""})()
+            return type("Result", (), {"returncode": 0, "stdout": "", "stderr": ""})()
 
         def fake_check(path, diagnostics=None):
             validations.append(path)
@@ -4505,8 +4585,9 @@ class TestExportFormats(unittest.TestCase):
         path = self._path("browser.pdf")
         diagnostics = {}
         try:
-            self.assertTrue(self.export._write_tagged_pdf(
-                self.book, path, True, "Arabic", diagnostics))
+            self.assertTrue(
+                self.export._write_tagged_pdf(self.book, path, True, "Arabic", diagnostics)
+            )
         finally:
             self.export._find_browsers = original_browsers
             self.export.subprocess.run = original_run
@@ -4521,8 +4602,7 @@ class TestExportFormats(unittest.TestCase):
         self.assertNotIn("--generate-pdf-document-outline", commands[1])
         self.assertIn("--no-pdf-header-footer", commands[1])
         profiles = [
-            next(item for item in command
-                 if item.startswith("--user-data-dir="))
+            next(item for item in command if item.startswith("--user-data-dir="))
             for command in commands
         ]
         self.assertNotEqual(profiles[0], profiles[1])
@@ -4539,12 +4619,11 @@ class TestExportFormats(unittest.TestCase):
         def fake_run(command, **kwargs):
             commands.append(command)
             target = next(
-                item.split("=", 1)[1] for item in command
-                if item.startswith("--print-to-pdf="))
+                item.split("=", 1)[1] for item in command if item.startswith("--print-to-pdf=")
+            )
             with open(target, "wb") as handle:
                 handle.write(b"%PDF test")
-            return type("Result", (), {
-                "returncode": 0, "stdout": "", "stderr": ""})()
+            return type("Result", (), {"returncode": 0, "stdout": "", "stderr": ""})()
 
         def fake_check(path, diagnostics=None):
             return commands[-1][0] == "chrome"
@@ -4554,73 +4633,79 @@ class TestExportFormats(unittest.TestCase):
         self.export.has_structure_tree = fake_check
         diagnostics = {}
         try:
-            self.assertTrue(self.export._write_tagged_pdf(
-                self.book, self._path("fallback.pdf"), True,
-                "English", diagnostics))
+            self.assertTrue(
+                self.export._write_tagged_pdf(
+                    self.book, self._path("fallback.pdf"), True, "English", diagnostics
+                )
+            )
         finally:
             self.export._find_browsers = original_browsers
             self.export.subprocess.run = original_run
             self.export.has_structure_tree = original_check
-        self.assertEqual(
-            [command[0] for command in commands],
-            ["edge", "edge", "edge", "chrome"])
+        self.assertEqual([command[0] for command in commands], ["edge", "edge", "edge", "chrome"])
         self.assertEqual(diagnostics["selected_browser"], "chrome")
 
     def test_pdf_failure_reports_a_packaged_validator_error(self):
-        message = self.export._pdf_failure_message({
-            "attempts": [{
-                "output_exists": True,
-                "validation": {
-                    "validator_error": "ImportError: missing pdfium",
-                },
-            }],
-        })
+        message = self.export._pdf_failure_message(
+            {
+                "attempts": [
+                    {
+                        "output_exists": True,
+                        "validation": {
+                            "validator_error": "ImportError: missing pdfium",
+                        },
+                    }
+                ],
+            }
+        )
         self.assertIn("could not verify", message)
         self.assertIn("missing pdfium", message)
         self.assertIn("EPUB", message)
 
     def test_pdf_failure_explains_success_code_without_an_output(self):
-        message = self.export._pdf_failure_message({
-            "attempts": [
-                {
-                    "browser": r"C:\Program Files (x86)\Microsoft\Edge"
-                               r"\Application\msedge.exe",
-                    "return_code": 0,
-                    "output_exists": False,
-                },
-                {
-                    "browser": r"C:\Program Files\Google\Chrome"
-                               r"\Application\chrome.exe",
-                    "return_code": 0,
-                    "output_exists": False,
-                },
-            ],
-        })
+        message = self.export._pdf_failure_message(
+            {
+                "attempts": [
+                    {
+                        "browser": r"C:\Program Files (x86)\Microsoft\Edge"
+                        r"\Application\msedge.exe",
+                        "return_code": 0,
+                        "output_exists": False,
+                    },
+                    {
+                        "browser": r"C:\Program Files\Google\Chrome"
+                        r"\Application\chrome.exe",
+                        "return_code": 0,
+                        "output_exists": False,
+                    },
+                ],
+            }
+        )
         self.assertIn("Microsoft Edge and Google Chrome", message)
-        self.assertIn(
-            "Google Chrome reported success but produced no PDF", message)
+        self.assertIn("Google Chrome reported success but produced no PDF", message)
         self.assertNotIn("exit code 0", message)
 
-    @unittest.skip(
-        "PDFium returns Chromium Arabic text in visual rather than logical order")
+    @unittest.skip("PDFium returns Chromium Arabic text in visual rather than logical order")
     @unittest.skipUnless(PDF_SUPPORT, "pypdfium2 not installed")
     def test_real_browser_pdf_keeps_arabic_text_and_tags(self):
         if not self.export._find_browser():
             self.skipTest("Edge or Chrome not installed")
-        self.book.title = "\u0643\u062a\u0627\u0628 \u0627\u0644\u0627\u062e\u062a\u0628\u0627\u0631"
+        self.book.title = (
+            "\u0643\u062a\u0627\u0628 \u0627\u0644\u0627\u062e\u062a\u0628\u0627\u0631"
+        )
         self.book.scripts = {
             1: "Panel 1 (top right): "
-               "\u0645\u0631\u062d\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645. "
-               "English 123.",
+            "\u0645\u0631\u062d\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645. "
+            "English 123.",
         }
         path = self._path("arabic.pdf")
         self.export.write_pdf(self.book, path, language="Arabic")
         self.assertTrue(self.export.has_structure_tree(path))
         import pypdfium2 as pdfium
+
         document = pdfium.PdfDocument(path)
         try:
-            extracted = "".join(
-                page.get_textpage().get_text_range() for page in document)
+            extracted = "".join(page.get_textpage().get_text_range() for page in document)
         finally:
             document.close()
         self.assertIn("\u0645\u0631\u062d\u0628\u0627", extracted)
@@ -4635,6 +4720,7 @@ class TestExportFormats(unittest.TestCase):
         # screen reader picks its voice from it, and a tagged PDF is
         # invalid without a real one.
         from core import config
+
         self.assertEqual(config.language_code("Arabic"), "ar")
         self.assertEqual(config.language_code("Portuguese"), "pt")
         self.assertEqual(config.language_code("pt-BR"), "pt-BR")
@@ -4681,6 +4767,7 @@ class TestExportFormats(unittest.TestCase):
 
 try:
     import wx  # noqa: F401
+
     WX_AVAILABLE = True
 except Exception:
     WX_AVAILABLE = False
@@ -4712,67 +4799,70 @@ class TestArrowKeyHandling(unittest.TestCase):
 
     def setUp(self):
         from gui import keys
+
         self.keys = keys
         self.down = self.FakeEvent(list(keys.DOWN_KEYS)[0])
 
     def test_unknown_focus_never_swallows_the_key(self):
-        self.assertFalse(
-            self.keys.consume_arrow_navigation(self.down, None))
+        self.assertFalse(self.keys.consume_arrow_navigation(self.down, None))
 
     def test_a_radio_box_child_is_recognised_by_its_parent(self):
         from unittest import mock
         import wx
+
         box = mock.MagicMock(spec=wx.RadioBox)
         box.GetParent.return_value = None
         child = mock.MagicMock()
         child.GetParent.return_value = box
-        self.assertFalse(
-            self.keys.consume_arrow_navigation(self.down, child))
+        self.assertFalse(self.keys.consume_arrow_navigation(self.down, child))
 
     def test_the_radio_box_itself_is_still_recognised(self):
         from unittest import mock
         import wx
+
         box = mock.MagicMock(spec=wx.RadioBox)
         box.GetParent.return_value = None
-        self.assertFalse(
-            self.keys.consume_arrow_navigation(self.down, box))
+        self.assertFalse(self.keys.consume_arrow_navigation(self.down, box))
 
     def test_an_ordinary_control_still_has_arrows_swallowed(self):
         # The helper's original purpose: Tab, not arrows, moves between
         # buttons.
         from unittest import mock
+
         plain = mock.MagicMock()
         plain.GetParent.return_value = None
-        self.assertTrue(
-            self.keys.consume_arrow_navigation(self.down, plain))
+        self.assertTrue(self.keys.consume_arrow_navigation(self.down, plain))
 
     def test_a_control_inside_a_notebook_page_is_unaffected(self):
         # Only composite controls are looked for up the chain: walking
         # up for a notebook would let arrows move focus inside a tab.
         from unittest import mock
         import wx
+
         notebook = mock.MagicMock(spec=wx.Notebook)
         notebook.GetParent.return_value = None
         button = mock.MagicMock()
         button.GetParent.return_value = notebook
-        self.assertTrue(
-            self.keys.consume_arrow_navigation(self.down, button))
+        self.assertTrue(self.keys.consume_arrow_navigation(self.down, button))
 
     def test_modified_arrows_are_left_alone(self):
-        for event in (self.FakeEvent(list(self.keys.DOWN_KEYS)[0], alt=True),
-                      self.FakeEvent(list(self.keys.DOWN_KEYS)[0], ctrl=True)):
-            self.assertFalse(
-                self.keys.consume_arrow_navigation(event, None))
+        for event in (
+            self.FakeEvent(list(self.keys.DOWN_KEYS)[0], alt=True),
+            self.FakeEvent(list(self.keys.DOWN_KEYS)[0], ctrl=True),
+        ):
+            self.assertFalse(self.keys.consume_arrow_navigation(event, None))
 
 
 try:
     import lameenc  # noqa: F401
+
     MP3_SUPPORT = True
 except ImportError:
     MP3_SUPPORT = False
 
 try:
     import numpy  # noqa: F401
+
     NUMPY_SUPPORT = True
 except ImportError:
     NUMPY_SUPPORT = False
@@ -4786,6 +4876,7 @@ class TestSpeech(unittest.TestCase):
 
     def setUp(self):
         from core import tts
+
         self.tts = tts
         # Real backoffs would make the suite sit for half a minute.
         self._real_wait = tts._wait
@@ -4843,8 +4934,7 @@ class TestSpeech(unittest.TestCase):
 
     def test_story_narration_does_not_speak_internal_panel_markers(self):
         self.book.script_style = "story"
-        spoken = " ".join(self.tts.book_text(
-            self.book, show_panel_labels=True))
+        spoken = " ".join(self.tts.book_text(self.book, show_panel_labels=True))
         self.assertNotIn("Panel 1", spoken)
         self.assertIn("A street", spoken)
 
@@ -4871,8 +4961,16 @@ class TestSpeech(unittest.TestCase):
 
     def test_audio_is_read_out_of_a_reply(self):
         import base64
-        data = {"candidates": [{"content": {"parts": [
-            {"inlineData": {"data": base64.b64encode(b"pcm").decode()}}]}}]}
+
+        data = {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [{"inlineData": {"data": base64.b64encode(b"pcm").decode()}}]
+                    }
+                }
+            ]
+        }
         self.assertEqual(self.tts.extract_audio(data), b"pcm")
 
     def test_a_reply_with_words_instead_of_speech_is_named(self):
@@ -4881,8 +4979,7 @@ class TestSpeech(unittest.TestCase):
         data = {"candidates": [{"content": {"parts": [{"text": "hello"}]}}]}
         with self.assertRaises(self.tts.SpeechError) as caught:
             self.tts.extract_audio(data)
-        self.assertIn("words back instead of speech",
-                      str(caught.exception))
+        self.assertIn("words back instead of speech", str(caught.exception))
 
     def test_a_fumbled_piece_is_retried(self):
         attempts = []
@@ -4893,8 +4990,7 @@ class TestSpeech(unittest.TestCase):
                 raise self.tts.SpeechError("no audio this time")
             return self.silence
 
-        self.tts.write_mp3(self.book, self._path(), self.settings,
-                           request=flaky)
+        self.tts.write_mp3(self.book, self._path(), self.settings, request=flaky)
         self.assertEqual(len(attempts), 2)
         self.assertTrue(os.path.exists(self._path()))
 
@@ -4903,22 +4999,24 @@ class TestSpeech(unittest.TestCase):
             raise self.tts.SpeechError("no audio")
 
         with self.assertRaises(self.tts.SpeechError):
-            self.tts.write_mp3(self.book, self._path(), self.settings,
-                               request=broken)
+            self.tts.write_mp3(self.book, self._path(), self.settings, request=broken)
         self.assertFalse(os.path.exists(self._path()))
 
     def test_a_missing_key_is_explained(self):
         with self.assertRaises(self.tts.SpeechError) as caught:
-            self.tts.write_mp3(self.book, self._path(), {},
-                               request=lambda t: self.silence)
+            self.tts.write_mp3(self.book, self._path(), {}, request=lambda t: self.silence)
         self.assertIn("Gemini API key", str(caught.exception))
 
     # ----- cancelling ---------------------------------------------------
 
     def test_cancelling_writes_no_file(self):
         result = self.tts.write_mp3(
-            self.book, self._path(), self.settings,
-            request=lambda t: self.silence, cancel_check=lambda: True)
+            self.book,
+            self._path(),
+            self.settings,
+            request=lambda t: self.silence,
+            cancel_check=lambda: True,
+        )
         self.assertIsNone(result)
         self.assertFalse(os.path.exists(self._path()))
 
@@ -4945,10 +5043,15 @@ class TestSpeech(unittest.TestCase):
 
         try:
             seconds = module.write_mp3(
-                self.book, self._path("partial-gemini.mp3"), self.settings,
-                request=speak, workers=1, on_progress=progress,
+                self.book,
+                self._path("partial-gemini.mp3"),
+                self.settings,
+                request=speak,
+                workers=1,
+                on_progress=progress,
                 cancel_check=cancelled.is_set,
-                save_partial_check=lambda: True)
+                save_partial_check=lambda: True,
+            )
         finally:
             module.split_for_speech = real_split
         self.assertGreater(seconds, 0)
@@ -4981,10 +5084,15 @@ class TestSpeech(unittest.TestCase):
             handle.write(b"existing audio")
         try:
             result = module.write_mp3(
-                self.book, path, self.settings,
-                request=speak, workers=1, on_progress=progress,
+                self.book,
+                path,
+                self.settings,
+                request=speak,
+                workers=1,
+                on_progress=progress,
                 cancel_check=cancelled.is_set,
-                save_partial_check=lambda: False)
+                save_partial_check=lambda: False,
+            )
         finally:
             module.split_for_speech = real_split
         self.assertIsNone(result)
@@ -4994,9 +5102,12 @@ class TestSpeech(unittest.TestCase):
     def test_progress_is_reported(self):
         seen = []
         self.tts.write_mp3(
-            self.book, self._path(), self.settings,
+            self.book,
+            self._path(),
+            self.settings,
             request=lambda t: self.silence,
-            on_progress=lambda m, d, t: seen.append(m))
+            on_progress=lambda m, d, t: seen.append(m),
+        )
         self.assertTrue(seen)
         self.assertTrue(any("Saving the audio file" in m for m in seen))
 
@@ -5004,8 +5115,7 @@ class TestSpeech(unittest.TestCase):
 
     @unittest.skipUnless(MP3_SUPPORT, "lameenc not installed")
     def test_the_result_is_a_real_mp3(self):
-        self.tts.write_mp3(self.book, self._path(), self.settings,
-                           request=lambda t: self.silence)
+        self.tts.write_mp3(self.book, self._path(), self.settings, request=lambda t: self.silence)
         head = open(self._path(), "rb").read(3)
         self.assertTrue(head.startswith(b"ID3") or head[0] == 0xFF)
 
@@ -5025,8 +5135,8 @@ class TestSpeech(unittest.TestCase):
         # order they finish. A book assembled in arrival order would be
         # scrambled, so this is the invariant that matters most.
         import core.tts as module
-        lines = ["line number %d with enough words to matter" % n
-                 for n in range(40)]
+
+        lines = ["line number %d with enough words to matter" % n for n in range(40)]
         chunks = self.tts.split_for_speech(lines, limit=120)
         self.book.scripts = {1: "\n".join(lines)}
         self.book.page_count = 1
@@ -5054,8 +5164,7 @@ class TestSpeech(unittest.TestCase):
                 return bytes([index + 1, 0]) * 50
 
             path = self._path("ordered.bin")
-            self.tts.write_mp3(self.book, path, self.settings,
-                               request=slow_in_reverse)
+            self.tts.write_mp3(self.book, path, self.settings, request=slow_in_reverse)
             raw = open(path, "rb").read()
         finally:
             module.split_for_speech = real_split
@@ -5069,6 +5178,7 @@ class TestSpeech(unittest.TestCase):
         # about as long as the speech it produces, and they were done
         # one after another.
         import threading
+
         active = []
         peak = [0]
         lock = threading.Lock()
@@ -5078,6 +5188,7 @@ class TestSpeech(unittest.TestCase):
                 active.append(1)
                 peak[0] = max(peak[0], len(active))
             import time as _time
+
             _time.sleep(0.05)
             with lock:
                 active.pop()
@@ -5089,19 +5200,17 @@ class TestSpeech(unittest.TestCase):
         lines = ["line %d, %s" % (n, "word " * 40) for n in range(120)]
         self.book.scripts = {1: "\n".join(lines)}
         self.book.page_count = 1
-        self.assertGreater(
-            len(self.tts.split_for_speech(self.tts.book_text(self.book))), 3)
-        self.tts.write_mp3(self.book, self._path("par.mp3"), self.settings,
-                           request=counting, workers=3)
+        self.assertGreater(len(self.tts.split_for_speech(self.tts.book_text(self.book))), 3)
+        self.tts.write_mp3(
+            self.book, self._path("par.mp3"), self.settings, request=counting, workers=3
+        )
         self.assertGreater(peak[0], 1)
 
     def test_only_the_chosen_pages_are_spoken(self):
         # A whole volume is hours of speech and a large part of a
         # service's allowance, so a range is how that cost is kept down.
         self.book.page_count = 6
-        self.book.scripts = {
-            n: "Panel 1 (top right): this is page %d." % n
-            for n in range(1, 7)}
+        self.book.scripts = {n: "Panel 1 (top right): this is page %d." % n for n in range(1, 7)}
         spoken = self.tts.book_text(self.book, pages=[2, 3])
         joined = " ".join(spoken)
         self.assertIn("page 2", joined)
@@ -5112,10 +5221,8 @@ class TestSpeech(unittest.TestCase):
     def test_a_range_keeps_the_books_real_page_numbers(self):
         # Renumbering a range from one would lose the reader's place.
         self.book.page_count = 20
-        self.book.scripts = {
-            n: "Panel 1 (top right): x." for n in range(1, 21)}
-        spoken = self.tts.book_text(self.book, pages=[12, 13],
-                                    say_page_numbers=True)
+        self.book.scripts = {n: "Panel 1 (top right): x." for n in range(1, 21)}
+        spoken = self.tts.book_text(self.book, pages=[12, 13], say_page_numbers=True)
         self.assertIn("Page 12 of 20.", spoken)
         self.assertNotIn("Page 1 of 2.", spoken)
 
@@ -5123,8 +5230,9 @@ class TestSpeech(unittest.TestCase):
         self.book.page_count = 4
         self.book.scripts = {}
         with self.assertRaises(self.tts.SpeechError) as caught:
-            self.tts.write_mp3(self.book, self._path(), self.settings,
-                               request=lambda t: self.silence, pages=[2])
+            self.tts.write_mp3(
+                self.book, self._path(), self.settings, request=lambda t: self.silence, pages=[2]
+            )
         self.assertIn("range", str(caught.exception))
 
     def test_unprocessed_pages_are_not_read_aloud(self):
@@ -5140,16 +5248,13 @@ class TestSpeech(unittest.TestCase):
     def test_a_range_reaches_the_audio(self):
         seen = []
         self.book.page_count = 6
-        self.book.scripts = {
-            n: "Panel 1 (top right): page %d text." % n
-            for n in range(1, 7)}
+        self.book.scripts = {n: "Panel 1 (top right): page %d text." % n for n in range(1, 7)}
 
         def capture(text):
             seen.append(text)
             return self.silence
 
-        self.tts.write_mp3(self.book, self._path(), self.settings,
-                           request=capture, pages=[4, 5])
+        self.tts.write_mp3(self.book, self._path(), self.settings, request=capture, pages=[4, 5])
         joined = " ".join(seen)
         self.assertIn("page 4", joined)
         self.assertNotIn("page 1 ", joined)
@@ -5158,32 +5263,43 @@ class TestSpeech(unittest.TestCase):
         # 429 is not a fault, it means slow down. Abandoning a book most
         # of the way through because of one is the wrong response.
         import urllib.error
+
         attempts = []
 
         def limited(text, key=None):
             attempts.append(text)
             if len(attempts) < 3:
-                raise urllib.error.HTTPError(
-                    "u", 429, "Too Many Requests", {}, None)
+                raise urllib.error.HTTPError("u", 429, "Too Many Requests", {}, None)
             return self.silence
 
-        result = self.tts._speak_with_retry(
-            lambda text, key: limited(text), "some text", "k", 0)
+        result = self.tts._speak_with_retry(lambda text, key: limited(text), "some text", "k", 0)
         self.assertEqual(result, self.silence)
         self.assertEqual(len(attempts), 3)
 
     def test_the_services_own_retry_delay_is_used(self):
         import io, urllib.error
-        body = io.BytesIO(json.dumps({"error": {"details": [
-            {"@type": "type.googleapis.com/google.rpc.RetryInfo",
-             "retryDelay": "37s"}]}}).encode())
+
+        body = io.BytesIO(
+            json.dumps(
+                {
+                    "error": {
+                        "details": [
+                            {
+                                "@type": "type.googleapis.com/google.rpc.RetryInfo",
+                                "retryDelay": "37s",
+                            }
+                        ]
+                    }
+                }
+            ).encode()
+        )
         error = urllib.error.HTTPError("u", 429, "x", {}, body)
         self.assertEqual(self.tts.retry_delay_from(error), 37)
 
     def test_a_missing_retry_delay_is_tolerated(self):
         import io, urllib.error
-        error = urllib.error.HTTPError(
-            "u", 429, "x", {}, io.BytesIO(b"not json"))
+
+        error = urllib.error.HTTPError("u", 429, "x", {}, io.BytesIO(b"not json"))
         self.assertIsNone(self.tts.retry_delay_from(error))
 
     def test_persistent_rate_limiting_explains_itself(self):
@@ -5193,8 +5309,7 @@ class TestSpeech(unittest.TestCase):
             raise urllib.error.HTTPError("u", 429, "x", {}, None)
 
         with self.assertRaises(self.tts.SpeechError) as caught:
-            self.tts._speak_with_retry(
-                lambda text, key: always_limited(text), "t", "k", 0)
+            self.tts._speak_with_retry(lambda text, key: always_limited(text), "t", "k", 0)
         message = str(caught.exception)
         self.assertIn("kept refusing", message)
         self.assertNotIn("429", message)
@@ -5202,6 +5317,7 @@ class TestSpeech(unittest.TestCase):
 
     def test_a_key_problem_is_not_retried(self):
         import urllib.error
+
         attempts = []
 
         def refused(text, key=None):
@@ -5209,8 +5325,7 @@ class TestSpeech(unittest.TestCase):
             raise urllib.error.HTTPError("u", 403, "Forbidden", {}, None)
 
         with self.assertRaises(self.tts.SpeechError):
-            self.tts._speak_with_retry(
-                lambda text, key: refused(text), "t", "k", 0)
+            self.tts._speak_with_retry(lambda text, key: refused(text), "t", "k", 0)
         self.assertEqual(len(attempts), 1)
 
     def test_a_daily_allowance_is_not_retried(self):
@@ -5218,19 +5333,25 @@ class TestSpeech(unittest.TestCase):
         # clear until it resets, so trying for several minutes and then
         # failing anyway is worse than saying so at once.
         import urllib.error, io, json as _json
-        body = _json.dumps({"error": {"details": [
-            {"violations": [
-                {"quotaId": "GenerateRequestsPerDayPerProjectPerModel"}]},
-            {"retryDelay": "31s"}]}})
+
+        body = _json.dumps(
+            {
+                "error": {
+                    "details": [
+                        {"violations": [{"quotaId": "GenerateRequestsPerDayPerProjectPerModel"}]},
+                        {"retryDelay": "31s"},
+                    ]
+                }
+            }
+        )
 
         def exhausted(text):
             raise urllib.error.HTTPError(
-                "u", 429, "Too Many Requests", {},
-                io.BytesIO(body.encode()))
+                "u", 429, "Too Many Requests", {}, io.BytesIO(body.encode())
+            )
 
         with self.assertRaises(self.tts.SpeechError) as caught:
-            self.tts.write_mp3(self.book, self._path(), self.settings,
-                               request=exhausted)
+            self.tts.write_mp3(self.book, self._path(), self.settings, request=exhausted)
         message = str(caught.exception)
         # Plain language: no quota identifiers or error codes.
         self.assertIn("Today's Gemini limit", message)
@@ -5240,11 +5361,18 @@ class TestSpeech(unittest.TestCase):
 
     def test_the_quota_that_ran_out_is_named(self):
         import urllib.error, io, json as _json
-        body = _json.dumps({"error": {"details": [
-            {"violations": [{"quotaId": "GenerateRequestsPerMinute"}]},
-            {"retryDelay": "12s"}]}})
-        error = urllib.error.HTTPError(
-            "u", 429, "Too Many", {}, io.BytesIO(body.encode()))
+
+        body = _json.dumps(
+            {
+                "error": {
+                    "details": [
+                        {"violations": [{"quotaId": "GenerateRequestsPerMinute"}]},
+                        {"retryDelay": "12s"},
+                    ]
+                }
+            }
+        )
+        error = urllib.error.HTTPError("u", 429, "Too Many", {}, io.BytesIO(body.encode()))
         delay, quota, daily, unavailable = self.tts.rate_limit_details(error)
         self.assertEqual(delay, 12)
         self.assertEqual(quota, "GenerateRequestsPerMinute")
@@ -5256,8 +5384,9 @@ class TestSpeech(unittest.TestCase):
         # allowance of a few requests a minute.
         import core.tts as module
         import time as _time
+
         stubbed = module._wait
-        module._wait = self._real_wait      # this test needs real time
+        module._wait = self._real_wait  # this test needs real time
         try:
             pacer = module.Pacer(spacing=0.2)
             start = _time.time()
@@ -5282,25 +5411,23 @@ class TestSpeech(unittest.TestCase):
         # A rate-limit backoff can run well over a minute. Someone who
         # has changed their mind should not have to sit through it.
         import time as _time
+
         real_wait = self._real_wait
         start = _time.time()
-        finished = real_wait(
-            30, cancel_check=lambda: _time.time() - start > 0.4)
+        finished = real_wait(30, cancel_check=lambda: _time.time() - start > 0.4)
         self.assertFalse(finished)
         self.assertLess(_time.time() - start, 5)
 
     def test_a_sample_is_playable_audio(self):
         # Previews are wrapped in a WAV container: Windows can play that
         # without a decoder, unlike the MP3 the book is saved as.
-        wav = self.tts.sample_voice(
-            "Kore", self.settings, request=lambda text: self.silence)
+        wav = self.tts.sample_voice("Kore", self.settings, request=lambda text: self.silence)
         self.assertTrue(wav.startswith(b"RIFF"))
         self.assertIn(b"WAVE", wav[:16])
 
     def test_a_sample_needs_a_key(self):
         with self.assertRaises(self.tts.SpeechError):
-            self.tts.sample_voice("Kore", {},
-                                  request=lambda text: self.silence)
+            self.tts.sample_voice("Kore", {}, request=lambda text: self.silence)
 
     def test_audio_is_encoded_at_the_rate_it_was_spoken(self):
         # A Windows voice picks its own rate; encoding at Gemini's
@@ -5317,8 +5444,7 @@ class TestSpeech(unittest.TestCase):
         self.assertGreaterEqual(len(self.tts.TTS_MODELS), 2)
         for name, note in self.tts.TTS_MODELS:
             self.assertTrue(name and note)
-        self.assertEqual(self.tts.DEFAULT_TTS_MODEL,
-                         self.tts.TTS_MODELS[0][0])
+        self.assertEqual(self.tts.DEFAULT_TTS_MODEL, self.tts.TTS_MODELS[0][0])
 
     def test_the_chosen_model_is_used(self):
         seen = {}
@@ -5327,15 +5453,17 @@ class TestSpeech(unittest.TestCase):
             return self.silence
 
         import core.tts as module
+
         real = module._request_audio
-        module._request_audio = (
-            lambda text, key, model, voice, timeout=None:
-            seen.update(model=model, voice=voice) or self.silence)
+        module._request_audio = lambda text, key, model, voice, timeout=None: (
+            seen.update(model=model, voice=voice) or self.silence
+        )
         try:
             module.write_mp3(
-                self.book, self._path(),
-                dict(self.settings, tts_model="gemini-2.5-flash-preview-tts",
-                     tts_voice="Puck"))
+                self.book,
+                self._path(),
+                dict(self.settings, tts_model="gemini-2.5-flash-preview-tts", tts_voice="Puck"),
+            )
         finally:
             module._request_audio = real
         self.assertEqual(seen["model"], "gemini-2.5-flash-preview-tts")
@@ -5346,15 +5474,14 @@ class TestSpeech(unittest.TestCase):
         # and another chance of being refused.
         lines = ["a line of narration about this panel" for _ in range(200)]
         self.assertLess(
-            len(self.tts.split_for_speech(lines)),
-            len(self.tts.split_for_speech(lines, limit=1600)))
+            len(self.tts.split_for_speech(lines)), len(self.tts.split_for_speech(lines, limit=1600))
+        )
 
     def test_every_voice_has_a_description(self):
         self.assertGreater(len(self.tts.VOICES), 10)
         for name, description in self.tts.VOICES:
             self.assertTrue(name and description)
-        self.assertIn(self.tts.DEFAULT_VOICE,
-                      [name for name, _ in self.tts.VOICES])
+        self.assertIn(self.tts.DEFAULT_VOICE, [name for name, _ in self.tts.VOICES])
 
 
 class TestTimeRemaining(unittest.TestCase):
@@ -5366,10 +5493,10 @@ class TestTimeRemaining(unittest.TestCase):
 
     def setUp(self):
         import importlib.util
+
         # The window itself needs wx; the wording does not, so it is
         # loaded on its own.
-        source = open(os.path.join("gui", "speech_window.py"),
-                      encoding="utf-8").read()
+        source = open(os.path.join("gui", "speech_window.py"), encoding="utf-8").read()
         namespace = {}
         start = source.index("def _describe(")
         end = source.index("def start_audio_export")
@@ -5405,6 +5532,7 @@ class TestKokoroScheduling(unittest.TestCase):
 
     def setUp(self):
         from core import tts
+
         self.tts = tts
 
     def _lines(self, characters):
@@ -5414,29 +5542,28 @@ class TestKokoroScheduling(unittest.TestCase):
     def test_a_short_selection_is_divided_between_the_workers(self):
         lines = self._lines(4000)
         size = self.tts.kokoro_chunk_size(lines, workers=2)
-        self.assertGreater(
-            len(self.tts.split_for_kokoro(lines, size)), 1)
+        self.assertGreater(len(self.tts.split_for_kokoro(lines, size)), 1)
 
     def test_a_long_selection_keeps_the_full_piece_size(self):
         # Fewer, larger pieces mean less overhead once there is plenty
         # for every worker to do.
         lines = self._lines(40000)
         self.assertEqual(
-            self.tts.kokoro_chunk_size(lines, workers=2),
-            self.tts.KOKORO_CHUNK_CHARACTERS)
+            self.tts.kokoro_chunk_size(lines, workers=2), self.tts.KOKORO_CHUNK_CHARACTERS
+        )
 
     def test_pieces_never_fall_below_the_floor(self):
         # Smaller pieces are not worth their own phonemisation.
         lines = self._lines(200)
         self.assertGreaterEqual(
-            self.tts.kokoro_chunk_size(lines, workers=8),
-            self.tts.KOKORO_MIN_CHUNK_CHARACTERS)
+            self.tts.kokoro_chunk_size(lines, workers=8), self.tts.KOKORO_MIN_CHUNK_CHARACTERS
+        )
 
     def test_a_single_worker_gains_nothing_from_dividing(self):
         lines = self._lines(4000)
         self.assertEqual(
-            self.tts.kokoro_chunk_size(lines, workers=1),
-            self.tts.KOKORO_CHUNK_CHARACTERS)
+            self.tts.kokoro_chunk_size(lines, workers=1), self.tts.KOKORO_CHUNK_CHARACTERS
+        )
 
     def test_dividing_loses_no_text(self):
         lines = ["line number %d" % n for n in range(60)]
@@ -5451,6 +5578,7 @@ class TestKokoroAudio(unittest.TestCase):
 
     def setUp(self):
         from core import kokoro, tts
+
         self.kokoro = kokoro
         self.tts = tts
         self.tmp = tempfile.mkdtemp(prefix="amr_kokoro_test_")
@@ -5469,43 +5597,43 @@ class TestKokoroAudio(unittest.TestCase):
         return os.path.join(self.tmp, name)
 
     def _long_book(self):
-        self.book.scripts = {1: "\n".join(
-            "Narration: " + "word " * 35 for _ in range(100))}
-        self.assertGreater(
-            len(self.tts.split_for_kokoro(
-                self.tts.book_text(self.book))), 1)
+        self.book.scripts = {1: "\n".join("Narration: " + "word " * 35 for _ in range(100))}
+        self.assertGreater(len(self.tts.split_for_kokoro(self.tts.book_text(self.book))), 1)
 
     def test_current_catalogue_has_every_official_voice(self):
         self.assertEqual(len(self.kokoro.LANGUAGES), 9)
-        voices = [voice for group in self.kokoro.VOICES_BY_LANGUAGE.values()
-                  for voice, _ in group]
+        voices = [voice for group in self.kokoro.VOICES_BY_LANGUAGE.values() for voice, _ in group]
         self.assertEqual(len(voices), 54)
         self.assertEqual(len(set(voices)), 54)
         for language, _ in self.kokoro.LANGUAGES:
-            self.assertIn(self.kokoro.default_voice(language),
-                          [voice for voice, _
-                           in self.kokoro.VOICES_BY_LANGUAGE[language]])
+            self.assertIn(
+                self.kokoro.default_voice(language),
+                [voice for voice, _ in self.kokoro.VOICES_BY_LANGUAGE[language]],
+            )
 
     def test_voice_labels_are_factual(self):
-        labels = [label.lower() for language, _ in self.kokoro.LANGUAGES
-                  for _, label in self.kokoro.voice_options(language)]
-        self.assertTrue(all("female" in label or "male" in label
-                            for label in labels))
+        labels = [
+            label.lower()
+            for language, _ in self.kokoro.LANGUAGES
+            for _, label in self.kokoro.voice_options(language)
+        ]
+        self.assertTrue(all("female" in label or "male" in label for label in labels))
         for claim in ("better", "natural", "expressive", "free", "quota"):
             self.assertFalse(any(claim in label for label in labels), claim)
 
     def test_book_language_selects_a_supported_locale(self):
         for book_language, expected in (
-                ("English", "en-us"), ("en-GB", "en-gb"),
-                ("Japanese", "ja"), ("Chinese (Traditional)", "zh"),
-                ("French", "fr-fr"), ("Portuguese", "pt-br")):
+            ("English", "en-us"),
+            ("en-GB", "en-gb"),
+            ("Japanese", "ja"),
+            ("Chinese (Traditional)", "zh"),
+            ("French", "fr-fr"),
+            ("Portuguese", "pt-br"),
+        ):
             self.book.output_language = book_language
-            self.assertEqual(
-                self.kokoro.language_for_book(self.book, {}), expected)
+            self.assertEqual(self.kokoro.language_for_book(self.book, {}), expected)
         self.book.output_language = "Arabic"
-        self.assertEqual(
-            self.kokoro.language_for_book(
-                self.book, {"kokoro_language": "it"}), "it")
+        self.assertEqual(self.kokoro.language_for_book(self.book, {"kokoro_language": "it"}), "it")
 
     def test_long_local_lines_are_not_truncated(self):
         line = " ".join("word%d" % number for number in range(300))
@@ -5531,11 +5659,8 @@ class TestKokoroAudio(unittest.TestCase):
         phonemes = ("phoneme sequence, " * 90).strip()
         pieces = self.kokoro.split_phonemes(phonemes)
         self.assertGreater(len(pieces), 1)
-        self.assertTrue(all(
-            len(piece) <= self.kokoro.MAX_PHONEME_CHARACTERS
-            for piece in pieces))
-        self.assertEqual("".join(pieces).replace(" ", ""),
-                         phonemes.replace(" ", ""))
+        self.assertTrue(all(len(piece) <= self.kokoro.MAX_PHONEME_CHARACTERS for piece in pieces))
+        self.assertEqual("".join(pieces).replace(" ", ""), phonemes.replace(" ", ""))
 
     @unittest.skipUnless(NUMPY_SUPPORT, "numpy not installed")
     def test_long_phonemes_are_all_sent_to_the_model(self):
@@ -5549,8 +5674,7 @@ class TestKokoroAudio(unittest.TestCase):
                 return np.zeros(10, dtype=np.float32), 24000
 
         phonemes = "x" * 1200
-        pcm, rate, channels = self.kokoro.synthesize_phonemes(
-            phonemes, "af_heart", engine=Engine())
+        pcm, rate, channels = self.kokoro.synthesize_phonemes(phonemes, "af_heart", engine=Engine())
         self.assertEqual("".join(seen), phonemes)
         self.assertTrue(all(len(piece) <= 500 for piece in seen))
         self.assertEqual((rate, channels), (24000, 1))
@@ -5560,10 +5684,15 @@ class TestKokoroAudio(unittest.TestCase):
         import hashlib
 
         payloads = {"model": b"model bytes", "voices": b"voice bytes"}
-        assets = tuple({
-            "name": name + ".bin", "size": len(payloads[url]),
-            "sha256": hashlib.sha256(payloads[url]).hexdigest(), "url": url,
-        } for name, url in (("model", "model"), ("voices", "voices")))
+        assets = tuple(
+            {
+                "name": name + ".bin",
+                "size": len(payloads[url]),
+                "sha256": hashlib.sha256(payloads[url]).hexdigest(),
+                "url": url,
+            }
+            for name, url in (("model", "model"), ("voices", "voices"))
+        )
 
         class Response(io.BytesIO):
             def __enter__(self):
@@ -5573,25 +5702,32 @@ class TestKokoroAudio(unittest.TestCase):
                 self.close()
 
         paths = self.kokoro.download_models(
-            directory=self.tmp, assets=assets,
-            opener=lambda url, timeout=None: Response(payloads[url]))
-        self.assertEqual([open(path, "rb").read() for path in paths],
-                         [payloads["model"], payloads["voices"]])
+            directory=self.tmp,
+            assets=assets,
+            opener=lambda url, timeout=None: Response(payloads[url]),
+        )
+        self.assertEqual(
+            [open(path, "rb").read() for path in paths], [payloads["model"], payloads["voices"]]
+        )
         self.assertTrue(self.kokoro.models_ready(self.tmp, assets))
         # A ready model makes no second network request.
         again = self.kokoro.download_models(
-            directory=self.tmp, assets=assets,
-            opener=lambda *args: self.fail("downloaded twice"))
+            directory=self.tmp, assets=assets, opener=lambda *args: self.fail("downloaded twice")
+        )
         self.assertEqual(paths, again)
 
     def test_cancelled_download_leaves_no_partial_model(self):
         import hashlib
 
         data = b"a" * 100
-        assets = ({
-            "name": "model.bin", "size": len(data),
-            "sha256": hashlib.sha256(data).hexdigest(), "url": "model",
-        },)
+        assets = (
+            {
+                "name": "model.bin",
+                "size": len(data),
+                "sha256": hashlib.sha256(data).hexdigest(),
+                "url": "model",
+            },
+        )
 
         class Response(io.BytesIO):
             def __enter__(self):
@@ -5603,19 +5739,24 @@ class TestKokoroAudio(unittest.TestCase):
         checks = []
         with self.assertRaises(self.kokoro.DownloadCancelled):
             self.kokoro.download_models(
-                directory=self.tmp, assets=assets,
+                directory=self.tmp,
+                assets=assets,
                 opener=lambda url, timeout=None: Response(data),
-                cancel_check=lambda: checks.append(True) or len(checks) > 2)
+                cancel_check=lambda: checks.append(True) or len(checks) > 2,
+            )
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "model.bin")))
-        self.assertFalse(any(name.endswith(".download")
-                             for name in os.listdir(self.tmp)))
+        self.assertFalse(any(name.endswith(".download") for name in os.listdir(self.tmp)))
         self.assertFalse(self.kokoro.models_ready(self.tmp, assets))
 
     def test_invalid_download_is_not_installed(self):
-        assets = ({
-            "name": "model.bin", "size": 3,
-            "sha256": "0" * 64, "url": "model",
-        },)
+        assets = (
+            {
+                "name": "model.bin",
+                "size": 3,
+                "sha256": "0" * 64,
+                "url": "model",
+            },
+        )
 
         class Response(io.BytesIO):
             def __enter__(self):
@@ -5626,17 +5767,18 @@ class TestKokoroAudio(unittest.TestCase):
 
         with self.assertRaises(self.kokoro.KokoroError):
             self.kokoro.download_models(
-                directory=self.tmp, assets=assets,
-                opener=lambda url, timeout=None: Response(b"bad"))
+                directory=self.tmp, assets=assets, opener=lambda url, timeout=None: Response(b"bad")
+            )
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "model.bin")))
 
     @unittest.skipUnless(MP3_SUPPORT, "lameenc not installed")
     def test_kokoro_export_needs_no_api_key(self):
         seconds = self.tts.write_mp3(
-            self.book, self._path(), {
-                "tts_engine": "kokoro", "kokoro_language": "en-us",
-                "kokoro_voice": "af_heart"},
-            request=lambda text: (self.silence, 24000, 1))
+            self.book,
+            self._path(),
+            {"tts_engine": "kokoro", "kokoro_language": "en-us", "kokoro_voice": "af_heart"},
+            request=lambda text: (self.silence, 24000, 1),
+        )
         self.assertGreater(seconds, 0)
         self.assertTrue(os.path.exists(self._path()))
 
@@ -5655,21 +5797,25 @@ class TestKokoroAudio(unittest.TestCase):
 
         with self.assertRaises(self.tts.SpeechError):
             self.tts.write_mp3(
-                self.book, path, {
-                    "tts_engine": "kokoro", "kokoro_language": "en-us",
-                    "kokoro_voice": "af_heart"},
-                request=fails_after_one, workers=1)
+                self.book,
+                path,
+                {"tts_engine": "kokoro", "kokoro_language": "en-us", "kokoro_voice": "af_heart"},
+                request=fails_after_one,
+                workers=1,
+            )
         self.assertEqual(open(path, "rb").read(), b"original")
-        self.assertFalse(any(name.startswith(".accessible-manga-audio-")
-                             for name in os.listdir(self.tmp)))
+        self.assertFalse(
+            any(name.startswith(".accessible-manga-audio-") for name in os.listdir(self.tmp))
+        )
 
     def test_cancelled_kokoro_export_writes_no_file(self):
         result = self.tts.write_mp3(
-            self.book, self._path(), {
-                "tts_engine": "kokoro", "kokoro_language": "en-us",
-                "kokoro_voice": "af_heart"},
+            self.book,
+            self._path(),
+            {"tts_engine": "kokoro", "kokoro_language": "en-us", "kokoro_voice": "af_heart"},
             request=lambda text: (self.silence, 24000, 1),
-            cancel_check=lambda: True)
+            cancel_check=lambda: True,
+        )
         self.assertIsNone(result)
         self.assertFalse(os.path.exists(self._path()))
 
@@ -5694,12 +5840,15 @@ class TestKokoroAudio(unittest.TestCase):
 
         path = self._path("partial-kokoro.mp3")
         seconds = self.tts.write_mp3(
-            self.book, path, {
-                "tts_engine": "kokoro", "kokoro_language": "en-us",
-                "kokoro_voice": "af_heart"},
-            request=speak, workers=1, on_progress=progress,
+            self.book,
+            path,
+            {"tts_engine": "kokoro", "kokoro_language": "en-us", "kokoro_voice": "af_heart"},
+            request=speak,
+            workers=1,
+            on_progress=progress,
             cancel_check=cancelled.is_set,
-            save_partial_check=lambda: True)
+            save_partial_check=lambda: True,
+        )
         self.assertGreater(seconds, 0)
         self.assertTrue(os.path.exists(path))
         with open(path, "rb") as handle:
@@ -5758,13 +5907,12 @@ class TestKokoroAudio(unittest.TestCase):
         original_call_after = audio_dialog.wx.CallAfter
         audio_dialog.wx.CallAfter = lambda callback, *args: callback(*args)
         try:
-            for engine in (self.tts.ENGINE_KOKORO,
-                           self.tts.ENGINE_GEMINI):
+            for engine in (self.tts.ENGINE_KOKORO, self.tts.ENGINE_GEMINI):
                 dialog = FakeDialog(engine)
                 dialog.tts = self.tts
                 dialog._focus_chosen_voice = lambda dialog=dialog: (
-                    audio_dialog.AudioOptionsDialog._focus_chosen_voice(
-                        dialog))
+                    audio_dialog.AudioOptionsDialog._focus_chosen_voice(dialog)
+                )
                 audio_dialog.AudioOptionsDialog.on_play(dialog, None)
                 self.assertEqual(dialog.played, engine)
                 self.assertTrue(dialog.voices.focused)
@@ -5774,17 +5922,16 @@ class TestKokoroAudio(unittest.TestCase):
     @unittest.skipUnless(WX_AVAILABLE, "wxPython not installed")
     def test_audio_dialog_describes_each_engines_language_support(self):
         from gui import audio_dialog
+
         explanation = audio_dialog.ENGINE_EXPLANATION
         self.assertIn("nine language and locale choices", explanation)
-        self.assertIn(
-            "detects the input language automatically", explanation)
+        self.assertIn("detects the input language automatically", explanation)
         self.assertIn("supports 78 documented languages", explanation)
         self.assertNotIn("supports any language", explanation.lower())
 
     def test_audio_dialog_explains_the_kokoro_download(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        with open(os.path.join(root, "gui", "audio_dialog.py"),
-                  encoding="utf-8") as handle:
+        with open(os.path.join(root, "gui", "audio_dialog.py"), encoding="utf-8") as handle:
             source = handle.read()
         self.assertIn("About the options", source)
         self.assertIn("model and voice", source)
@@ -5792,12 +5939,15 @@ class TestKokoroAudio(unittest.TestCase):
 
     def test_new_ui_copy_does_not_rank_the_engines(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        with open(os.path.join(root, "gui", "audio_dialog.py"),
-                  encoding="utf-8") as handle:
+        with open(os.path.join(root, "gui", "audio_dialog.py"), encoding="utf-8") as handle:
             source = handle.read().lower()
         for phrase in (
-                "better but", "free and much faster", "more expressive",
-                "natural local voices", "uses your allowance"):
+            "better but",
+            "free and much faster",
+            "more expressive",
+            "natural local voices",
+            "uses your allowance",
+        ):
             self.assertNotIn(phrase, source)
 
 
@@ -5814,6 +5964,7 @@ class TestJobRegistry(unittest.TestCase):
 
     def setUp(self):
         from core import jobs
+
         self.jobs = jobs
         self.reg = jobs.JobRegistry()
         self.a = self.FakeBook("/ws/a", "Book A")
@@ -5884,8 +6035,7 @@ class TestAppendImagePages(unittest.TestCase):
         self.pages_dir = os.path.join(self.tmp, "pages")
         os.makedirs(self.pages_dir)
         for n in (1, 2):
-            Image.new("RGB", (10, 10), "white").save(
-                os.path.join(self.pages_dir, "%04d.jpg" % n))
+            Image.new("RGB", (10, 10), "white").save(os.path.join(self.pages_dir, "%04d.jpg" % n))
         self.src = os.path.join(self.tmp, "incoming")
         os.makedirs(self.src)
         self.new_paths = []
@@ -5898,22 +6048,19 @@ class TestAppendImagePages(unittest.TestCase):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _page_files(self):
-        return sorted(n for n in os.listdir(self.pages_dir)
-                      if n.endswith(".jpg"))
+        return sorted(n for n in os.listdir(self.pages_dir) if n.endswith(".jpg"))
 
     def test_new_pages_are_numbered_after_existing(self):
         added = extract.append_image_files(self.new_paths, self.tmp)
         self.assertEqual(added, 3)
         self.assertEqual(
-            self._page_files(),
-            ["0001.jpg", "0002.jpg", "0003.jpg", "0004.jpg", "0005.jpg"])
+            self._page_files(), ["0001.jpg", "0002.jpg", "0003.jpg", "0004.jpg", "0005.jpg"]
+        )
 
     def test_existing_pages_are_not_overwritten(self):
-        before = Image.open(
-            os.path.join(self.pages_dir, "0001.jpg")).getpixel((0, 0))
+        before = Image.open(os.path.join(self.pages_dir, "0001.jpg")).getpixel((0, 0))
         extract.append_image_files(self.new_paths, self.tmp)
-        after = Image.open(
-            os.path.join(self.pages_dir, "0001.jpg")).getpixel((0, 0))
+        after = Image.open(os.path.join(self.pages_dir, "0001.jpg")).getpixel((0, 0))
         self.assertEqual(before, after)
 
     def test_appended_pages_use_natural_sort(self):
@@ -5938,8 +6085,9 @@ class TestAppendImagePages(unittest.TestCase):
             os.makedirs(os.path.join(empty, "pages"))
             added = extract.append_image_files(self.new_paths, empty)
             self.assertEqual(added, 3)
-            files = sorted(n for n in os.listdir(
-                os.path.join(empty, "pages")) if n.endswith(".jpg"))
+            files = sorted(
+                n for n in os.listdir(os.path.join(empty, "pages")) if n.endswith(".jpg")
+            )
             self.assertEqual(files[0], "0001.jpg")
         finally:
             shutil.rmtree(empty, ignore_errors=True)
@@ -5955,16 +6103,17 @@ class TestAppendImagePages(unittest.TestCase):
         os.environ["APPDATA"] = appdata
         try:
             from core import config, extract as ex
+
             source = "orig1.png|orig2.png"
             book_id = ex.book_id_for_source(source)
             workspace = os.path.join(config.books_dir(), book_id)
             os.makedirs(os.path.join(workspace, "pages"))
-            book = library.create_book(
-                book_id, "T", source, source_kind="images")
+            book = library.create_book(book_id, "T", source, source_kind="images")
             book.workspace = workspace
             for n in (1, 2):
                 Image.new("RGB", (10, 10), "white").save(
-                    os.path.join(workspace, "pages", "%04d.jpg" % n))
+                    os.path.join(workspace, "pages", "%04d.jpg" % n)
+                )
             book.detect_page_count()
             book.save()
 
@@ -5977,8 +6126,7 @@ class TestAppendImagePages(unittest.TestCase):
             reloaded = library.Book.load(workspace)
             # Source is unchanged, so it still hashes to this folder.
             self.assertEqual(reloaded.source, source)
-            self.assertEqual(ex.book_id_for_source(reloaded.source),
-                             os.path.basename(workspace))
+            self.assertEqual(ex.book_id_for_source(reloaded.source), os.path.basename(workspace))
             self.assertEqual(reloaded.page_count, 5)
         finally:
             if old is None:
@@ -5999,14 +6147,15 @@ class TestAppendImagePages(unittest.TestCase):
         os.environ["APPDATA"] = appdata
         try:
             from core import config
+
             workspace = os.path.join(config.books_dir(), "posbook")
             os.makedirs(os.path.join(workspace, "pages"))
-            book = library.create_book(
-                "posbook", "T", "seed", source_kind="images")
+            book = library.create_book("posbook", "T", "seed", source_kind="images")
             book.workspace = workspace
             for n in (1, 2, 3):
                 Image.new("RGB", (10, 10), "white").save(
-                    os.path.join(workspace, "pages", "%04d.jpg" % n))
+                    os.path.join(workspace, "pages", "%04d.jpg" % n)
+                )
             book.detect_page_count()
             book.scripts = {1: "a", 2: "b", 3: "c"}
             book.last_page = 2
@@ -6043,15 +6192,16 @@ class TestAppendImagePages(unittest.TestCase):
         os.environ["APPDATA"] = appdata
         try:
             from core import config
+
             workspace = os.path.join(config.books_dir(), "b1")
             os.makedirs(os.path.join(workspace, "pages"))
-            book = library.create_book(
-                "b1", "Test", "seed", source_kind="images")
+            book = library.create_book("b1", "Test", "seed", source_kind="images")
             book.workspace = workspace
             # Two seed pages, both processed.
             for n in (1, 2):
                 Image.new("RGB", (10, 10), "white").save(
-                    os.path.join(workspace, "pages", "%04d.jpg" % n))
+                    os.path.join(workspace, "pages", "%04d.jpg" % n)
+                )
             book.detect_page_count()
             book.scripts = {1: "one", 2: "two"}
             book.save()
@@ -6068,8 +6218,7 @@ class TestAppendImagePages(unittest.TestCase):
 
             # The library reloads from disk -- this is what refresh_books
             # does. The reloaded book must show all five pages processed.
-            reloaded = [b for b in library.list_books()
-                        if b.workspace == workspace][0]
+            reloaded = [b for b in library.list_books() if b.workspace == workspace][0]
             self.assertEqual(reloaded.page_count, 5)
             self.assertEqual(reloaded.processed_count(), 5)
             self.assertTrue(reloaded.is_complete())
@@ -6090,8 +6239,7 @@ class TestReprocessPageRange(unittest.TestCase):
         self.tmp = tempfile.mkdtemp()
         self.book = library.Book(self.tmp)
         self.book.page_count = 10
-        self.book.scripts = {n: "Panel 1 (top right): page %d" % n
-                             for n in range(1, 11)}
+        self.book.scripts = {n: "Panel 1 (top right): page %d" % n for n in range(1, 11)}
         self.book.character_notes = "Aiko: short dark hair."
 
     def tearDown(self):
@@ -6112,8 +6260,7 @@ class TestReprocessPageRange(unittest.TestCase):
     def test_clearing_keeps_character_notes(self):
         # Redoing a page in the middle of a book keeps the cast in mind.
         self.book.clear_pages([2])
-        self.assertEqual(self.book.character_notes,
-                         "Aiko: short dark hair.")
+        self.assertEqual(self.book.character_notes, "Aiko: short dark hair.")
 
     def test_clear_pages_never_touches_notes_even_for_every_page(self):
         # clear_pages only ever drops scripts. A whole-book reprocess
@@ -6121,8 +6268,7 @@ class TestReprocessPageRange(unittest.TestCase):
         # method's -- see the reprocess handlers in the GUI.
         self.book.clear_pages(list(range(1, 11)))
         self.assertEqual(self.book.processed_count(), 0)
-        self.assertEqual(self.book.character_notes,
-                         "Aiko: short dark hair.")
+        self.assertEqual(self.book.character_notes, "Aiko: short dark hair.")
 
     def test_clearing_a_single_page(self):
         cleared = self.book.clear_pages([7])
@@ -6163,9 +6309,7 @@ class TestProcessBookPageArgument(unittest.TestCase):
         the API: mirrors the filter at the top of process_book."""
         if pages is None:
             return self.book.unprocessed_pages()
-        return [n for n in pages
-                if 1 <= n <= self.book.page_count
-                and n not in self.book.scripts]
+        return [n for n in pages if 1 <= n <= self.book.page_count and n not in self.book.scripts]
 
     def test_none_means_every_unprocessed_page(self):
         self.book.clear_pages([2, 8])
@@ -6247,8 +6391,7 @@ class TestPageLayoutMap(unittest.TestCase):
     ALL_TYPES = GRID_TYPES + ("webtoon",)
 
     def _prompt(self, comic_type="manga", verbosity="detailed"):
-        return prompts.build_system_prompt(
-            comic_type, verbosity, "English")
+        return prompts.build_system_prompt(comic_type, verbosity, "English")
 
     def test_every_type_maps_the_page_first(self):
         for comic_type in self.ALL_TYPES:
@@ -6291,25 +6434,30 @@ class TestPageLayoutMap(unittest.TestCase):
             self.assertIn("full page", block)
 
     def test_within_panel_direction_matches_the_tradition(self):
-        self.assertIn("sweep the same way: right to left",
-                      prompts.LAYOUT_TEXT["manga"])
+        self.assertIn("sweep the same way: right to left", prompts.LAYOUT_TEXT["manga"])
         for comic_type in ("manhwa", "webtoon", "western"):
-            self.assertIn("sweep left to right",
-                          prompts.LAYOUT_TEXT[comic_type])
+            self.assertIn("sweep left to right", prompts.LAYOUT_TEXT[comic_type])
 
     def test_within_panel_rule_covers_art_and_dialogue(self):
         for comic_type in self.ALL_TYPES:
             block = prompts.LAYOUT_TEXT[comic_type]
-            self.assertIn("visual description and to the order of the "
-                          "dialogue lines", block)
+            self.assertIn("visual description and to the order of the dialogue lines", block)
 
     def test_webtoon_gets_no_grid_positions(self):
         # A scrolling strip has no left, centre or right, so grid words
         # would describe a layout the page does not have.
         block = prompts.LAYOUT_TEXT["webtoon"]
-        for grid_word in ("top right", "top left", "middle right",
-                          "middle left", "bottom right", "bottom left",
-                          "bottom center", "right half", "left half"):
+        for grid_word in (
+            "top right",
+            "top left",
+            "middle right",
+            "middle left",
+            "bottom right",
+            "bottom left",
+            "bottom center",
+            "right half",
+            "left half",
+        ):
             self.assertNotIn(grid_word, block)
         self.assertIn("top, middle, bottom, and full width", block)
         self.assertIn("strictly top to bottom", block)
@@ -6331,8 +6479,7 @@ class TestPageLayoutMap(unittest.TestCase):
         for comic_type in ("manga", "western"):
             block = prompts.LAYOUT_TEXT[comic_type]
             self.assertIn("two or four", block)
-            self.assertIn("Whatever the layout, that is the sequence",
-                          block)
+            self.assertIn("Whatever the layout, that is the sequence", block)
 
     def test_the_map_is_never_written_out(self):
         # Building a map must not become a preamble in the output.
@@ -6344,15 +6491,12 @@ class TestPageLayoutMap(unittest.TestCase):
         self.assertEqual(len(set(prompts.LAYOUT_TEXT.values())), 4)
 
     def test_legacy_direction_values_get_layout_rules(self):
-        for legacy, expected in (("rtl", "manga"), ("ltr", "western"),
-                                 ("vertical", "webtoon")):
-            prompt = prompts.build_system_prompt(
-                legacy, "detailed", "English")
+        for legacy, expected in (("rtl", "manga"), ("ltr", "western"), ("vertical", "webtoon")):
+            prompt = prompts.build_system_prompt(legacy, "detailed", "English")
             self.assertIn(prompts.LAYOUT_TEXT[expected], prompt)
 
     def test_unknown_comic_type_falls_back_to_manga_layout(self):
-        prompt = prompts.build_system_prompt(
-            "nonsense", "detailed", "English")
+        prompt = prompts.build_system_prompt("nonsense", "detailed", "English")
         self.assertIn(prompts.LAYOUT_TEXT["manga"], prompt)
 
     def test_layout_applies_at_every_verbosity(self):
@@ -6374,8 +6518,7 @@ class TestOutputDiscipline(unittest.TestCase):
     COMIC_TYPES = ("manga", "manhwa", "webtoon", "western")
 
     def _prompt(self, comic_type="manga", verbosity="detailed"):
-        return prompts.build_system_prompt(
-            comic_type, verbosity, "English")
+        return prompts.build_system_prompt(comic_type, verbosity, "English")
 
     def test_self_commentary_is_banned_in_every_type(self):
         for comic_type in self.COMIC_TYPES:
@@ -6385,8 +6528,7 @@ class TestOutputDiscipline(unittest.TestCase):
     def test_the_specific_leaked_phrases_are_named(self):
         # Naming the actual phrases works better than a general rule.
         prompt = self._prompt()
-        for phrase in ('"I forgot"', '"oops"', '"correction"',
-                       '"apologies"', '"as an AI"'):
+        for phrase in ('"I forgot"', '"oops"', '"correction"', '"apologies"', '"as an AI"'):
             self.assertIn(phrase, prompt)
 
     def test_self_correction_is_silent(self):
@@ -6407,9 +6549,15 @@ class TestOutputDiscipline(unittest.TestCase):
 
     def test_the_specific_categories_are_named(self):
         prompt = self._prompt()
-        for heading in ('"Composition"', '"Setting"', '"Characters"',
-                        '"Context"', '"Summary"', '"Mood"',
-                        '"Art style"'):
+        for heading in (
+            '"Composition"',
+            '"Setting"',
+            '"Characters"',
+            '"Context"',
+            '"Summary"',
+            '"Mood"',
+            '"Art style"',
+        ):
             self.assertIn(heading, prompt)
 
     def test_grouping_across_panels_is_banned(self):
@@ -6421,8 +6569,7 @@ class TestOutputDiscipline(unittest.TestCase):
         for comic_type in self.COMIC_TYPES:
             prompt = self._prompt(comic_type)
             self.assertIn("one panel at a time", prompt)
-            self.assertIn(
-                "finishing each panel completely", prompt)
+            self.assertIn("finishing each panel completely", prompt)
 
     def test_markdown_and_invented_headings_are_banned(self):
         for comic_type in self.COMIC_TYPES:
@@ -6444,8 +6591,7 @@ class TestOutputDiscipline(unittest.TestCase):
         # they do not replace it.
         prompt = self._prompt()
         self.assertIn("OBJECTIVITY IS STRICT", prompt)
-        self.assertIn(
-            "Do not add commentary, summaries, chapter recaps", prompt)
+        self.assertIn("Do not add commentary, summaries, chapter recaps", prompt)
 
 
 class TestPreambleStillReachesTheReader(unittest.TestCase):
@@ -6454,9 +6600,11 @@ class TestPreambleStillReachesTheReader(unittest.TestCase):
     would be worse than showing a stray line."""
 
     def test_preamble_is_attached_to_the_first_panel(self):
-        script = ("Composition: a wide establishing shot.\n"
-                  "Panel 1 (top right): A street at dusk.\n"
-                  "Aiko: \"We're late.\"")
+        script = (
+            "Composition: a wide establishing shot.\n"
+            "Panel 1 (top right): A street at dusk.\n"
+            'Aiko: "We\'re late."'
+        )
         units = prompts.split_panels(script)
         self.assertEqual(len(units), 1)
         self.assertIn("Composition:", units[0])
@@ -6467,9 +6615,7 @@ class TestPreambleStillReachesTheReader(unittest.TestCase):
         self.assertEqual(len(units), 1)
 
     def test_normal_scripts_are_unaffected(self):
-        script = ("Panel 1 (top right): A street.\n"
-                  "Aiko: \"Late again.\"\n"
-                  "Panel 2 (top left): A clock.")
+        script = 'Panel 1 (top right): A street.\nAiko: "Late again."\nPanel 2 (top left): A clock.'
         units = prompts.split_panels(script)
         self.assertEqual(len(units), 2)
         self.assertTrue(units[0].startswith("Panel 1"))
@@ -6534,21 +6680,17 @@ class TestTailRules(unittest.TestCase):
         self.assertEqual(len({manga, manhwa, webtoon, western}), 4)
 
     def test_legacy_direction_values_get_tail_rules(self):
-        for legacy, expected in (("rtl", "manga"), ("ltr", "western"),
-                                 ("vertical", "webtoon")):
-            prompt = prompts.build_system_prompt(
-                legacy, "detailed", "English")
+        for legacy, expected in (("rtl", "manga"), ("ltr", "western"), ("vertical", "webtoon")):
+            prompt = prompts.build_system_prompt(legacy, "detailed", "English")
             self.assertIn(prompts.TAIL_TEXT[expected], prompt)
 
     def test_unknown_comic_type_falls_back_to_manga_tails(self):
-        prompt = prompts.build_system_prompt(
-            "nonsense", "detailed", "English")
+        prompt = prompts.build_system_prompt("nonsense", "detailed", "English")
         self.assertIn(prompts.TAIL_TEXT["manga"], prompt)
 
     def test_tail_rules_apply_at_every_verbosity(self):
         for verbosity in ("concise", "detailed", "extensive"):
-            prompt = prompts.build_system_prompt(
-                "manga", verbosity, "English")
+            prompt = prompts.build_system_prompt("manga", verbosity, "English")
             self.assertIn("Proximity is not attribution", prompt)
 
 
@@ -6563,12 +6705,16 @@ class TestLabelsLineDoesNotPoisonLaterBatches(unittest.TestCase):
     carried <SFX> and <TEXT> where the reader's own words belonged.
     """
 
-    POISONED = ("LABELS: <THINKING>, <NARRATION>, <SFX>, <TEXT>\n"
-                "Conan Edogawa: boy with glasses\n"
-                "Ran Mouri: long dark hair")
-    GOOD = ("LABELS: \u062a\u0641\u0643\u064a\u0631, \u0633\u0631\u062f, "
-            "\u0645\u0624\u062b\u0631 \u0635\u0648\u062a\u064a, \u0646\u0635\n"
-            "Conan Edogawa: boy with glasses")
+    POISONED = (
+        "LABELS: <THINKING>, <NARRATION>, <SFX>, <TEXT>\n"
+        "Conan Edogawa: boy with glasses\n"
+        "Ran Mouri: long dark hair"
+    )
+    GOOD = (
+        "LABELS: \u062a\u0641\u0643\u064a\u0631, \u0633\u0631\u062f, "
+        "\u0645\u0624\u062b\u0631 \u0635\u0648\u062a\u064a, \u0646\u0635\n"
+        "Conan Edogawa: boy with glasses"
+    )
 
     def test_a_poisoned_labels_line_is_dropped(self):
         cleaned = prompts.clean_character_notes(self.POISONED)
@@ -6584,16 +6730,16 @@ class TestLabelsLineDoesNotPoisonLaterBatches(unittest.TestCase):
     def test_a_real_labels_line_is_kept(self):
         # The whole point of the line is that labels stay put across
         # batches, so a good one must not be thrown away with the bad.
-        self.assertEqual(prompts.clean_character_notes(self.GOOD),
-                         self.GOOD)
+        self.assertEqual(prompts.clean_character_notes(self.GOOD), self.GOOD)
 
     def test_notes_without_a_labels_line_are_untouched(self):
         notes = "Conan Edogawa: boy with glasses"
         self.assertEqual(prompts.clean_character_notes(notes), notes)
 
     def test_nothing_poisoned_is_stored_from_a_response(self):
-        text = ("=== PAGE 11 ===\nPanel 1 (center): a room.\n"
-                "=== CHARACTER NOTES ===\n" + self.POISONED)
+        text = (
+            "=== PAGE 11 ===\nPanel 1 (center): a room.\n=== CHARACTER NOTES ===\n" + self.POISONED
+        )
         scripts, notes = prompts.parse_response(text)
         self.assertIn(11, scripts)
         self.assertNotIn("<SFX>", notes)
@@ -6610,8 +6756,7 @@ class TestLabelsLineDoesNotPoisonLaterBatches(unittest.TestCase):
         # The placeholders must not sit directly after "LABELS:",
         # which is what made copying them look correct.
         for language in ("English", "Arabic"):
-            prompt = prompts.build_system_prompt(
-                "manga", "detailed", language)
+            prompt = prompts.build_system_prompt("manga", "detailed", language)
             self.assertNotIn("LABELS: <THINKING>", prompt)
 
     def test_names_may_not_be_wrapped_in_markup(self):
@@ -6641,7 +6786,9 @@ class TestOriginalLanguageReadsProperly(unittest.TestCase):
         self.assertIn(
             "in the language this script is being written in, "
             "which is the language the comic's dialogue is "
-            "printed in", prompt)
+            "printed in",
+            prompt,
+        )
 
     def test_the_language_is_judged_by_the_dialogue(self):
         """Every mention has to carry the dialogue test.
@@ -6656,8 +6803,7 @@ class TestOriginalLanguageReadsProperly(unittest.TestCase):
         """
         prompt = self._prompt(config.ORIGINAL_LANGUAGE)
         self.assertNotIn("the comic's own language", prompt)
-        self.assertIn("the language the comic's dialogue is "
-                      "printed in", prompt)
+        self.assertIn("the language the comic's dialogue is printed in", prompt)
 
     def test_a_named_language_is_unaffected(self):
         # The description is only for the mode with no name to use.
@@ -6674,13 +6820,9 @@ class TestOriginalLanguageReadsProperly(unittest.TestCase):
         for language in ("English", "Arabic", config.ORIGINAL_LANGUAGE):
             prompt = self._prompt(language)
             self.assertNotIn("is not replacing them", prompt)
-            self.assertNotIn("are not words and must never appear",
-                             prompt)
+            self.assertNotIn("are not words and must never appear", prompt)
             self.assertNotIn("LABELS: <THINKING>", prompt)
-            self.assertEqual(
-                1,
-                prompt.count("<THINKING>, <NARRATION>, <SFX> and "
-                             "<TEXT>"))
+            self.assertEqual(1, prompt.count("<THINKING>, <NARRATION>, <SFX> and <TEXT>"))
 
 
 class TestLabelsLineWithoutBrackets(unittest.TestCase):
@@ -6692,8 +6834,7 @@ class TestLabelsLineWithoutBrackets(unittest.TestCase):
     """
 
     def _clean(self, labels):
-        return prompts.clean_character_notes(
-            labels + "\nConan Edogawa: boy with glasses")
+        return prompts.clean_character_notes(labels + "\nConan Edogawa: boy with glasses")
 
     def test_bare_placeholder_names_are_dropped(self):
         cleaned = self._clean("LABELS: THINKING, NARRATION, SFX, TEXT")
@@ -6701,12 +6842,10 @@ class TestLabelsLineWithoutBrackets(unittest.TestCase):
         self.assertIn("Conan Edogawa: boy with glasses", cleaned)
 
     def test_the_bracketed_spelling_is_still_dropped(self):
-        self.assertNotIn("LABELS", self._clean(
-            "LABELS: <THINKING>, <NARRATION>, <SFX>, <TEXT>"))
+        self.assertNotIn("LABELS", self._clean("LABELS: <THINKING>, <NARRATION>, <SFX>, <TEXT>"))
 
     def test_case_does_not_matter(self):
-        self.assertNotIn("LABELS", self._clean(
-            "labels: thinking, narration, sfx, text"))
+        self.assertNotIn("LABELS", self._clean("labels: thinking, narration, sfx, text"))
 
     def test_real_words_are_kept(self):
         # The line exists to hold labels steady across batches, so a
@@ -6714,26 +6853,28 @@ class TestLabelsLineWithoutBrackets(unittest.TestCase):
         # English the real labels are these words themselves -- only
         # the whole line being the template gives it away.
         for good in (
-                "LABELS: \u062a\u0641\u0643\u064a\u0631, \u0633\u0631\u062f, "
-                "\u0645\u0624\u062b\u0631 \u0635\u0648\u062a\u064a, \u0646\u0635",
-                "LABELS: thinking, narration, sound effect, text",
-                "LABELS: Gedanken, Erzaehlung, Geraeusch, Text",
-                "LABELS: \u601d\u8003, \u30ca\u30ec\u30fc\u30b7\u30e7\u30f3, "
-                "\u52b9\u679c\u97f3, \u30c6\u30ad\u30b9\u30c8",
+            "LABELS: \u062a\u0641\u0643\u064a\u0631, \u0633\u0631\u062f, "
+            "\u0645\u0624\u062b\u0631 \u0635\u0648\u062a\u064a, \u0646\u0635",
+            "LABELS: thinking, narration, sound effect, text",
+            "LABELS: Gedanken, Erzaehlung, Geraeusch, Text",
+            "LABELS: \u601d\u8003, \u30ca\u30ec\u30fc\u30b7\u30e7\u30f3, "
+            "\u52b9\u679c\u97f3, \u30c6\u30ad\u30b9\u30c8",
         ):
             self.assertIn("LABELS", self._clean(good), good)
 
     def test_a_poisoned_line_never_reaches_the_next_batch(self):
         text = prompts.build_user_text(
-            [11], "LABELS: THINKING, NARRATION, SFX, TEXT\nConan: boy",
-            "Conan")
+            [11], "LABELS: THINKING, NARRATION, SFX, TEXT\nConan: boy", "Conan"
+        )
         self.assertNotIn("LABELS", text)
         self.assertIn("Conan: boy", text)
 
     def test_nothing_poisoned_is_stored_from_a_response(self):
-        response = ("=== PAGE 1 ===\nPanel 1 (center): a room.\n"
-                    "=== CHARACTER NOTES ===\n"
-                    "LABELS: THINKING, NARRATION, SFX, TEXT\nConan: boy")
+        response = (
+            "=== PAGE 1 ===\nPanel 1 (center): a room.\n"
+            "=== CHARACTER NOTES ===\n"
+            "LABELS: THINKING, NARRATION, SFX, TEXT\nConan: boy"
+        )
         scripts, notes = prompts.parse_response(response)
         self.assertIn(1, scripts)
         self.assertNotIn("LABELS", notes)
@@ -6754,16 +6895,15 @@ class TestUnknownIsNotEncouraged(unittest.TestCase):
         # than that starts nudging models toward using it, which is
         # what made the reverted 0.16.0 draft over-trigger.
         for comic_type in self.COMIC_TYPES:
-            prompt = prompts.build_system_prompt(
-                comic_type, "detailed", "English")
+            prompt = prompts.build_system_prompt(comic_type, "detailed", "English")
             self.assertEqual(
-                prompt.count("Unknown"), 1,
-                "%s prompt mentions Unknown %d times"
-                % (comic_type, prompt.count("Unknown")))
+                prompt.count("Unknown"),
+                1,
+                "%s prompt mentions Unknown %d times" % (comic_type, prompt.count("Unknown")),
+            )
 
     def test_original_attribution_rule_is_untouched(self):
-        prompt = prompts.build_system_prompt(
-            "manga", "detailed", "English")
+        prompt = prompts.build_system_prompt("manga", "detailed", "English")
         # The 0.15.0 rule, with the fallback labels allowed in the
         # output language rather than pinned to English, and the
         # language moved after "equivalent": written the other way
@@ -6775,19 +6915,24 @@ class TestUnknownIsNotEncouraged(unittest.TestCase):
             "Attribute every line of dialogue to a character. Use bubble "
             "tail position, who is shown speaking, and the CHARACTER "
             "NOTES to identify speakers. If genuinely uncertain, use "
-            "the equivalent in English of \"Off-panel voice:\" or "
-            "\"Unknown:\" rather than guessing a name.", prompt)
+            'the equivalent in English of "Off-panel voice:" or '
+            '"Unknown:" rather than guessing a name.',
+            prompt,
+        )
 
     def test_tail_rules_never_frame_uncertainty_as_desirable(self):
-        banned = ("not a failure", "expected outcome",
-                  "correct, expected", "expect to use it",
-                  "do not guess a name", "rather than guessing")
+        banned = (
+            "not a failure",
+            "expected outcome",
+            "correct, expected",
+            "expect to use it",
+            "do not guess a name",
+            "rather than guessing",
+        )
         for comic_type in self.COMIC_TYPES:
             block = prompts.TAIL_TEXT[comic_type]
             for phrase in banned:
-                self.assertNotIn(
-                    phrase, block,
-                    "%s tail rules contain %r" % (comic_type, phrase))
+                self.assertNotIn(phrase, block, "%s tail rules contain %r" % (comic_type, phrase))
 
     def test_off_panel_bullets_push_toward_naming(self):
         # Where a tail leads off-panel, the rules must send the model to
@@ -6800,8 +6945,7 @@ class TestUnknownIsNotEncouraged(unittest.TestCase):
         # The four-step "WHO IS SPEAKING" block was part of the reverted
         # design and must not return.
         self.assertFalse(hasattr(prompts, "ATTRIBUTION_TEXT"))
-        prompt = prompts.build_system_prompt(
-            "manga", "detailed", "English")
+        prompt = prompts.build_system_prompt("manga", "detailed", "English")
         self.assertNotIn("WHO IS SPEAKING", prompt)
 
 
@@ -6811,26 +6955,28 @@ class TestAskInheritsTailRules(unittest.TestCase):
 
     def test_ask_prompt_carries_tail_rules(self):
         from core import ask
+
         for comic_type in ("manga", "manhwa", "webtoon", "western"):
             prompt = ask.build_ask_system_prompt(self._settings(comic_type))
             self.assertIn(prompts.TAIL_TEXT[comic_type], prompt)
 
     def test_ask_prompt_prefers_the_image_over_the_script(self):
         from core import ask
+
         prompt = ask.build_ask_system_prompt(self._settings())
         self.assertIn("trust the page images", prompt)
 
     def test_ask_prompt_does_not_encourage_unknown(self):
         from core import ask
+
         prompt = ask.build_ask_system_prompt(self._settings())
-        for phrase in ("rather than naming a likely", "cannot be "
-                       "established", "not a failure"):
+        for phrase in ("rather than naming a likely", "cannot be established", "not a failure"):
             self.assertNotIn(phrase, prompt)
 
     def test_ask_prompt_still_localised_and_markdown_free(self):
         from core import ask
-        prompt = ask.build_ask_system_prompt(
-            {"comic_type": "manga", "output_language": "Arabic"})
+
+        prompt = ask.build_ask_system_prompt({"comic_type": "manga", "output_language": "Arabic"})
         self.assertIn("Answer in Arabic", prompt)
         self.assertIn("Markdown", prompt)
 
@@ -6844,29 +6990,39 @@ class TestLabelsAreCarriedIntoTheScript(unittest.TestCase):
     words it chose are put where the slot names were left standing.
     """
 
-    NOTES = ("LABELS: Thought, Narration, Sound Effect, Text\n"
-             "Conan Edogawa: boy with glasses")
+    NOTES = "LABELS: Thought, Narration, Sound Effect, Text\nConan Edogawa: boy with glasses"
 
     def _labels(self):
         return prompts.labels_from_notes(self.NOTES)
 
     def test_the_four_words_are_read_off_the_labels_line(self):
         self.assertEqual(
-            {"THINKING": "Thought", "NARRATION": "Narration",
-             "SFX": "Sound Effect", "TEXT": "Text"},
-            self._labels())
+            {
+                "THINKING": "Thought",
+                "NARRATION": "Narration",
+                "SFX": "Sound Effect",
+                "TEXT": "Text",
+            },
+            self._labels(),
+        )
 
     def test_english_words_are_not_mistaken_for_the_template(self):
         # In English the chosen words ARE "thinking" and "narration".
         self.assertEqual(
-            {"THINKING": "thinking", "NARRATION": "narration",
-             "SFX": "sound effect", "TEXT": "text"},
-            prompts.labels_from_notes(
-                "LABELS: thinking, narration, sound effect, text"))
+            {
+                "THINKING": "thinking",
+                "NARRATION": "narration",
+                "SFX": "sound effect",
+                "TEXT": "text",
+            },
+            prompts.labels_from_notes("LABELS: thinking, narration, sound effect, text"),
+        )
 
     def test_the_template_echoed_back_gives_nothing(self):
-        for line in ("LABELS: <THINKING>, <NARRATION>, <SFX>, <TEXT>",
-                     "LABELS: THINKING, NARRATION, SFX, TEXT"):
+        for line in (
+            "LABELS: <THINKING>, <NARRATION>, <SFX>, <TEXT>",
+            "LABELS: THINKING, NARRATION, SFX, TEXT",
+        ):
             self.assertEqual({}, prompts.labels_from_notes(line))
 
     def test_notes_without_a_labels_line_give_nothing(self):
@@ -6879,37 +7035,35 @@ class TestLabelsAreCarriedIntoTheScript(unittest.TestCase):
     def test_a_bracketed_label_becomes_the_word(self):
         self.assertEqual(
             'Text: "KenScans" -- top banner',
-            prompts.apply_labels('<TEXT>: "KenScans" -- top banner',
-                                 self._labels()))
+            prompts.apply_labels('<TEXT>: "KenScans" -- top banner', self._labels()),
+        )
 
     def test_a_bare_shouted_label_becomes_the_word(self):
         self.assertEqual(
             "Sound Effect: zaaa -- wind in the trees",
-            prompts.apply_labels("SFX: zaaa -- wind in the trees",
-                                 self._labels()))
+            prompts.apply_labels("SFX: zaaa -- wind in the trees", self._labels()),
+        )
 
     def test_the_thinking_slot_inside_a_speaker_is_replaced(self):
         self.assertEqual(
             "Conan Edogawa (Thought): I knew it",
-            prompts.apply_labels("Conan Edogawa (<THINKING>): I knew it",
-                                 self._labels()))
+            prompts.apply_labels("Conan Edogawa (<THINKING>): I knew it", self._labels()),
+        )
 
     def test_a_label_already_written_properly_is_left_alone(self):
-        for line in ('Text: "KenScans" -- top banner',
-                     "text: a model that did as it was told"):
-            self.assertEqual(line, prompts.apply_labels(line,
-                                                        self._labels()))
+        for line in ('Text: "KenScans" -- top banner', "text: a model that did as it was told"):
+            self.assertEqual(line, prompts.apply_labels(line, self._labels()))
 
     def test_ordinary_lines_are_untouched(self):
-        for line in ('Woman: "I AM THE VICTIM HERE"',
-                     "Panel 2 (middle): Indoors, a young man stands",
-                     "=== PAGE 4 ==="):
-            self.assertEqual(line, prompts.apply_labels(line,
-                                                        self._labels()))
+        for line in (
+            'Woman: "I AM THE VICTIM HERE"',
+            "Panel 2 (middle): Indoors, a young man stands",
+            "=== PAGE 4 ===",
+        ):
+            self.assertEqual(line, prompts.apply_labels(line, self._labels()))
 
     def test_nothing_is_changed_without_words_to_use(self):
-        self.assertEqual("<TEXT>: untouched",
-                         prompts.apply_labels("<TEXT>: untouched", {}))
+        self.assertEqual("<TEXT>: untouched", prompts.apply_labels("<TEXT>: untouched", {}))
 
     def test_a_parsed_response_comes_back_labelled(self):
         response = (
@@ -6918,7 +7072,8 @@ class TestLabelsAreCarriedIntoTheScript(unittest.TestCase):
             '<TEXT>: "KenScans" -- top banner\n'
             "Conan (<THINKING>): so that is how it was done\n"
             "SFX: zaaa -- wind in the trees\n"
-            "=== CHARACTER NOTES ===\n" + self.NOTES)
+            "=== CHARACTER NOTES ===\n" + self.NOTES
+        )
         scripts, notes = prompts.parse_response(response)
         page = scripts[1]
         self.assertIn('Text: "KenScans" -- top banner', page)
@@ -6931,21 +7086,22 @@ class TestLabelsAreCarriedIntoTheScript(unittest.TestCase):
     def test_the_previous_notes_cover_a_batch_that_reports_none(self):
         # Notes are optional in a reply; the labels must not change
         # halfway through a book because one batch omitted them.
-        response = ("=== PAGE 7 ===\n"
-                    'Panel 1 (top): A sign on the wall.\n'
-                    '<TEXT>: "CLOSED" -- on the door')
-        scripts, _ = prompts.parse_response(
-            response, previous_notes=self.NOTES)
+        response = (
+            '=== PAGE 7 ===\nPanel 1 (top): A sign on the wall.\n<TEXT>: "CLOSED" -- on the door'
+        )
+        scripts, _ = prompts.parse_response(response, previous_notes=self.NOTES)
         self.assertIn('Text: "CLOSED" -- on the door', scripts[7])
 
     def test_without_any_notes_a_plain_label_is_used(self):
         # A reply with no notes gives nothing to substitute, and the
         # first batch of a book has no earlier notes either. The slot
         # name still has to come out of the script.
-        response = ("=== PAGE 7 ===\n"
-                    '<TEXT>: "CLOSED" -- on the door\n'
-                    "Conan (<THINKING>): the door is locked\n"
-                    "SFX: click -- the lock turning")
+        response = (
+            "=== PAGE 7 ===\n"
+            '<TEXT>: "CLOSED" -- on the door\n'
+            "Conan (<THINKING>): the door is locked\n"
+            "SFX: click -- the lock turning"
+        )
         scripts, _ = prompts.parse_response(response)
         page = scripts[7]
         self.assertIn('Text: "CLOSED" -- on the door', page)
@@ -6954,10 +7110,8 @@ class TestLabelsAreCarriedIntoTheScript(unittest.TestCase):
         self.assertNotIn("<", page)
 
     def test_the_models_own_words_beat_the_plain_label(self):
-        response = ("=== PAGE 7 ===\n"
-                    '<TEXT>: "CLOSED" -- on the door')
-        scripts, _ = prompts.parse_response(
-            response, previous_notes=self.NOTES)
+        response = '=== PAGE 7 ===\n<TEXT>: "CLOSED" -- on the door'
+        scripts, _ = prompts.parse_response(response, previous_notes=self.NOTES)
         self.assertIn('Text: "CLOSED" -- on the door', scripts[7])
         self.assertNotIn("Sound effect", scripts[7])
 
@@ -6980,10 +7134,8 @@ class TestDeprecatedGeminiModelsAreGone(unittest.TestCase):
             self.assertNotIn(model, config.SUGGESTED_MODELS["gemini"])
 
     def test_a_saved_choice_moves_where_google_routes_it(self):
-        self.assertEqual("gemini-3.8-flash",
-                         self._loaded("gemini-3.7-flash"))
-        self.assertEqual("gemini-3.6-flash",
-                         self._loaded("gemini-3.5-flash"))
+        self.assertEqual("gemini-3.8-flash", self._loaded("gemini-3.7-flash"))
+        self.assertEqual("gemini-3.6-flash", self._loaded("gemini-3.5-flash"))
 
     def test_the_lite_pair_is_untouched(self):
         for model in ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite"):
@@ -6998,8 +7150,7 @@ class TestDeprecatedGeminiModelsAreGone(unittest.TestCase):
             if setting != "gemini_model":
                 continue
             for gone, replacement in moves.items():
-                self.assertIn(replacement,
-                              config.SUGGESTED_MODELS["gemini"], gone)
+                self.assertIn(replacement, config.SUGGESTED_MODELS["gemini"], gone)
 
 
 class TestModelListsSortByVersionNumber(unittest.TestCase):
@@ -7011,32 +7162,37 @@ class TestModelListsSortByVersionNumber(unittest.TestCase):
 
     def test_ten_sorts_above_nine(self):
         from core import api_client
-        names = ["gemini-3.9-flash", "gemini-3.10-flash",
-                 "gemini-3.8-flash"]
+
+        names = ["gemini-3.9-flash", "gemini-3.10-flash", "gemini-3.8-flash"]
         self.assertEqual(
             ["gemini-3.10-flash", "gemini-3.9-flash", "gemini-3.8-flash"],
-            sorted(names, key=api_client._version_key, reverse=True))
+            sorted(names, key=api_client._version_key, reverse=True),
+        )
 
     def test_the_gemini_parser_orders_by_number(self):
         from core import api_client
-        data = {"models": [
-            {"name": "models/" + name,
-             "supportedGenerationMethods": ["generateContent"]}
-            for name in ("gemini-3.9-flash", "gemini-3.10-flash")]}
-        self.assertEqual(["gemini-3.10-flash", "gemini-3.9-flash"],
-                         api_client.parse_gemini_model_list(data))
+
+        data = {
+            "models": [
+                {"name": "models/" + name, "supportedGenerationMethods": ["generateContent"]}
+                for name in ("gemini-3.9-flash", "gemini-3.10-flash")
+            ]
+        }
+        self.assertEqual(
+            ["gemini-3.10-flash", "gemini-3.9-flash"], api_client.parse_gemini_model_list(data)
+        )
 
     def test_the_openai_parser_orders_by_number(self):
         from core import api_client
+
         data = {"data": [{"id": "gpt-5.9"}, {"id": "gpt-5.10"}]}
-        self.assertEqual(["gpt-5.10", "gpt-5.9"],
-                         api_client.parse_openai_model_list(data))
+        self.assertEqual(["gpt-5.10", "gpt-5.9"], api_client.parse_openai_model_list(data))
 
     def test_a_name_without_digits_still_sorts(self):
         from core import api_client
+
         names = ["gemini-pro", "gemini-3.8-flash", "gemini-flash-latest"]
-        self.assertEqual(len(names),
-                         len(sorted(names, key=api_client._version_key)))
+        self.assertEqual(len(names), len(sorted(names, key=api_client._version_key)))
 
 
 class TestRecommendedModelLabel(unittest.TestCase):
@@ -7047,10 +7203,10 @@ class TestRecommendedModelLabel(unittest.TestCase):
     """
 
     def test_only_the_recommended_model_is_marked(self):
-        self.assertEqual("gemini-3.6-flash (recommended)",
-                         config.model_label("gemini", "gemini-3.6-flash"))
-        self.assertEqual("gemini-3.8-flash",
-                         config.model_label("gemini", "gemini-3.8-flash"))
+        self.assertEqual(
+            "gemini-3.6-flash (recommended)", config.model_label("gemini", "gemini-3.6-flash")
+        )
+        self.assertEqual("gemini-3.8-flash", config.model_label("gemini", "gemini-3.8-flash"))
 
     def test_other_services_are_not_marked(self):
         for service in ("openai", "anthropic", "openrouter", "custom"):
@@ -7063,12 +7219,10 @@ class TestRecommendedModelLabel(unittest.TestCase):
             self.assertEqual(model, config.model_from_label(label))
 
     def test_a_plain_id_survives_untouched(self):
-        self.assertEqual("gemini-3.6-flash",
-                         config.model_from_label("  gemini-3.6-flash  "))
+        self.assertEqual("gemini-3.6-flash", config.model_from_label("  gemini-3.6-flash  "))
 
     def test_a_model_the_reader_typed_is_left_alone(self):
-        self.assertEqual("my-own-model",
-                         config.model_from_label("my-own-model"))
+        self.assertEqual("my-own-model", config.model_from_label("my-own-model"))
         self.assertEqual("", config.model_from_label(""))
 
     def test_the_recommendation_is_a_model_that_exists(self):
@@ -7080,9 +7234,7 @@ class TestRecommendedModelLabel(unittest.TestCase):
         # saying nothing: the Settings box would recommend one model
         # and arrive set to another.
         for service, model in config.RECOMMENDED_MODELS.items():
-            self.assertEqual(model,
-                             config.DEFAULT_SETTINGS[service + "_model"],
-                             service)
+            self.assertEqual(model, config.DEFAULT_SETTINGS[service + "_model"], service)
 
 
 class TestDeletingKeepsYourPlace(unittest.TestCase):
@@ -7092,8 +7244,7 @@ class TestDeletingKeepsYourPlace(unittest.TestCase):
     """
 
     def setUp(self):
-        source = open(os.path.join("gui", "main_frame.py"),
-                      encoding="utf-8-sig").read()
+        source = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
         start = source.index("    def _book_above_selection(self):")
         end = source.index("    def _selected_books(self):")
         namespace = {}
@@ -7104,8 +7255,7 @@ class TestDeletingKeepsYourPlace(unittest.TestCase):
     def _frame(self, books, selected):
         holder = type("Holder", (), {})()
         holder.books = list(books)
-        holder.book_list = type(
-            "List", (), {"GetSelections": lambda self: list(selected)})()
+        holder.book_list = type("List", (), {"GetSelections": lambda self: list(selected)})()
         return holder
 
     def test_the_book_above_the_deleted_one(self):
@@ -7129,8 +7279,9 @@ class TestDeletingKeepsYourPlace(unittest.TestCase):
 
     def test_both_delete_paths_restore_the_place_and_the_focus(self):
         # Guards the wiring the logic above cannot reach without wx.
-        handler = self.source[self.source.index("def on_delete("):
-                              self.source.index("def on_settings(")]
+        handler = self.source[
+            self.source.index("def on_delete(") : self.source.index("def on_settings(")
+        ]
         self.assertEqual(2, handler.count("_book_above_selection()"))
         self.assertEqual(2, handler.count("refresh_books(select_book=above)"))
         self.assertEqual(2, handler.count("self.book_list.SetFocus()"))
@@ -7153,17 +7304,15 @@ class TestNovemberModelRefresh(unittest.TestCase):
     def test_the_new_cheap_claude_is_offered(self):
         # Released 7 October 2026 at a twentieth of Sonnet's input
         # price, and it reads images just the same.
-        self.assertIn("claude-haiku-5-5",
-                      config.SUGGESTED_MODELS["anthropic"])
+        self.assertIn("claude-haiku-5-5", config.SUGGESTED_MODELS["anthropic"])
 
     def test_the_old_haiku_is_gone_and_moves_on(self):
         # Anthropic's "not sooner than" floor for Haiku 4.5 passed in
         # October 2026, so it can be put on a 60-day clock at any time.
-        self.assertNotIn("claude-haiku-4-5-20251001",
-                         config.SUGGESTED_MODELS["anthropic"])
+        self.assertNotIn("claude-haiku-4-5-20251001", config.SUGGESTED_MODELS["anthropic"])
         self.assertEqual(
-            "claude-haiku-5-5",
-            self._loaded("anthropic_model", "claude-haiku-4-5-20251001"))
+            "claude-haiku-5-5", self._loaded("anthropic_model", "claude-haiku-4-5-20251001")
+        )
 
     def test_the_vision_openai_model_is_offered_first(self):
         models = config.SUGGESTED_MODELS["openai"]
@@ -7173,30 +7322,31 @@ class TestNovemberModelRefresh(unittest.TestCase):
     def test_the_older_defaults_are_still_selectable(self):
         # Moving a default must not take the old one away: a reader
         # part-way through a book keeps the model that started it.
-        self.assertIn("claude-sonnet-5-5",
-                      config.SUGGESTED_MODELS["anthropic"])
+        self.assertIn("claude-sonnet-5-5", config.SUGGESTED_MODELS["anthropic"])
         self.assertIn("gpt-5.6", config.SUGGESTED_MODELS["openai"])
 
     def test_a_saved_choice_survives_the_new_defaults(self):
-        for setting, saved in (("anthropic_model", "claude-sonnet-5-5"),
-                               ("openai_model", "gpt-5.6"),
-                               ("gemini_model", "gemini-3.6-flash")):
+        for setting, saved in (
+            ("anthropic_model", "claude-sonnet-5-5"),
+            ("openai_model", "gpt-5.6"),
+            ("gemini_model", "gemini-3.6-flash"),
+        ):
             self.assertEqual(saved, self._loaded(setting, saved))
 
     def test_the_mistranscribing_claude_is_gone_and_moves_on(self):
         # On real pages it wrote the script in a language the comic
         # was not printed in and left the prompt's own label
         # placeholders in the text.
-        self.assertNotIn("claude-sonnet-5",
-                         config.SUGGESTED_MODELS["anthropic"])
-        self.assertEqual(
-            "claude-haiku-5-5",
-            self._loaded("anthropic_model", "claude-sonnet-5"))
+        self.assertNotIn("claude-sonnet-5", config.SUGGESTED_MODELS["anthropic"])
+        self.assertEqual("claude-haiku-5-5", self._loaded("anthropic_model", "claude-sonnet-5"))
 
     def test_every_default_is_a_model_on_its_own_list(self):
         for service in ("gemini", "anthropic", "openai", "openrouter"):
-            self.assertIn(config.DEFAULT_SETTINGS[service + "_model"],
-                          config.SUGGESTED_MODELS[service], service)
+            self.assertIn(
+                config.DEFAULT_SETTINGS[service + "_model"],
+                config.SUGGESTED_MODELS[service],
+                service,
+            )
 
 
 class TestSeriesBank(unittest.TestCase):
@@ -7210,6 +7360,7 @@ class TestSeriesBank(unittest.TestCase):
 
     def setUp(self):
         from core import series
+
         self.series = series
         self.appdata = tempfile.mkdtemp()
         self.previous = os.environ.get("APPDATA")
@@ -7227,22 +7378,21 @@ class TestSeriesBank(unittest.TestCase):
 
     def test_volume_and_year_are_not_part_of_the_series(self):
         self.assertEqual(
-            "Riverside Diary",
-            self.series.series_name_from_title("Riverside Diary v14 (2012)"))
+            "Riverside Diary", self.series.series_name_from_title("Riverside Diary v14 (2012)")
+        )
 
     def test_other_book_markers_are_stripped(self):
         for title, expected in (
-                ("Harbour Lights Ch1168", "Harbour Lights"),
-                ("Paper Lanterns (Batch 2)", "Paper Lanterns"),
-                ("Stone Garden Vol. 3", "Stone Garden"),
-                ("Blue Kite - Volume 100", "Blue Kite"),
-                ("Silver Fox #12", "Silver Fox")):
-            self.assertEqual(expected,
-                             self.series.series_name_from_title(title))
+            ("Harbour Lights Ch1168", "Harbour Lights"),
+            ("Paper Lanterns (Batch 2)", "Paper Lanterns"),
+            ("Stone Garden Vol. 3", "Stone Garden"),
+            ("Blue Kite - Volume 100", "Blue Kite"),
+            ("Silver Fox #12", "Silver Fox"),
+        ):
+            self.assertEqual(expected, self.series.series_name_from_title(title))
 
     def test_a_title_with_no_marker_is_its_own_series(self):
-        self.assertEqual("Winter Market",
-                         self.series.series_name_from_title("Winter Market"))
+        self.assertEqual("Winter Market", self.series.series_name_from_title("Winter Market"))
 
     def test_a_title_that_is_only_a_marker_is_kept(self):
         # Stripping everything would file the book under "", which
@@ -7252,10 +7402,8 @@ class TestSeriesBank(unittest.TestCase):
     # ----- the folder a series is stored in ---------------------------
 
     def test_case_punctuation_and_accents_are_one_series(self):
-        self.assertEqual(self.series.slug("Riverside Diary"),
-                         self.series.slug("riverside diary!"))
-        self.assertEqual(self.series.slug("Hârbour Lights"),
-                         self.series.slug("Harbour Lights"))
+        self.assertEqual(self.series.slug("Riverside Diary"), self.series.slug("riverside diary!"))
+        self.assertEqual(self.series.slug("Hârbour Lights"), self.series.slug("Harbour Lights"))
 
     def test_titles_in_another_script_do_not_collide(self):
         # Removing non-Latin characters leaves nothing, and every such
@@ -7270,39 +7418,31 @@ class TestSeriesBank(unittest.TestCase):
 
     def test_a_short_name_finds_the_character_already_stored(self):
         record = self.series.blank_series("Riverside Diary")
-        self.series.set_character(record, "Dorian Vale",
-                                  "Figure in a long pale coat.")
-        self.assertEqual("Dorian Vale",
-                         self.series.find_character(record, "Vale")["name"])
+        self.series.set_character(record, "Dorian Vale", "Figure in a long pale coat.")
+        self.assertEqual("Dorian Vale", self.series.find_character(record, "Vale")["name"])
 
     def test_a_surname_finds_the_character_too(self):
         record = self.series.blank_series("Riverside Diary")
         self.series.set_character(record, "Mira Alcott", "Plain.")
-        self.assertEqual(
-            "Mira Alcott",
-            self.series.find_character(record, "Alcott")["name"])
+        self.assertEqual("Mira Alcott", self.series.find_character(record, "Alcott")["name"])
 
     def test_a_later_book_does_not_duplicate_the_same_person(self):
         record = self.series.blank_series("Riverside Diary")
-        self.series.merge_notes(record,
-                                "- Dorian Vale: Figure in a long pale coat.")
+        self.series.merge_notes(record, "- Dorian Vale: Figure in a long pale coat.")
         self.series.merge_notes(record, "- Vale: ")
         self.assertEqual(1, len(record["characters"]))
 
     def test_the_fuller_name_replaces_the_shorter_one(self):
         record = self.series.blank_series("Riverside Diary")
-        self.series.set_character(record, "Vale",
-                                  "Figure in a long pale coat.")
+        self.series.set_character(record, "Vale", "Figure in a long pale coat.")
         self.series.set_character(record, "Dorian Vale", "")
         self.assertEqual("Dorian Vale", record["characters"][0]["name"])
 
     def test_a_blank_description_does_not_wipe_what_is_stored(self):
         record = self.series.blank_series("Riverside Diary")
-        self.series.set_character(record, "Vale",
-                                  "Figure in a long pale coat.")
+        self.series.set_character(record, "Vale", "Figure in a long pale coat.")
         self.series.set_character(record, "Vale", "")
-        self.assertEqual("Figure in a long pale coat.",
-                         record["characters"][0]["description"])
+        self.assertEqual("Figure in a long pale coat.", record["characters"][0]["description"])
 
     def test_a_shared_surname_is_left_alone_rather_than_guessed(self):
         # Filing a line under the wrong sibling is worse than not
@@ -7312,16 +7452,14 @@ class TestSeriesBank(unittest.TestCase):
         self.series.set_character(record, "Jonas Alcott", "brother")
         self.assertIsNone(self.series.find_character(record, "Alcott"))
         self.assertEqual(
-            "brother",
-            self.series.find_character(record,
-                                       "Jonas Alcott")["description"])
+            "brother", self.series.find_character(record, "Jonas Alcott")["description"]
+        )
 
     # ----- saving and loading -----------------------------------------
 
     def test_a_bank_survives_a_differently_spelled_series_name(self):
         record = self.series.blank_series("Riverside Diary")
-        self.series.set_character(record, "Vale",
-                                  "Figure in a long pale coat.")
+        self.series.set_character(record, "Vale", "Figure in a long pale coat.")
         self.series.save_series(record)
         back = self.series.load_series("riverside diary!")
         self.assertEqual(1, len(back["characters"]))
@@ -7347,16 +7485,14 @@ class TestSeriesBank(unittest.TestCase):
 
     def test_a_picture_reads_out_as_its_description_and_source(self):
         line = self.series.describe_picture(
-            {"file": "a.png", "description": "figure with short hair",
-             "source": "volume 1, page 5"})
-        self.assertEqual("figure with short hair, from volume 1, page 5",
-                         line)
+            {"file": "a.png", "description": "figure with short hair", "source": "volume 1, page 5"}
+        )
+        self.assertEqual("figure with short hair, from volume 1, page 5", line)
 
     def test_a_picture_with_no_description_says_so(self):
         # A reader who cannot see it has only this line to go on, so a
         # missing description must not look like an ordinary entry.
-        line = self.series.describe_picture(
-            {"file": "a.png", "source": "volume 1, page 9"})
+        line = self.series.describe_picture({"file": "a.png", "source": "volume 1, page 9"})
         self.assertIn("No description", line)
 
     def test_the_same_file_is_not_stored_twice(self):
@@ -7373,8 +7509,9 @@ class TestSeriesBank(unittest.TestCase):
         record = self.series.blank_series("Riverside Diary")
         limit = self.series.MAX_PICTURES_PER_CHARACTER
         for number in range(limit + 2):
-            self.series.add_picture(record, "Vale", "%d.png" % number,
-                                    "crop %d" % number, "page %d" % number)
+            self.series.add_picture(
+                record, "Vale", "%d.png" % number, "crop %d" % number, "page %d" % number
+            )
         pictures = self.series.find_character(record, "Vale")["pictures"]
         self.assertEqual(limit, len(pictures))
         self.assertEqual("2.png", pictures[0]["file"])
@@ -7398,7 +7535,8 @@ class TestSeriesBank(unittest.TestCase):
         written = (
             "LABELS: thinking, narration, sound effect, text\n"
             "- Mira Alcott: Figure with short dark hair.\n"
-            "- Dorian Vale: Figure in a long pale coat.")
+            "- Dorian Vale: Figure in a long pale coat."
+        )
         added = self.series.merge_notes(record, written)
         self.assertEqual(["Mira Alcott", "Dorian Vale"], added)
         text = self.series.notes_text(record)
@@ -7412,12 +7550,10 @@ class TestSeriesBank(unittest.TestCase):
 
     def test_deleting_a_series_removes_it_from_the_listing(self):
         record = self.series.blank_series("Riverside Diary")
-        self.series.set_character(record, "Vale",
-                                  "Figure in a long pale coat.")
+        self.series.set_character(record, "Vale", "Figure in a long pale coat.")
         self.series.save_series(record)
         self.series.delete_series("Riverside Diary")
         self.assertEqual([], self.series.list_series())
-
 
     # ----- what is stored, and what is actually sent ------------------
 
@@ -7437,8 +7573,7 @@ class TestSeriesBank(unittest.TestCase):
             name = "c%d.png" % number
             with open(os.path.join(folder, name), "wb") as handle:
                 handle.write(b"x")
-            self.series.add_picture(record, "Character %d" % number, name,
-                                    "crop", "page 1")
+            self.series.add_picture(record, "Character %d" % number, name, "crop", "page 1")
         self.series.save_series(record)
         sent = self.series.pictures_for_prompt(record)
         self.assertEqual(self.series.PICTURES_SENT_IN_TOTAL, len(sent))
@@ -7477,11 +7612,9 @@ class TestSeriesBank(unittest.TestCase):
             name = "c%d.png" % number
             with open(os.path.join(folder, name), "wb") as handle:
                 handle.write(b"x")
-            self.series.add_picture(record, "Character %d" % number, name,
-                                    "crop", "page 1")
+            self.series.add_picture(record, "Character %d" % number, name, "crop", "page 1")
         self.series.save_series(record)
-        sent = self.series.pictures_for_prompt(record,
-                                               names=["Character 19"])
+        sent = self.series.pictures_for_prompt(record, names=["Character 19"])
         self.assertEqual("Character 19", sent[0][1])
         self.assertEqual(self.series.PICTURES_SENT_IN_TOTAL, len(sent))
 
@@ -7495,16 +7628,14 @@ class TestSeriesBank(unittest.TestCase):
                 handle.write(b"x")
             self.series.add_picture(record, "Vale", name, name, "page 1")
         self.series.save_series(record)
-        self.assertTrue(self.series.promote_picture(record, "Vale",
-                                                    "second.png"))
+        self.assertTrue(self.series.promote_picture(record, "Vale", "second.png"))
         sent = self.series.pictures_for_prompt(record)
         self.assertTrue(sent[0][0].endswith("second.png"))
 
     def test_promoting_a_picture_that_is_not_there_reports_it(self):
         record = self.series.blank_series("Riverside Diary")
         self.series.set_character(record, "Vale", "x")
-        self.assertFalse(
-            self.series.promote_picture(record, "Vale", "no.png"))
+        self.assertFalse(self.series.promote_picture(record, "Vale", "no.png"))
 
     # ----- names the reader chooses -----------------------------------
 
@@ -7515,18 +7646,15 @@ class TestSeriesBank(unittest.TestCase):
         # quietly undo that.
         record = self.series.blank_series("Riverside Diary")
         self.series.merge_notes(record, "- Dorian Vale: coat.")
-        self.series.set_character(record, "Vale", "",
-                                  chosen_by_reader=True)
+        self.series.set_character(record, "Vale", "", chosen_by_reader=True)
         self.series.merge_notes(record, "- Dorian Vale: more detail.")
         self.assertEqual("Vale", record["characters"][0]["name"])
 
     def test_a_chosen_name_still_takes_new_descriptions(self):
         record = self.series.blank_series("Riverside Diary")
-        self.series.set_character(record, "Vale", "",
-                                  chosen_by_reader=True)
+        self.series.set_character(record, "Vale", "", chosen_by_reader=True)
         self.series.merge_notes(record, "- Dorian Vale: wears a coat.")
-        self.assertEqual("wears a coat.",
-                         record["characters"][0]["description"])
+        self.assertEqual("wears a coat.", record["characters"][0]["description"])
 
     def test_the_fuller_name_still_wins_when_nobody_chose(self):
         record = self.series.blank_series("Riverside Diary")
@@ -7537,15 +7665,13 @@ class TestSeriesBank(unittest.TestCase):
     def test_a_chosen_name_is_what_the_script_is_told(self):
         record = self.series.blank_series("Riverside Diary")
         self.series.merge_notes(record, "- Dorian Vale: coat.")
-        self.series.set_character(record, "Vale", "",
-                                  chosen_by_reader=True)
+        self.series.set_character(record, "Vale", "", chosen_by_reader=True)
         self.assertIn("- Vale:", self.series.notes_text(record))
         self.assertNotIn("Dorian", self.series.notes_text(record))
 
     def test_a_chosen_name_survives_saving_and_loading(self):
         record = self.series.blank_series("Riverside Diary")
-        self.series.set_character(record, "Vale", "coat",
-                                  chosen_by_reader=True)
+        self.series.set_character(record, "Vale", "coat", chosen_by_reader=True)
         self.series.save_series(record)
         back = self.series.load_series("Riverside Diary")
         self.series.merge_notes(back, "- Dorian Vale: more.")
@@ -7564,6 +7690,7 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
     def setUp(self):
         super().setUp()
         from core import series
+
         self.series = series
         self.appdata = tempfile.mkdtemp()
         self.previous = os.environ.get("APPDATA")
@@ -7584,8 +7711,7 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
         for number in range(1, count + 1):
-            make_test_image().save(
-                os.path.join(pages_dir, "%04d.jpg" % number), "JPEG")
+            make_test_image().save(os.path.join(pages_dir, "%04d.jpg" % number), "JPEG")
         book.detect_page_count()
         return book
 
@@ -7593,15 +7719,14 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         from core import api_client
 
         class FakeClient:
-            def request_scripts(self, system_prompt, content,
-                                cancel_check=None):
+            def request_scripts(self, system_prompt, content, cancel_check=None):
                 capture.append(content)
-                pages = [int(block["text"].split()[1].rstrip(":"))
-                         for block in content
-                         if block["type"] == "text"
-                         and block["text"].startswith("Page ")]
-                parts = ["=== PAGE %d ===\nPanel 1: action." % n
-                         for n in pages]
+                pages = [
+                    int(block["text"].split()[1].rstrip(":"))
+                    for block in content
+                    if block["type"] == "text" and block["text"].startswith("Page ")
+                ]
+                parts = ["=== PAGE %d ===\nPanel 1: action." % n for n in pages]
                 parts.append("=== CHARACTER NOTES ===\n- Vale: seen here.")
                 return "\n\n".join(parts)
 
@@ -7609,24 +7734,23 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         api_client.create_client = lambda settings: FakeClient()
         try:
             settings = dict(config.DEFAULT_SETTINGS)
-            settings.update({"gemini_api_keys": ["test"],
-                             "pages_per_request": 2,
-                             "request_delay_seconds": 0})
+            settings.update(
+                {"gemini_api_keys": ["test"], "pages_per_request": 2, "request_delay_seconds": 0}
+            )
             return processor.process_book(book, settings)
         finally:
             api_client.create_client = original
 
     def _bank_with_a_picture(self):
         record = self.series.blank_series("Riverside Diary")
-        self.series.set_character(record, "Dorian Vale",
-                                  "Figure in a long pale coat.")
-        self.series.set_character(record, "Mira Alcott",
-                                  "Figure with short dark hair.")
+        self.series.set_character(record, "Dorian Vale", "Figure in a long pale coat.")
+        self.series.set_character(record, "Mira Alcott", "Figure with short dark hair.")
         folder = self.series.pictures_dir("Riverside Diary")
         name = "vale.png"
         make_test_image().save(os.path.join(folder, name), "PNG")
-        self.series.add_picture(record, "Dorian Vale", name,
-                                "figure in a pale coat", "volume 1, page 5")
+        self.series.add_picture(
+            record, "Dorian Vale", name, "figure in a pale coat", "volume 1, page 5"
+        )
         self.series.save_series(record)
         return record
 
@@ -7637,8 +7761,7 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         self._run(book, capture)
         kinds = [block["type"] for block in capture[0]]
         self.assertEqual(2, kinds.count("image"))  # the two pages, nothing more
-        self.assertFalse(any("REFERENCE PICTURES" in block.get("text", "")
-                             for block in capture[0]))
+        self.assertFalse(any("REFERENCE PICTURES" in block.get("text", "") for block in capture[0]))
 
     def test_a_later_volume_opens_knowing_the_cast(self):
         # The bank is merged at send time and never written into the
@@ -7676,8 +7799,7 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         self._run(book, capture)
         types = [b["type"] for b in capture[0]]
         texts = [b.get("text", "") for b in capture[0]]
-        first_page = next(i for i, t in enumerate(texts)
-                          if t.startswith("Page "))
+        first_page = next(i for i, t in enumerate(texts) if t.startswith("Page "))
         first_image = types.index("image")
         self.assertLess(first_image, first_page)
 
@@ -7689,16 +7811,16 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         folder = self.series.pictures_dir("Riverside Diary")
         make_test_image().save(os.path.join(folder, "marlow.png"), "PNG")
         self.series.set_character(record, "Ines Marlow", "Elsewhere.")
-        self.series.add_picture(record, "Ines Marlow", "marlow.png",
-                                "another figure", "volume 1, page 7")
+        self.series.add_picture(
+            record, "Ines Marlow", "marlow.png", "another figure", "volume 1, page 7"
+        )
         self.series.save_series(record)
         capture = []
         book = self._book_with_pages(2)
         book.series = "Riverside Diary"
         book.character_notes = "- Ines Marlow: in this volume."
         self._run(book, capture)
-        labels = [b.get("text", "") for b in capture[0]
-                  if b.get("text", "").startswith("This is ")]
+        labels = [b.get("text", "") for b in capture[0] if b.get("text", "").startswith("This is ")]
         self.assertTrue(labels[0].startswith("This is Ines Marlow"))
 
     def test_a_missing_bank_does_not_stop_the_run(self):
@@ -7719,12 +7841,13 @@ class TestCuttingReferencePicturesFromThePages(unittest.TestCase):
 
     def setUp(self):
         from core import capture
+
         self.capture = capture
 
     def test_a_plain_answer_is_read(self):
         boxes = self.capture.parse_boxes(
-            '[{"name": "Vale", "page": 3, "description": "pale coat",'
-            ' "box": [100, 200, 600, 500]}]')
+            '[{"name": "Vale", "page": 3, "description": "pale coat", "box": [100, 200, 600, 500]}]'
+        )
         self.assertEqual(1, len(boxes))
         self.assertEqual("Vale", boxes[0]["name"])
         self.assertEqual(3, boxes[0]["page"])
@@ -7734,16 +7857,17 @@ class TestCuttingReferencePicturesFromThePages(unittest.TestCase):
         # side often enough that the answer has to be searched for.
         boxes = self.capture.parse_boxes(
             'Here you go:\n```json\n[{"name": "Alcott", "page": 4,'
-            ' "box": [0, 0, 400, 300]}]\n```\nHope that helps.')
+            ' "box": [0, 0, 400, 300]}]\n```\nHope that helps.'
+        )
         self.assertEqual("Alcott", boxes[0]["name"])
 
     def test_a_backwards_box_is_dropped(self):
-        self.assertEqual([], self.capture.parse_boxes(
-            '[{"name": "A", "box": [500, 500, 100, 100]}]'))
+        self.assertEqual(
+            [], self.capture.parse_boxes('[{"name": "A", "box": [500, 500, 100, 100]}]')
+        )
 
     def test_an_entry_with_no_name_is_dropped(self):
-        self.assertEqual([], self.capture.parse_boxes(
-            '[{"name": "", "box": [0, 0, 100, 100]}]'))
+        self.assertEqual([], self.capture.parse_boxes('[{"name": "", "box": [0, 0, 100, 100]}]'))
 
     def test_an_answer_that_is_not_json_is_not_a_crash(self):
         for answer in ("I could not see anyone.", "", None, "[]", "{}"):
@@ -7756,19 +7880,20 @@ class TestCuttingReferencePicturesFromThePages(unittest.TestCase):
             page = os.path.join(workspace, "page.jpg")
             make_test_image().save(page, "JPEG")
             target = os.path.join(workspace, "out.png")
-            self.assertFalse(self.capture.crop_from_page(
-                page, (0, 0, 1, 1), target))
+            self.assertFalse(self.capture.crop_from_page(page, (0, 0, 1, 1), target))
         finally:
             shutil.rmtree(workspace, ignore_errors=True)
 
     def test_a_missing_page_is_not_a_crash(self):
-        self.assertFalse(self.capture.crop_from_page(
-            "/no/such/page.jpg", (0, 0, 500, 500), "/no/such/out.png"))
+        self.assertFalse(
+            self.capture.crop_from_page("/no/such/page.jpg", (0, 0, 500, 500), "/no/such/out.png")
+        )
 
     def test_a_character_who_already_has_a_picture_is_left_alone(self):
         # A reader's own choice is never pushed aside by an automatic
         # one.
         from core import series
+
         appdata = tempfile.mkdtemp()
         previous = os.environ.get("APPDATA")
         os.environ["APPDATA"] = appdata
@@ -7777,20 +7902,21 @@ class TestCuttingReferencePicturesFromThePages(unittest.TestCase):
             record = series.blank_series("Riverside Diary")
             folder = series.pictures_dir("Riverside Diary")
             make_test_image().save(os.path.join(folder, "mine.png"), "PNG")
-            series.add_picture(record, "Vale", "mine.png", "chosen by hand",
-                               "by hand")
+            series.add_picture(record, "Vale", "mine.png", "chosen by hand", "by hand")
             pages = tempfile.mkdtemp()
             page = os.path.join(pages, "0001.jpg")
             make_test_image(600, 900).save(page, "JPEG")
             book = type("Book", (), {"title": "Riverside Diary v2"})()
             saved = self.capture.store(
-                record, book,
-                [{"name": "Vale", "page": 1, "description": "x",
-                  "box": (0, 0, 800, 800)}], {1: page})
+                record,
+                book,
+                [{"name": "Vale", "page": 1, "description": "x", "box": (0, 0, 800, 800)}],
+                {1: page},
+            )
             self.assertEqual([], saved)
             self.assertEqual(
-                "mine.png",
-                series.find_character(record, "Vale")["pictures"][0]["file"])
+                "mine.png", series.find_character(record, "Vale")["pictures"][0]["file"]
+            )
         finally:
             if previous is None:
                 os.environ.pop("APPDATA", None)
@@ -7800,14 +7926,14 @@ class TestCuttingReferencePicturesFromThePages(unittest.TestCase):
 
     def test_only_characters_with_no_picture_are_asked_about(self):
         from core import series
+
         record = series.blank_series("Riverside Diary")
         series.set_character(record, "Vale", "")
         series.set_character(record, "Alcott", "")
         record["characters"][0]["pictures"] = [{"file": "a.png"}]
         self.assertEqual(
-            ["Alcott"],
-            self.capture.characters_without_pictures(
-                record, ["Vale", "Alcott"]))
+            ["Alcott"], self.capture.characters_without_pictures(record, ["Vale", "Alcott"])
+        )
 
 
 class TestAudioKeepsUpWithThePageSide(unittest.TestCase):
@@ -7820,43 +7946,62 @@ class TestAudioKeepsUpWithThePageSide(unittest.TestCase):
 
     def setUp(self):
         from core import tts
+
         self.tts = tts
 
     def _error(self, body):
         import io
         import json as _json
         import urllib.error
+
         return urllib.error.HTTPError(
-            "u", 429, "Too Many", {},
-            io.BytesIO(_json.dumps(body).encode()))
+            "u", 429, "Too Many", {}, io.BytesIO(_json.dumps(body).encode())
+        )
 
     def test_a_voice_model_the_key_cannot_use_is_not_a_daily_limit(self):
-        error = self._error({"error": {"message": (
-            "Quota exceeded for metric: "
-            "generate_content_free_tier_requests, limit: 0, model: "
-            "gemini-3.8-flash-tts, description: requests per day limit "
-            "exceeded on Free Tier.")}})
-        _delay, _quota, _daily, unavailable = self.tts.rate_limit_details(
-            error)
+        error = self._error(
+            {
+                "error": {
+                    "message": (
+                        "Quota exceeded for metric: "
+                        "generate_content_free_tier_requests, limit: 0, model: "
+                        "gemini-3.8-flash-tts, description: requests per day limit "
+                        "exceeded on Free Tier."
+                    )
+                }
+            }
+        )
+        _delay, _quota, _daily, unavailable = self.tts.rate_limit_details(error)
         self.assertTrue(unavailable)
 
     def test_a_spent_daily_allowance_is_still_a_daily_allowance(self):
-        error = self._error({"error": {"message": (
-            "Quota exceeded, limit: 250, description: requests per day "
-            "limit exceeded on Free Tier.")}})
-        _delay, _quota, daily, unavailable = self.tts.rate_limit_details(
-            error)
+        error = self._error(
+            {
+                "error": {
+                    "message": (
+                        "Quota exceeded, limit: 250, description: requests per day "
+                        "limit exceeded on Free Tier."
+                    )
+                }
+            }
+        )
+        _delay, _quota, daily, unavailable = self.tts.rate_limit_details(error)
         self.assertTrue(daily)
         self.assertFalse(unavailable)
 
     def test_the_wait_is_read_whether_or_not_the_detail_is_tagged(self):
         # Gemini usually tags the detail with an @type and sometimes
         # does not; a reader that insists on the tag loses the wait.
-        tagged = self._error({"error": {"details": [
-            {"@type": "type.googleapis.com/google.rpc.RetryInfo",
-             "retryDelay": "12s"}]}})
-        untagged = self._error({"error": {"details": [
-            {"retryDelay": "12s"}]}})
+        tagged = self._error(
+            {
+                "error": {
+                    "details": [
+                        {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "12s"}
+                    ]
+                }
+            }
+        )
+        untagged = self._error({"error": {"details": [{"retryDelay": "12s"}]}})
         self.assertEqual(12, self.tts.rate_limit_details(tagged)[0])
         self.assertEqual(12, self.tts.rate_limit_details(untagged)[0])
 
@@ -7864,6 +8009,7 @@ class TestAudioKeepsUpWithThePageSide(unittest.TestCase):
         # With several keys saved, one revoked key should cost a
         # moment, not the export.
         import urllib.error
+
         tried = []
 
         def speak(text, key):
@@ -7872,8 +8018,7 @@ class TestAudioKeepsUpWithThePageSide(unittest.TestCase):
                 raise urllib.error.HTTPError("u", 403, "Forbidden", {}, None)
             return b"audio"
 
-        result = self.tts._speak_with_retry(
-            speak, "a line", ["bad", "good"], 0)
+        result = self.tts._speak_with_retry(speak, "a line", ["bad", "good"], 0)
         self.assertEqual(b"audio", result)
         self.assertIn("good", tried)
 
@@ -7897,6 +8042,7 @@ class TestTheDetailedLog(unittest.TestCase):
 
     def setUp(self):
         from core import diagnostics
+
         self.diagnostics = diagnostics
         self.appdata = tempfile.mkdtemp()
         self.previous = os.environ.get("APPDATA")
@@ -7914,8 +8060,7 @@ class TestTheDetailedLog(unittest.TestCase):
 
     def _files(self):
         folder = self.diagnostics.logs_dir()
-        return [name for name in os.listdir(folder)
-                if name.startswith("log-")]
+        return [name for name in os.listdir(folder) if name.startswith("log-")]
 
     def _text(self):
         with open(self.diagnostics.current_path(), encoding="utf-8") as handle:
@@ -7932,8 +8077,7 @@ class TestTheDetailedLog(unittest.TestCase):
 
     def test_turning_it_on_records_what_happens(self):
         self.diagnostics.start({"detailed_log": True, "provider": "gemini"})
-        self.diagnostics.write("processing", "batch sent", pages="1-4",
-                               model="a-model")
+        self.diagnostics.write("processing", "batch sent", pages="1-4", model="a-model")
         text = self._text()
         self.assertIn("batch sent", text)
         self.assertIn("pages=1-4", text)
@@ -7975,24 +8119,24 @@ class TestTheDetailedLog(unittest.TestCase):
 
     def test_a_key_in_a_recorded_field_is_removed_too(self):
         self.diagnostics.start({"detailed_log": True})
-        self.diagnostics.write("api", "request refused",
-                               detail="key AIzaSyExampleKeyMaterial0000 bad")
+        self.diagnostics.write(
+            "api", "request refused", detail="key AIzaSyExampleKeyMaterial0000 bad"
+        )
         self.assertNotIn("ExampleKeyMaterial", self._text())
 
     def test_ordinary_text_is_left_alone(self):
         self.assertEqual(
             self.diagnostics.redact("page 12 of 40, 3 characters named"),
-            "page 12 of 40, 3 characters named")
+            "page 12 of 40, 3 characters named",
+        )
 
     def test_one_marker_is_left_where_two_patterns_overlap(self):
-        cleaned = self.diagnostics.redact(
-            "x-goog-api-key: AIzaSyExampleKeyMaterial0000")
+        cleaned = self.diagnostics.redact("x-goog-api-key: AIzaSyExampleKeyMaterial0000")
         self.assertEqual(cleaned.count("[key removed]"), 1)
 
     def test_a_broken_log_does_not_break_the_app(self):
         self.diagnostics.start({"detailed_log": True})
-        self.diagnostics._path = os.path.join(
-            self.appdata, "no-such-folder", "log.txt")
+        self.diagnostics._path = os.path.join(self.appdata, "no-such-folder", "log.txt")
         self.diagnostics.write("processing", "batch sent")
         try:
             raise ValueError("boom")
@@ -8002,15 +8146,13 @@ class TestTheDetailedLog(unittest.TestCase):
     def test_only_the_last_few_logs_are_kept(self):
         folder = self.diagnostics.logs_dir()
         for index in range(self.diagnostics.MAX_FILES + 4):
-            name = os.path.join(folder, "log-2026-01-%02d-000000.txt" % (
-                index + 1))
+            name = os.path.join(folder, "log-2026-01-%02d-000000.txt" % (index + 1))
             with open(name, "w", encoding="utf-8") as handle:
                 handle.write("old\n")
             os.utime(name, (index, index))
         self.diagnostics.start({"detailed_log": True})
         self.assertLessEqual(len(self._files()), self.diagnostics.MAX_FILES)
-        self.assertIn(os.path.basename(self.diagnostics.current_path()),
-                      self._files())
+        self.assertIn(os.path.basename(self.diagnostics.current_path()), self._files())
 
     def test_saving_a_book_is_recorded(self):
         self.diagnostics.start({"detailed_log": True})
@@ -8026,6 +8168,7 @@ class TestTheDetailedLog(unittest.TestCase):
 
     def test_an_export_records_its_start_and_its_end(self):
         from core import export
+
         self.diagnostics.start({"detailed_log": True})
         workspace = os.path.join(self.appdata, "exported")
         os.makedirs(workspace, exist_ok=True)
@@ -8042,13 +8185,13 @@ class TestTheDetailedLog(unittest.TestCase):
 
     def test_an_export_that_fails_is_recorded_and_still_raises(self):
         from core import export
+
         self.diagnostics.start({"detailed_log": True})
         workspace = os.path.join(self.appdata, "unexported")
         os.makedirs(workspace, exist_ok=True)
         book = library.Book(workspace)
         with self.assertRaises(Exception):
-            export.write_text(
-                book, os.path.join(self.appdata, "no-folder", "out.txt"))
+            export.write_text(book, os.path.join(self.appdata, "no-folder", "out.txt"))
         self.assertIn("failed", self._text())
 
 
@@ -8064,6 +8207,7 @@ class TestWorkingOutWhichSeriesABookBelongsTo(unittest.TestCase):
 
     def setUp(self):
         from core import series
+
         self.series = series
 
     class _Book:
@@ -8073,76 +8217,79 @@ class TestWorkingOutWhichSeriesABookBelongsTo(unittest.TestCase):
             self.series = series
 
     def test_a_title_that_is_only_a_chapter_marker_is_recognised(self):
-        for title in ["Ch001", "Vol01", "v03", "Chapter 12", "01",
-                      "Vol. 2", "[Scan] Ch 4", "volume_7", "ep12", ""]:
-            self.assertTrue(
-                self.series.says_nothing_about_the_series(title), title)
+        for title in [
+            "Ch001",
+            "Vol01",
+            "v03",
+            "Chapter 12",
+            "01",
+            "Vol. 2",
+            "[Scan] Ch 4",
+            "volume_7",
+            "ep12",
+            "",
+        ]:
+            self.assertTrue(self.series.says_nothing_about_the_series(title), title)
 
     def test_a_real_title_is_not_mistaken_for_a_marker(self):
-        for title in ["Riverside Diary", "Riverside Diary v14 (2012)",
-                      "Chapter of Rain", "Bookshop", "Harbour Lights 2"]:
-            self.assertFalse(
-                self.series.says_nothing_about_the_series(title), title)
+        for title in [
+            "Riverside Diary",
+            "Riverside Diary v14 (2012)",
+            "Chapter of Rain",
+            "Bookshop",
+            "Harbour Lights 2",
+        ]:
+            self.assertFalse(self.series.says_nothing_about_the_series(title), title)
 
     def test_a_named_title_is_still_suggested(self):
         book = self._Book(title="Riverside Diary v14 (2012)")
-        self.assertEqual(self.series.suggested_series_name(book),
-                         "Riverside Diary")
+        self.assertEqual(self.series.suggested_series_name(book), "Riverside Diary")
 
     def test_a_chapter_file_falls_back_to_its_folder(self):
-        book = self._Book(
-            title="Ch001",
-            source=r"C:\Comics\Riverside Diary\Ch001.cbz")
-        self.assertEqual(self.series.suggested_series_name(book),
-                         "Riverside Diary")
+        book = self._Book(title="Ch001", source=r"C:\Comics\Riverside Diary\Ch001.cbz")
+        self.assertEqual(self.series.suggested_series_name(book), "Riverside Diary")
 
     def test_the_folder_loses_its_own_volume_marker(self):
-        book = self._Book(
-            title="Ch001",
-            source=r"C:\Comics\Riverside Diary v2\Ch001.cbz")
-        self.assertEqual(self.series.suggested_series_name(book),
-                         "Riverside Diary")
+        book = self._Book(title="Ch001", source=r"C:\Comics\Riverside Diary v2\Ch001.cbz")
+        self.assertEqual(self.series.suggested_series_name(book), "Riverside Diary")
 
     def test_a_batch_of_images_is_read_from_the_first_path(self):
         book = self._Book(
             title="Ch001",
-            source=(r"C:\Comics\Harbour Lights\a.jpg|"
-                    r"C:\Comics\Harbour Lights\b.jpg"))
-        self.assertEqual(self.series.suggested_series_name(book),
-                         "Harbour Lights")
+            source=(
+                r"C:\Comics\Harbour Lights\a.jpg|"
+                r"C:\Comics\Harbour Lights\b.jpg"
+            ),
+        )
+        self.assertEqual(self.series.suggested_series_name(book), "Harbour Lights")
 
     def test_forward_slashes_work_the_same_way(self):
-        book = self._Book(title="Ch001",
-                          source="/comics/Harbour Lights/Ch001.cbz")
-        self.assertEqual(self.series.suggested_series_name(book),
-                         "Harbour Lights")
+        book = self._Book(title="Ch001", source="/comics/Harbour Lights/Ch001.cbz")
+        self.assertEqual(self.series.suggested_series_name(book), "Harbour Lights")
 
     def test_nothing_is_suggested_when_the_folder_says_nothing_either(self):
-        book = self._Book(title="Vol01",
-                          source=r"C:\Comics\Ch001\Vol01.cbz")
+        book = self._Book(title="Vol01", source=r"C:\Comics\Ch001\Vol01.cbz")
         self.assertEqual(self.series.suggested_series_name(book), "")
 
     def test_nothing_is_suggested_when_there_is_no_source(self):
-        self.assertEqual(
-            self.series.suggested_series_name(self._Book(title="Ch002")), "")
+        self.assertEqual(self.series.suggested_series_name(self._Book(title="Ch002")), "")
 
     def test_two_chapter_files_from_different_series_stay_apart(self):
-        first = self._Book(title="Ch001",
-                           source=r"C:\Comics\Riverside Diary\Ch001.cbz")
-        second = self._Book(title="Ch001",
-                            source=r"C:\Comics\Harbour Lights\Ch001.cbz")
-        self.assertNotEqual(self.series.suggested_series_name(first),
-                            self.series.suggested_series_name(second))
+        first = self._Book(title="Ch001", source=r"C:\Comics\Riverside Diary\Ch001.cbz")
+        second = self._Book(title="Ch001", source=r"C:\Comics\Harbour Lights\Ch001.cbz")
+        self.assertNotEqual(
+            self.series.suggested_series_name(first), self.series.suggested_series_name(second)
+        )
         self.assertNotEqual(
             self.series.slug(self.series.suggested_series_name(first)),
-            self.series.slug(self.series.suggested_series_name(second)))
+            self.series.slug(self.series.suggested_series_name(second)),
+        )
 
     def test_the_book_s_own_series_wins_over_any_guess(self):
-        book = self._Book(title="Ch001",
-                          source=r"C:\Comics\Riverside Diary\Ch001.cbz",
-                          series="Harbour Lights")
-        self.assertEqual(self.series.suggested_series_name(book),
-                         "Harbour Lights")
+        book = self._Book(
+            title="Ch001", source=r"C:\Comics\Riverside Diary\Ch001.cbz", series="Harbour Lights"
+        )
+        self.assertEqual(self.series.suggested_series_name(book), "Harbour Lights")
 
 
 class TestWhatTheReaderSInstructionsClaimToOverride(unittest.TestCase):
@@ -8155,8 +8302,8 @@ class TestWhatTheReaderSInstructionsClaimToOverride(unittest.TestCase):
 
     def test_the_instructions_are_sent_as_a_general_override(self):
         text = prompts.build_user_text(
-            [1], "", book_title="Harbour Lights",
-            user_instructions="Leave out the margin notes.")
+            [1], "", book_title="Harbour Lights", user_instructions="Leave out the margin notes."
+        )
         self.assertIn("READER'S INSTRUCTIONS", text)
         self.assertIn("Leave out the margin notes.", text)
         self.assertNotIn("character names", text)
@@ -8166,8 +8313,7 @@ class TestWhatTheReaderSInstructionsClaimToOverride(unittest.TestCase):
         self.assertNotIn("READER'S INSTRUCTIONS", text)
 
     def test_the_import_offer_does_not_call_them_character_names(self):
-        source = open(os.path.join("gui", "main_frame.py"),
-                      encoding="utf-8-sig").read()
+        source = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
         start = source.index('"Imported %d pages.')
         end = source.index('"Import complete"', start)
         offer = source[start:end]
@@ -8176,11 +8322,9 @@ class TestWhatTheReaderSInstructionsClaimToOverride(unittest.TestCase):
         self.assertNotIn("like character", offer)
 
     def test_the_book_menu_opens_the_reading_options(self):
-        source = open(os.path.join("gui", "main_frame.py"),
-                      encoding="utf-8-sig").read()
+        source = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
         start = source.index('"Reading &options for this book')
-        end = source.index("self.Bind(wx.EVT_MENU, self.on_character_bank",
-                           start)
+        end = source.index("self.on_character_bank", start)
         menu_item = source[start:end]
         self.assertIn("Script style", menu_item)
         self.assertNotIn("character names", menu_item)
@@ -8196,45 +8340,42 @@ class TestPuttingABookIntoASeries(unittest.TestCase):
     """
 
     def setUp(self):
-        self.bank = open(os.path.join("gui", "character_bank.py"),
-                         encoding="utf-8-sig").read()
-        self.frame = open(os.path.join("gui", "main_frame.py"),
-                          encoding="utf-8-sig").read()
-        self.settings = open(os.path.join("gui", "settings_dialog.py"),
-                             encoding="utf-8-sig").read()
+        self.bank = open(os.path.join("gui", "character_bank.py"), encoding="utf-8-sig").read()
+        self.frame = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
+        self.settings = open(os.path.join("gui", "settings_dialog.py"), encoding="utf-8-sig").read()
 
     def test_the_saved_series_are_offered_to_choose_from(self):
-        dialog = self.bank[self.bank.index("class ChooseSeriesDialog"):]
+        dialog = self.bank[self.bank.index("class ChooseSeriesDialog") :]
         self.assertIn("series.list_series()", dialog)
         self.assertIn("wx.ListBox", dialog)
 
     def test_a_new_name_can_still_be_typed(self):
-        dialog = self.bank[self.bank.index("class ChooseSeriesDialog"):]
+        dialog = self.bank[self.bank.index("class ChooseSeriesDialog") :]
         self.assertIn("new series name", dialog)
         self.assertIn("wx.TextCtrl", dialog)
 
     def test_the_book_menu_offers_the_list_instead_of_a_bare_box(self):
-        handler = self.frame[self.frame.index("def on_character_bank"):]
-        handler = handler[:handler.index("def on_reading_options")]
+        handler = self.frame[self.frame.index("def on_character_bank") :]
+        handler = handler[: handler.index("def on_reading_options")]
         self.assertIn("character_bank.choose_series", handler)
         self.assertNotIn("wx.TextEntryDialog", handler)
 
     def test_a_suggestion_that_names_a_saved_series_selects_it(self):
         from core import series
+
         names = ["Riverside Diary", "Harbour Lights"]
         self.assertEqual(series.index_of_series(names, "riverside diary!"), 0)
         self.assertEqual(series.index_of_series(names, "Harbour Lights"), 1)
         self.assertIsNone(series.index_of_series(names, "Something Else"))
         self.assertIsNone(series.index_of_series(names, ""))
-        dialog = self.bank[self.bank.index("class ChooseSeriesDialog"):]
+        dialog = self.bank[self.bank.index("class ChooseSeriesDialog") :]
         self.assertIn("index_of_series", dialog)
 
     def test_two_spellings_of_one_series_are_treated_as_one(self):
         from core import series
-        self.assertTrue(series.same_series("Riverside Diary",
-                                           "riverside diary"))
-        self.assertFalse(series.same_series("Riverside Diary",
-                                            "Harbour Lights"))
+
+        self.assertTrue(series.same_series("Riverside Diary", "riverside diary"))
+        self.assertFalse(series.same_series("Riverside Diary", "Harbour Lights"))
         self.assertFalse(series.same_series("", "Riverside Diary"))
 
     def test_the_bank_tab_can_list_the_books_in_a_series(self):
@@ -8243,24 +8384,24 @@ class TestPuttingABookIntoASeries(unittest.TestCase):
         self.assertIn("character_bank.BooksDialog", self.settings)
 
     def test_the_books_dialog_ticks_off_the_whole_library(self):
-        dialog = self.bank[self.bank.index("class BooksDialog"):]
+        dialog = self.bank[self.bank.index("class BooksDialog") :]
         self.assertIn("library.list_books()", dialog)
         self.assertIn("wx.CheckListBox", dialog)
 
     def test_a_book_already_in_another_series_says_so(self):
-        dialog = self.bank[self.bank.index("class BooksDialog"):]
-        entry = dialog[dialog.index("def _entry"):]
+        dialog = self.bank[self.bank.index("class BooksDialog") :]
+        entry = dialog[dialog.index("def _entry") :]
         self.assertIn('"%s, in %s"', entry)
 
     def test_unticking_only_clears_this_series(self):
-        dialog = self.bank[self.bank.index("class BooksDialog"):]
-        on_ok = dialog[dialog.index("def on_ok"):]
+        dialog = self.bank[self.bank.index("class BooksDialog") :]
+        on_ok = dialog[dialog.index("def on_ok") :]
         self.assertIn("same_series(current, self.series_name)", on_ok)
         self.assertIn('book.series = ""', on_ok)
 
     def test_settings_reloads_the_books_it_may_have_moved(self):
-        handler = self.frame[self.frame.index("def on_settings"):]
-        handler = handler[:handler.index("def ", 10)]
+        handler = self.frame[self.frame.index("def on_settings") :]
+        handler = handler[: handler.index("def ", 10)]
         self.assertIn("refresh_books", handler)
 
 
@@ -8274,21 +8415,25 @@ class TestEveryDialogAnswersTheKeyboard(unittest.TestCase):
     held to the same rule.
     """
 
-    FILES = ["ask_dialog.py", "audio_dialog.py", "character_bank.py",
-             "main_frame.py", "processing_dialog.py", "reading_options.py",
-             "reprocess_dialog.py", "settings_dialog.py"]
+    FILES = [
+        "ask_dialog.py",
+        "audio_dialog.py",
+        "character_bank.py",
+        "main_frame.py",
+        "processing_dialog.py",
+        "reading_options.py",
+        "reprocess_dialog.py",
+        "settings_dialog.py",
+    ]
 
     def dialogs(self):
         """Every wx.Dialog in the GUI, as (file, class, source)."""
         found = []
         for name in self.FILES:
-            source = open(os.path.join("gui", name),
-                          encoding="utf-8-sig").read()
-            starts = [m.start() for m in re.finditer(
-                r"^class \w+\(", source, re.M)]
+            source = open(os.path.join("gui", name), encoding="utf-8-sig").read()
+            starts = [m.start() for m in re.finditer(r"^class \w+\(", source, re.M)]
             for index, start in enumerate(starts):
-                end = starts[index + 1] if index + 1 < len(starts) \
-                    else len(source)
+                end = starts[index + 1] if index + 1 < len(starts) else len(source)
                 body = source[start:end]
                 if not re.match(r"^class (\w+)\(wx\.Dialog\)", body):
                     continue
@@ -8312,19 +8457,15 @@ class TestEveryDialogAnswersTheKeyboard(unittest.TestCase):
         """
         for name, cls, body in self.dialogs():
             where = "%s %s" % (name, cls)
-            owners = set(re.findall(
-                r"(\w+)\.SetSizer(?:AndFit)?\(", body))
+            owners = set(re.findall(r"(\w+)\.SetSizer(?:AndFit)?\(", body))
             owners.discard("")
             self.assertTrue(owners, where)
-            parents = set(re.findall(
-                r"wx\.Button\(\s*(\w+)[,)]", body))
+            parents = set(re.findall(r"wx\.Button\(\s*(\w+)[,)]", body))
             for parent in parents:
-                self.assertIn(parent, owners, "%s button on %s" % (
-                    where, parent))
+                self.assertIn(parent, owners, "%s button on %s" % (where, parent))
             # This one parents the buttons to the dialog itself, which
             # is the arrangement that swallowed the keys.
-            self.assertNotIn("self.CreateStdDialogButtonSizer(", body,
-                             where)
+            self.assertNotIn("self.CreateStdDialogButtonSizer(", body, where)
 
     def test_every_dialog_names_its_affirmative_and_escape_button(self):
         for name, cls, body in self.dialogs():
@@ -8338,10 +8479,9 @@ class TestEveryDialogAnswersTheKeyboard(unittest.TestCase):
             self.assertIn("activate_focused_button", body, where)
 
     def test_the_helper_takes_enter_space_and_numpad_enter(self):
-        source = open(os.path.join("gui", "keys.py"),
-                      encoding="utf-8-sig").read()
-        helper = source[source.index("ACTIVATE_KEYS"):]
-        helper = helper[:helper.index("def _needs_arrows")]
+        source = open(os.path.join("gui", "keys.py"), encoding="utf-8-sig").read()
+        helper = source[source.index("ACTIVATE_KEYS") :]
+        helper = helper[: helper.index("def _needs_arrows")]
         for key in ("wx.WXK_RETURN", "wx.WXK_NUMPAD_ENTER", "wx.WXK_SPACE"):
             self.assertIn(key, helper)
         # Only buttons, and only ones the reader can actually press.
@@ -8349,10 +8489,9 @@ class TestEveryDialogAnswersTheKeyboard(unittest.TestCase):
         self.assertIn("focus.IsEnabled()", helper)
 
     def test_a_close_only_dialog_lets_escape_press_close(self):
-        bank = open(os.path.join("gui", "character_bank.py"),
-                    encoding="utf-8").read()
-        pictures = bank[bank.index("class PicturesDialog"):]
-        pictures = pictures[:pictures.index("class CharactersDialog")]
+        bank = open(os.path.join("gui", "character_bank.py"), encoding="utf-8").read()
+        pictures = bank[bank.index("class PicturesDialog") :]
+        pictures = pictures[: pictures.index("class CharactersDialog")]
         self.assertIn("self.SetEscapeId(wx.ID_OK)", pictures)
 
 
@@ -8368,6 +8507,7 @@ class TestReadingTheCharactersTheModelWrote(unittest.TestCase):
 
     def setUp(self):
         from core import series
+
         self.series = series
 
     def test_the_format_the_prompt_asks_for_is_read(self):
@@ -8375,44 +8515,47 @@ class TestReadingTheCharactersTheModelWrote(unittest.TestCase):
             "LABELS: thinking, narration, sound effect, text\n"
             "Dorian Vale, tall man with a scarred jaw, the harbour "
             "master\n"
-            "Mara, short dark hair and a courier's satchel, his niece\n")
+            "Mara, short dark hair and a courier's satchel, his niece\n"
+        )
         self.assertEqual(
             self.series.notes_from_text(notes),
-            [("Dorian Vale", "tall man with a scarred jaw, the harbour "
-                             "master"),
-             ("Mara", "short dark hair and a courier's satchel, his "
-                      "niece")])
+            [
+                ("Dorian Vale", "tall man with a scarred jaw, the harbour master"),
+                ("Mara", "short dark hair and a courier's satchel, his niece"),
+            ],
+        )
 
     def test_a_readers_own_bullet_notes_still_work(self):
         notes = "- Dorian Vale: tall man with a scarred jaw\n"
-        self.assertEqual(self.series.notes_from_text(notes),
-                         [("Dorian Vale", "tall man with a scarred jaw")])
+        self.assertEqual(
+            self.series.notes_from_text(notes), [("Dorian Vale", "tall man with a scarred jaw")]
+        )
 
     def test_a_plain_colon_line_works_too(self):
         notes = "Mara: short dark hair, a courier's satchel\n"
-        self.assertEqual(self.series.notes_from_text(notes),
-                         [("Mara", "short dark hair, a courier's satchel")])
+        self.assertEqual(
+            self.series.notes_from_text(notes), [("Mara", "short dark hair, a courier's satchel")]
+        )
 
     def test_the_labels_line_is_not_a_character(self):
         notes = "LABELS: thinking, narration, sound effect, text\n"
         self.assertEqual(self.series.notes_from_text(notes), [])
 
     def test_a_sentence_is_not_mistaken_for_a_character(self):
-        for line in ["She turns away, and the room goes quiet.",
-                     "After the long walk home, nothing was said.",
-                     "Hello, hi",
-                     "Dorian Vale",
-                     ""]:
+        for line in [
+            "She turns away, and the room goes quiet.",
+            "After the long walk home, nothing was said.",
+            "Hello, hi",
+            "Dorian Vale",
+            "",
+        ]:
             self.assertEqual(self.series.notes_from_text(line), [], line)
 
     def test_the_names_reach_the_run_and_the_bank(self):
-        notes = ("Dorian Vale, tall man with a scarred jaw\n"
-                 "Mara, short dark hair and a satchel\n")
-        self.assertEqual(self.series.names_in_notes(notes),
-                         ["Dorian Vale", "Mara"])
+        notes = "Dorian Vale, tall man with a scarred jaw\nMara, short dark hair and a satchel\n"
+        self.assertEqual(self.series.names_in_notes(notes), ["Dorian Vale", "Mara"])
         record = self.series.blank_series("Harbour Lights")
-        self.assertEqual(self.series.merge_notes(record, notes),
-                         ["Dorian Vale", "Mara"])
+        self.assertEqual(self.series.merge_notes(record, notes), ["Dorian Vale", "Mara"])
         self.assertEqual(len(record["characters"]), 2)
 
 
@@ -8426,24 +8569,20 @@ class TestABankThatFillsWhileTheBookIsRead(unittest.TestCase):
     """
 
     def setUp(self):
-        self.source = open(os.path.join("core", "processor.py"),
-                           encoding="utf-8-sig").read()
+        self.source = open(os.path.join("core", "processor.py"), encoding="utf-8-sig").read()
 
     def test_an_empty_bank_is_not_thrown_away_before_the_run(self):
         self.assertIn("def bank_in_use", self.source)
-        self.assertNotIn("if bank and not bank.get(\"characters\"):",
-                         self.source)
+        self.assertNotIn('if bank and not bank.get("characters"):', self.source)
 
     def test_what_a_batch_learned_joins_the_series(self):
         self.assertIn("def remember_characters", self.source)
-        self.assertIn("series.merge_notes(bank, book.character_notes)",
-                      self.source)
+        self.assertIn("series.merge_notes(bank, book.character_notes)", self.source)
 
     def test_the_names_are_remembered_before_pictures_are_cut(self):
-        loop = self.source[self.source.index("if bank is not None:"):]
-        loop = loop[:loop.index("book.save()")]
-        self.assertLess(loop.index("remember_characters()"),
-                        loop.index("capture_pictures("))
+        loop = self.source[self.source.index("if bank is not None:") :]
+        loop = loop[: loop.index("book.save()")]
+        self.assertLess(loop.index("remember_characters()"), loop.index("capture_pictures("))
 
     def test_pictures_are_looked_for_again_when_somebody_is_missing(self):
         # Capture used to run once per book, so a character introduced
@@ -8451,12 +8590,11 @@ class TestABankThatFillsWhileTheBookIsRead(unittest.TestCase):
         self.assertNotIn("captured_pictures", self.source)
 
     def test_the_bank_is_only_used_when_the_book_asks_for_it(self):
-        self.assertIn('getattr(book, "use_character_bank", True)',
-                      self.source)
+        self.assertIn('getattr(book, "use_character_bank", True)', self.source)
 
     def test_a_failed_merge_cannot_stop_the_run(self):
-        remember = self.source[self.source.index("def remember_characters"):]
-        remember = remember[:remember.index("if hasattr(client")]
+        remember = self.source[self.source.index("def remember_characters") :]
+        remember = remember[: remember.index("if hasattr(client")]
         self.assertIn("except Exception", remember)
         self.assertIn("diagnostics.failure", remember)
 
@@ -8484,6 +8622,7 @@ class TestOptionsRememberedForASeries(unittest.TestCase):
 
     def setUp(self):
         from core import series
+
         self.series = series
         self.appdata = tempfile.mkdtemp()
         self.previous = os.environ.get("APPDATA")
@@ -8498,8 +8637,7 @@ class TestOptionsRememberedForASeries(unittest.TestCase):
         shutil.rmtree(self.appdata, ignore_errors=True)
 
     def test_a_new_series_starts_with_the_app_defaults(self):
-        options = self.series.options_of(
-            self.series.blank_series("Harbour Lights"))
+        options = self.series.options_of(self.series.blank_series("Harbour Lights"))
         self.assertEqual(options["script_style"], "")
         self.assertTrue(options["use_character_bank"])
         self.assertEqual(options["user_instructions"], "")
@@ -8507,12 +8645,14 @@ class TestOptionsRememberedForASeries(unittest.TestCase):
     def test_choices_survive_saving_and_loading(self):
         record = self.series.blank_series("Harbour Lights")
         self.series.remember_options(
-            record, script_style="story", use_character_bank=False,
-            user_instructions="Use surnames.")
+            record,
+            script_style="story",
+            use_character_bank=False,
+            user_instructions="Use surnames.",
+        )
         self.series.save_series(record)
 
-        options = self.series.options_of(
-            self.series.load_series("Harbour Lights"))
+        options = self.series.options_of(self.series.load_series("Harbour Lights"))
         self.assertEqual(options["script_style"], "story")
         self.assertFalse(options["use_character_bank"])
         self.assertEqual(options["user_instructions"], "Use surnames.")
@@ -8520,8 +8660,7 @@ class TestOptionsRememberedForASeries(unittest.TestCase):
     def test_a_record_saved_before_options_existed_still_loads(self):
         record = {"name": "Harbour Lights", "characters": []}
         self.series.save_series(record)
-        options = self.series.options_of(
-            self.series.load_series("Harbour Lights"))
+        options = self.series.options_of(self.series.load_series("Harbour Lights"))
         self.assertTrue(options["use_character_bank"])
 
     def test_remembering_nothing_is_harmless(self):
@@ -8532,22 +8671,19 @@ class TestTheReadingOptionsWindow(unittest.TestCase):
     """One window where three prompts used to be."""
 
     def setUp(self):
-        self.source = open(os.path.join("gui", "reading_options.py"),
-                           encoding="utf-8").read()
-        self.frame = open(os.path.join("gui", "main_frame.py"),
-                          encoding="utf-8-sig").read()
-        self.settings = open(os.path.join("gui", "settings_dialog.py"),
-                             encoding="utf-8-sig").read()
+        self.source = open(os.path.join("gui", "reading_options.py"), encoding="utf-8").read()
+        self.frame = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
+        self.settings = open(os.path.join("gui", "settings_dialog.py"), encoding="utf-8-sig").read()
 
     def test_it_holds_all_four_choices(self):
-        self.assertIn("wx.RadioBox", self.source)       # script style
+        self.assertIn("wx.RadioBox", self.source)  # script style
         self.assertIn("self.series_name", self.source)  # series
-        self.assertIn("self.use_bank", self.source)     # character bank
+        self.assertIn("self.use_bank", self.source)  # character bank
         self.assertIn("self.instructions", self.source)  # AI instructions
 
     def test_it_opens_before_processing_a_fresh_book(self):
-        handler = self.frame[self.frame.index("def on_process"):]
-        handler = handler[:handler.index("def _busy_with")]
+        handler = self.frame[self.frame.index("def on_process") :]
+        handler = handler[: handler.index("def _busy_with")]
         self.assertIn("reading_options.show", handler)
         self.assertIn("show_reading_options", handler)
 
@@ -8569,20 +8705,20 @@ class TestTheReadingOptionsWindow(unittest.TestCase):
         self.assertNotIn("Script style for new books", self.settings)
 
     def test_a_series_is_required_before_a_bank_can_be_used(self):
-        on_ok = self.source[self.source.index("def on_ok"):]
-        on_ok = on_ok[:on_ok.index("def on_cancel")]
+        on_ok = self.source[self.source.index("def on_ok") :]
+        on_ok = on_ok[: on_ok.index("def on_cancel")]
         self.assertIn("Enter a series name", on_ok)
 
     def test_changing_the_style_of_a_read_book_asks_first(self):
-        confirm = self.source[self.source.index("def confirm_conversion"):]
-        confirm = confirm[:confirm.index("def show")]
+        confirm = self.source[self.source.index("def confirm_conversion") :]
+        confirm = confirm[: confirm.index("def show")]
         self.assertIn("wx.YES_NO | wx.CANCEL", confirm)
         self.assertIn("has_all_page_images", confirm)
         self.assertIn("book.scripts = {}", confirm)
 
     def test_the_series_description_counts_what_it_holds(self):
-        describe = self.source[self.source.index("def describe_series"):]
-        describe = describe[:describe.index("class ReadingOptionsDialog")]
+        describe = self.source[self.source.index("def describe_series") :]
+        describe = describe[: describe.index("class ReadingOptionsDialog")]
         self.assertIn("no saved characters yet", describe)
         self.assertIn("reference picture", describe)
 
@@ -8599,24 +8735,27 @@ class TestTheNotesBlockKeepsItsCast(unittest.TestCase):
 
     def setUp(self):
         from core import series
+
         self.series = series
         self.previous = (
             "LABELS: thinking, narration, sound effect, text\n"
             "Dorian Vale, tall man with a scarred jaw\n"
             "Mara, short dark hair and a satchel\n"
-            "Elin, the lighthouse keeper\n")
+            "Elin, the lighthouse keeper\n"
+        )
         self.fresh = (
             "LABELS: thinking, narration, sound effect, text\n"
             "Mara, short dark hair, now in a harbour coat\n"
-            "Tobias, a boy with a kite\n")
+            "Tobias, a boy with a kite\n"
+        )
 
     def merged(self):
-        return self.series.notes_with_dropped_characters(
-            self.previous, self.fresh)
+        return self.series.notes_with_dropped_characters(self.previous, self.fresh)
 
     def test_nobody_is_lost(self):
-        self.assertEqual(self.series.names_in_notes(self.merged()),
-                         ["Mara", "Tobias", "Dorian Vale", "Elin"])
+        self.assertEqual(
+            self.series.names_in_notes(self.merged()), ["Mara", "Tobias", "Dorian Vale", "Elin"]
+        )
 
     def test_the_fresh_description_wins(self):
         merged = self.merged()
@@ -8627,28 +8766,25 @@ class TestTheNotesBlockKeepsItsCast(unittest.TestCase):
         self.assertTrue(self.merged().startswith(self.fresh.rstrip()))
 
     def test_a_first_batch_has_nothing_to_restore(self):
-        self.assertEqual(
-            self.series.notes_with_dropped_characters("", self.fresh),
-            self.fresh)
+        self.assertEqual(self.series.notes_with_dropped_characters("", self.fresh), self.fresh)
 
     def test_a_batch_that_reported_no_notes_keeps_what_was_known(self):
         self.assertEqual(
-            self.series.notes_with_dropped_characters(self.previous, ""),
-            self.previous)
+            self.series.notes_with_dropped_characters(self.previous, ""), self.previous
+        )
 
     def test_a_name_spelled_differently_is_not_doubled(self):
         merged = self.series.notes_with_dropped_characters(
-            "Mara, short dark hair\n", "mara, in a harbour coat\n")
+            "Mara, short dark hair\n", "mara, in a harbour coat\n"
+        )
         self.assertEqual(len(self.series.names_in_notes(merged)), 1)
 
     def test_the_block_cannot_grow_without_end(self):
-        many = "\n".join("Person %d, a description of them" % number
-                         for number in range(80))
-        merged = self.series.notes_with_dropped_characters(
-            many, "Someone Else, newly arrived\n")
+        many = "\n".join("Person %d, a description of them" % number for number in range(80))
+        merged = self.series.notes_with_dropped_characters(many, "Someone Else, newly arrived\n")
         self.assertLessEqual(
-            len(self.series.names_in_notes(merged)),
-            self.series.MAX_RESTORED_CHARACTERS + 1)
+            len(self.series.names_in_notes(merged)), self.series.MAX_RESTORED_CHARACTERS + 1
+        )
 
     def test_the_cast_survives_several_batches(self):
         # What the log showed: notes going 316 -> 287 characters as the
@@ -8657,15 +8793,17 @@ class TestTheNotesBlockKeepsItsCast(unittest.TestCase):
         for batch in range(4):
             fresh = "Person %d, seen on this page\n" % batch
             notes = self.series.notes_with_dropped_characters(notes, fresh)
-        self.assertEqual(sorted(self.series.names_in_notes(notes)),
-                         ["Person 0", "Person 1", "Person 2", "Person 3"])
+        self.assertEqual(
+            sorted(self.series.names_in_notes(notes)),
+            ["Person 0", "Person 1", "Person 2", "Person 3"],
+        )
 
     def test_the_processor_merges_rather_than_replaces(self):
-        source = open(os.path.join("core", "processor.py"),
-                      encoding="utf-8-sig").read()
-        self.assertIn("series.notes_with_dropped_characters(\n"
-                      "                book.character_notes, notes)",
-                      source)
+        source = open(os.path.join("core", "processor.py"), encoding="utf-8-sig").read()
+        self.assertIn(
+            "series.notes_with_dropped_characters(book.character_notes,notes)",
+            "".join(source.split()),
+        )
 
 
 if __name__ == "__main__":

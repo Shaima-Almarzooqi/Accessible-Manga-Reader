@@ -1,4 +1,4 @@
-﻿"""Character banks shared by every book in a series.
+"""Character banks shared by every book in a series.
 
 A book's character notes are built up as it is processed and then
 thrown away at the book boundary, so volume 2 of a series starts
@@ -38,7 +38,8 @@ _BOOK_MARKERS = re.compile(
       | \#\s*\d+
       | \bbatch\s*\d+
     )\s*$
-    """)
+    """
+)
 _TRAILING_JUNK = re.compile(r"[\s\-–—_,:;.]+$")
 _UNSAFE = re.compile(r"[^A-Za-z0-9]+")
 
@@ -55,7 +56,8 @@ _ONLY_A_MARKER = re.compile(
       | \d+
       | [\s\-\u2013\u2014_,:;.\[\](){}]+
     )*$
-    """)
+    """
+)
 
 MAX_PICTURES_PER_CHARACTER = 6
 
@@ -140,8 +142,8 @@ def slug(name):
 
     text = (name or "").strip()
     flattened = "".join(
-        ch for ch in unicodedata.normalize("NFKD", text.lower())
-        if not unicodedata.combining(ch))
+        ch for ch in unicodedata.normalize("NFKD", text.lower()) if not unicodedata.combining(ch)
+    )
     cleaned = _UNSAFE.sub("-", flattened).strip("-")
     if len(cleaned) >= 3:
         return cleaned
@@ -162,8 +164,7 @@ def options_of(record):
     return options
 
 
-def remember_options(record, script_style="", use_character_bank=True,
-                     user_instructions=""):
+def remember_options(record, script_style="", use_character_bank=True, user_instructions=""):
     """Keep this book's choices as the series' own, for the next volume.
 
     Written to the bank rather than to the book, because the point is
@@ -218,13 +219,11 @@ def pictures_dir(name):
 
 # What the reading options window last settled for a series, so the
 # next volume opens already set instead of asking everything again.
-DEFAULT_OPTIONS = {"script_style": "", "use_character_bank": True,
-                   "user_instructions": ""}
+DEFAULT_OPTIONS = {"script_style": "", "use_character_bank": True, "user_instructions": ""}
 
 
 def blank_series(name):
-    return {"name": (name or "").strip(), "characters": [],
-            "options": dict(DEFAULT_OPTIONS)}
+    return {"name": (name or "").strip(), "characters": [], "options": dict(DEFAULT_OPTIONS)}
 
 
 def load_series(name):
@@ -244,15 +243,19 @@ def load_series(name):
             if key in options:
                 record["options"][key] = options[key]
     characters = record.get("characters")
-    record["characters"] = [c for c in characters
-                            if isinstance(c, dict) and c.get("name")] \
-        if isinstance(characters, list) else []
+    record["characters"] = (
+        [c for c in characters if isinstance(c, dict) and c.get("name")]
+        if isinstance(characters, list)
+        else []
+    )
     for character in record["characters"]:
         character.setdefault("description", "")
         pictures = character.get("pictures")
-        character["pictures"] = [p for p in pictures
-                                 if isinstance(p, dict) and p.get("file")] \
-            if isinstance(pictures, list) else []
+        character["pictures"] = (
+            [p for p in pictures if isinstance(p, dict) and p.get("file")]
+            if isinstance(pictures, list)
+            else []
+        )
     return record
 
 
@@ -267,11 +270,14 @@ def save_series(record):
     with open(temporary, "w", encoding="utf-8") as handle:
         json.dump(record, handle, indent=2, ensure_ascii=False)
     os.replace(temporary, path)
-    pictures = sum(len(c.get("pictures") or [])
-                   for c in record.get("characters", []))
-    diagnostics.write("bank", "series saved", series=name,
-                      characters=len(record.get("characters", [])),
-                      pictures=pictures)
+    pictures = sum(len(c.get("pictures") or []) for c in record.get("characters", []))
+    diagnostics.write(
+        "bank",
+        "series saved",
+        series=name,
+        characters=len(record.get("characters", [])),
+        pictures=pictures,
+    )
 
 
 def list_series():
@@ -290,12 +296,15 @@ def list_series():
         if not isinstance(record, dict) or not record.get("name"):
             continue
         characters = record.get("characters") or []
-        out.append({
-            "name": record["name"],
-            "characters": len(characters),
-            "pictures": sum(len(c.get("pictures") or [])
-                            for c in characters if isinstance(c, dict)),
-        })
+        out.append(
+            {
+                "name": record["name"],
+                "characters": len(characters),
+                "pictures": sum(
+                    len(c.get("pictures") or []) for c in characters if isinstance(c, dict)
+                ),
+            }
+        )
     return sorted(out, key=lambda item: item["name"].lower())
 
 
@@ -334,10 +343,12 @@ def find_character(record, name):
     for character in characters:
         if _words(character.get("name")) == wanted:
             return character
-    loose = [c for c in characters
-             if _words(c.get("name")) and (
-                 wanted < _words(c.get("name"))
-                 or _words(c.get("name")) < wanted)]
+    loose = [
+        c
+        for c in characters
+        if _words(c.get("name"))
+        and (wanted < _words(c.get("name")) or _words(c.get("name")) < wanted)
+    ]
     return loose[0] if len(loose) == 1 else None
 
 
@@ -359,8 +370,7 @@ def set_character(record, name, description="", chosen_by_reader=False):
         raise ValueError("A character needs a name.")
     character = find_character(record, name)
     if character is None:
-        character = {"name": name, "description": (description or "").strip(),
-                     "pictures": []}
+        character = {"name": name, "description": (description or "").strip(), "pictures": []}
         if chosen_by_reader:
             character["chosen_by_reader"] = True
         record.setdefault("characters", []).append(character)
@@ -368,8 +378,9 @@ def set_character(record, name, description="", chosen_by_reader=False):
     if chosen_by_reader:
         character["name"] = name
         character["chosen_by_reader"] = True
-    elif (not character.get("chosen_by_reader")
-          and len(_words(name)) > len(_words(character.get("name")))):
+    elif not character.get("chosen_by_reader") and len(_words(name)) > len(
+        _words(character.get("name"))
+    ):
         # Keep the fuller name: a later book calling him Dorian Vale
         # should improve the entry the first one filed as Vale.
         character["name"] = name
@@ -405,8 +416,7 @@ def describe_picture(picture):
     return "No description"
 
 
-def add_picture(record, character_name, filename, description="",
-                source=""):
+def add_picture(record, character_name, filename, description="", source=""):
     """File a reference picture against a character.
 
     The oldest picture is dropped once the limit is reached: every
@@ -416,11 +426,15 @@ def add_picture(record, character_name, filename, description="",
     character = set_character(record, character_name)
     pictures = character.setdefault("pictures", [])
     pictures[:] = [p for p in pictures if p.get("file") != filename]
-    pictures.append({"file": filename,
-                     "description": (description or "").strip(),
-                     "source": (source or "").strip()})
+    pictures.append(
+        {
+            "file": filename,
+            "description": (description or "").strip(),
+            "source": (source or "").strip(),
+        }
+    )
     if len(pictures) > MAX_PICTURES_PER_CHARACTER:
-        del pictures[:len(pictures) - MAX_PICTURES_PER_CHARACTER]
+        del pictures[: len(pictures) - MAX_PICTURES_PER_CHARACTER]
     return character
 
 
@@ -456,11 +470,10 @@ _SENTENCE = re.compile(r"[.!?;]")
 # which costs nothing -- the notes block is a list, so stray prose in
 # it is rare, and a wrong entry is shown to the reader before it is
 # used anywhere.
-_CLAUSE_OPENERS = frozenset(
-    "and but or so then while although because which who that".split())
+_CLAUSE_OPENERS = frozenset("and but or so then while although because which who that".split())
 _SENTENCE_SUBJECTS = frozenset(
-    "i he she it we they you this that there here after when "
-    "before if as once meanwhile".split())
+    "i he she it we they you this that there here after when before if as once meanwhile".split()
+)
 
 
 def notes_from_text(text):
@@ -480,8 +493,7 @@ def notes_from_text(text):
         match = _NOTE_BULLET.match(line) or _NOTE_COLON.match(line)
         if match is None:
             match = _NOTE_COMMA.match(line)
-            if match is not None and not _looks_like_a_name(
-                    match.group(1), match.group(2)):
+            if match is not None and not _looks_like_a_name(match.group(1), match.group(2)):
                 match = None
         if match is None:
             continue
@@ -531,8 +543,7 @@ def notes_with_dropped_characters(previous, fresh):
         if slug(name) in known:
             continue
         known.add(slug(name))
-        restored.append("%s, %s" % (name, description) if description
-                        else name)
+        restored.append("%s, %s" % (name, description) if description else name)
         if len(restored) >= MAX_RESTORED_CHARACTERS:
             break
     if not restored:
@@ -566,8 +577,7 @@ def notes_text(record):
         if not name:
             continue
         description = (character.get("description") or "").strip()
-        lines.append("- %s: %s" % (name, description) if description
-                     else "- %s" % name)
+        lines.append("- %s: %s" % (name, description) if description else "- %s" % name)
     return "\n".join(lines)
 
 
@@ -620,9 +630,9 @@ def names_in_notes(text):
     return [name for name, _description in notes_from_text(text)]
 
 
-def pictures_for_prompt(record, names=None,
-                        per_character=PICTURES_SENT_PER_CHARACTER,
-                        total=PICTURES_SENT_IN_TOTAL):
+def pictures_for_prompt(
+    record, names=None, per_character=PICTURES_SENT_PER_CHARACTER, total=PICTURES_SENT_IN_TOTAL
+):
     """The pictures to send, as (path, character name, description).
 
     `names` orders rather than filters: characters the book has
@@ -635,18 +645,18 @@ def pictures_for_prompt(record, names=None,
     Within each group the bank's own order is kept, so two runs of the
     same book send the same pictures in the same order.
     """
-    folder = os.path.join(series_dir(), slug(record.get("name", "")),
-                          "pictures")
+    folder = os.path.join(series_dir(), slug(record.get("name", "")), "pictures")
     wanted = [n for n in (names or []) if (n or "").strip()]
 
     def mentioned(character):
-        return any(find_character({"characters": [character]}, n) is not None
-                   for n in wanted)
+        return any(find_character({"characters": [character]}, n) is not None for n in wanted)
 
     characters = record.get("characters", [])
-    ordered = ([c for c in characters if mentioned(c)]
-               + [c for c in characters if not mentioned(c)]) \
-        if wanted else characters
+    ordered = (
+        ([c for c in characters if mentioned(c)] + [c for c in characters if not mentioned(c)])
+        if wanted
+        else characters
+    )
 
     out = []
     for character in ordered:
@@ -657,8 +667,7 @@ def pictures_for_prompt(record, names=None,
                 break
             path = os.path.join(folder, picture.get("file", ""))
             if os.path.exists(path):
-                out.append((path, name,
-                            (picture.get("description") or "").strip()))
+                out.append((path, name, (picture.get("description") or "").strip()))
                 taken += 1
         if len(out) >= total:
             break

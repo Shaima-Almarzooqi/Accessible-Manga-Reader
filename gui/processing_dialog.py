@@ -1,4 +1,4 @@
-﻿"""Processing dialog.
+"""Processing dialog.
 
 Runs processor.process_book on a worker thread and shows progress in a
 read-only log control plus a gauge (which feeds NVDA's progress bar
@@ -64,13 +64,11 @@ def start_processing(parent, book, settings, pages=None, on_finished=None):
     """
     reason = jobs.registry.busy_reason()
     if reason:
-        wx.MessageBox(reason, "Already processing",
-                      wx.OK | wx.ICON_INFORMATION, parent)
+        wx.MessageBox(reason, "Already processing", wx.OK | wx.ICON_INFORMATION, parent)
         return False
     if not jobs.registry.start(book):
         return False
-    window = ProcessingWindow(parent, book, settings, pages=pages,
-                              on_finished=on_finished)
+    window = ProcessingWindow(parent, book, settings, pages=pages, on_finished=on_finished)
     window.Show()
     return True
 
@@ -80,10 +78,12 @@ class ProcessingWindow(wx.Frame):
         """pages: explicit 1-based page numbers to process, or None for
         every page that is still unprocessed. Used when reprocessing a
         range, where the caller has already cleared those pages."""
-        super().__init__(parent,
-                         title="Processing " + (book.title or "book"),
-                         size=(640, 620),
-                         style=wx.DEFAULT_FRAME_STYLE)
+        super().__init__(
+            parent,
+            title="Processing " + (book.title or "book"),
+            size=(640, 620),
+            style=wx.DEFAULT_FRAME_STYLE,
+        )
         self.book = book
         self.settings = settings
         self.pages = pages
@@ -98,9 +98,9 @@ class ProcessingWindow(wx.Frame):
         # navigated, and appending to it moves the caret out from under
         # someone who is reading.
         self.one_page = bool(settings.get("converted_pages_one_page", True))
-        self._converted = {}   # page number -> display text
-        self._order = []       # converted page numbers, ascending
-        self._showing = None   # page number on display, or None
+        self._converted = {}  # page number -> display text
+        self._order = []  # converted page numbers, ascending
+        self._showing = None  # page number on display, or None
 
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
@@ -108,8 +108,8 @@ class ProcessingWindow(wx.Frame):
         log_label = wx.StaticText(panel, label="Progress &log:")
         sizer.Add(log_label, 0, wx.LEFT | wx.TOP, 8)
         self.log = wx.TextCtrl(
-            panel, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP,
-            size=(560, 140))
+            panel, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP, size=(560, 140)
+        )
         sizer.Add(self.log, 1, wx.EXPAND | wx.ALL, 8)
 
         # Pages land here as they are converted, so the book can be read
@@ -117,8 +117,8 @@ class ProcessingWindow(wx.Frame):
         self.pages_label = wx.StaticText(panel, label="Converted &pages:")
         sizer.Add(self.pages_label, 0, wx.LEFT, 8)
         self.pages_view = wx.TextCtrl(
-            panel, style=wx.TE_MULTILINE | wx.TE_READONLY,
-            size=(560, 200))
+            panel, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(560, 200)
+        )
         sizer.Add(self.pages_view, 2, wx.EXPAND | wx.ALL, 8)
 
         if self.one_page:
@@ -126,8 +126,7 @@ class ProcessingWindow(wx.Frame):
             # laptops without Page Up and Page Down a way to move.
             page_nav = wx.BoxSizer(wx.HORIZONTAL)
             self.prev_page_button = wx.Button(panel, label="&Previous page")
-            self.prev_page_button.Bind(wx.EVT_BUTTON,
-                                       self.on_previous_converted)
+            self.prev_page_button.Bind(wx.EVT_BUTTON, self.on_previous_converted)
             page_nav.Add(self.prev_page_button, 0, wx.RIGHT, 6)
             self.next_page_button = wx.Button(panel, label="&Next page")
             self.next_page_button.Bind(wx.EVT_BUTTON, self.on_next_converted)
@@ -173,10 +172,12 @@ class ProcessingWindow(wx.Frame):
 
         try:
             result = processor.process_book(
-                self.book, self.settings,
+                self.book,
+                self.settings,
                 on_progress=on_progress,
                 cancel_check=self._cancel.is_set,
-                pages=self.pages)
+                pages=self.pages,
+            )
         except Exception as error:
             # The dialog must always be told the run is over, or it
             # would wait for a worker that is no longer running.
@@ -188,6 +189,7 @@ class ProcessingWindow(wx.Frame):
         """Marshal a callback to the UI thread, silently dropping it if
         the dialog has already been closed (the worker may outlive it
         when the user chooses Close now)."""
+
         def safe():
             if self._closed:
                 return
@@ -195,29 +197,30 @@ class ProcessingWindow(wx.Frame):
                 fn(*args)
             except RuntimeError:
                 pass  # underlying window already destroyed
+
         wx.CallAfter(safe)
 
     # ----- UI thread ---------------------------------------------------------
 
     def _show_new_pages(self):
         """Take in any pages converted since this was last called."""
-        numbers = sorted(n for n in self.book.scripts
-                         if 1 <= n <= self.book.page_count
-                         and n not in self._converted)
+        numbers = sorted(
+            n
+            for n in self.book.scripts
+            if 1 <= n <= self.book.page_count and n not in self._converted
+        )
         if not numbers:
             return
         for number in numbers:
             script = self.book.scripts.get(number, "")
             if not library.show_panel_labels_for(
-                    self.book,
-                    self.settings.get("show_panel_labels", True)):
+                self.book, self.settings.get("show_panel_labels", True)
+            ):
                 script = prompts.strip_panel_labels(script)
-            self._converted[number] = "Page %d of %d\n%s" % (
-                number, self.book.page_count, script)
+            self._converted[number] = "Page %d of %d\n%s" % (number, self.book.page_count, script)
         self._order = sorted(self._converted)
         if not self.one_page:
-            self.pages_view.AppendText(
-                "\n".join(self._converted[n] for n in numbers) + "\n")
+            self.pages_view.AppendText("\n".join(self._converted[n] for n in numbers) + "\n")
             return
         if self._showing is None:
             self._display_page(self._order[0])
@@ -246,7 +249,8 @@ class ProcessingWindow(wx.Frame):
         position = self._order.index(self._showing) + 1
         self.pages_label.SetLabel(
             "Converted &pages: showing page %d, %d of %d converted"
-            % (self._showing, position, len(self._order)))
+            % (self._showing, position, len(self._order))
+        )
 
     def _step_converted(self, delta):
         if self._showing is None or not self._order:
@@ -271,8 +275,7 @@ class ProcessingWindow(wx.Frame):
         if total:
             percent = int(done * 100 / total)
             self.gauge.SetValue(percent)
-            self.SetTitle("Processing %s - %d percent"
-                          % (self.book.title or "book", percent))
+            self.SetTitle("Processing %s - %d percent" % (self.book.title or "book", percent))
 
     def _finished(self, result):
         self.result = result
@@ -280,15 +283,17 @@ class ProcessingWindow(wx.Frame):
         self._show_new_pages()
         # A page the model did not return leaves a gap in the list
         # above, which looks like a display fault unless it is named.
-        missing = [n for n in range(1, self.book.page_count + 1)
-                   if n not in self.book.scripts]
+        missing = [n for n in range(1, self.book.page_count + 1) if n not in self.book.scripts]
         if missing:
             self.log.AppendText(
                 "Not converted yet: page%s %s. Choose Process again "
                 "to retry %s.\n"
-                % ("" if len(missing) == 1 else "s",
-                   ", ".join(str(n) for n in missing),
-                   "it" if len(missing) == 1 else "them"))
+                % (
+                    "" if len(missing) == 1 else "s",
+                    ", ".join(str(n) for n in missing),
+                    "it" if len(missing) == 1 else "them",
+                )
+            )
         # The job slot is freed as soon as the work stops, so another
         # book can be started even if this window is left open to read.
         jobs.registry.finish(self.book)
@@ -297,22 +302,23 @@ class ProcessingWindow(wx.Frame):
         elif result.cancelled:
             self.log.AppendText(
                 "Cancelled. %d pages were saved and processing can be "
-                "resumed at any time.\n" % result.pages_done)
+                "resumed at any time.\n" % result.pages_done
+            )
         else:
-            self.log.AppendText(
-                "Finished. %d pages processed.\n" % result.pages_done)
+            self.log.AppendText("Finished. %d pages processed.\n" % result.pages_done)
             if result.pages_failed:
                 self.log.AppendText(
                     "%d pages failed and will be retried if you choose "
-                    "Process again.\n" % len(result.pages_failed))
+                    "Process again.\n" % len(result.pages_failed)
+                )
         self.cancel_button.SetLabel("&Close")
         # Anything already saved is readable, including after a cancel or
         # an error partway through, so the offer depends on the book
         # rather than on how the run ended.
         if self.book.processed_count() > 0:
             self.log.AppendText(
-                "Select Read now to start reading, or Close to return to "
-                "your library.\n")
+                "Select Read now to start reading, or Close to return to your library.\n"
+            )
             self.read_button.Show()
             self.read_button.SetDefault()
             self.Layout()
@@ -354,7 +360,8 @@ class ProcessingWindow(wx.Frame):
             self.log.AppendText(
                 "Cancelling. Progress so far is saved; the request "
                 "currently in flight will be discarded. You can close "
-                "this window now.\n")
+                "this window now.\n"
+            )
             self.cancel_button.SetLabel("&Close now")
             return
         self._close_now()
@@ -369,9 +376,11 @@ class ProcessingWindow(wx.Frame):
         answer = wx.MessageBox(
             "'%s' is still being processed. Stop it and close this "
             "window? Pages already converted are saved, and you can "
-            "carry on later with Process again."
-            % (self.book.title or "This book"),
-            "Stop processing", wx.YES_NO | wx.ICON_QUESTION, self)
+            "carry on later with Process again." % (self.book.title or "This book"),
+            "Stop processing",
+            wx.YES_NO | wx.ICON_QUESTION,
+            self,
+        )
         if answer != wx.YES:
             return
         self._cancel.set()
@@ -381,19 +390,16 @@ class ProcessingWindow(wx.Frame):
         code = event.GetKeyCode()
         if code == wx.WXK_ESCAPE:
             self.on_cancel(event)
-        elif (code in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER)
-              and self._finished_flag):
+        elif code in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER) and self._finished_flag:
             # Enter follows whichever button is offered as the default:
             # Read now when there is something to read, otherwise Close.
             if self.read_button.IsShown():
                 self.on_read_now(event)
             else:
                 self._close_now()
-        elif (self.one_page and code == wx.WXK_PAGEDOWN
-              and wx.Window.FindFocus() is self.pages_view):
+        elif self.one_page and code == wx.WXK_PAGEDOWN and wx.Window.FindFocus() is self.pages_view:
             self._step_converted(1)
-        elif (self.one_page and code == wx.WXK_PAGEUP
-              and wx.Window.FindFocus() is self.pages_view):
+        elif self.one_page and code == wx.WXK_PAGEUP and wx.Window.FindFocus() is self.pages_view:
             self._step_converted(-1)
         elif keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return

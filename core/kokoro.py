@@ -27,9 +27,7 @@ MODEL_ASSETS = (
     {
         "name": "kokoro-v1.0.fp16.onnx",
         "size": 177_464_787,
-        "sha256": (
-            "c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204"
-        ),
+        "sha256": ("c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204"),
         "url": (
             "https://github.com/thewh1teagle/kokoro-onnx/releases/"
             "download/model-files-v1.0/kokoro-v1.0.fp16.onnx"
@@ -38,9 +36,7 @@ MODEL_ASSETS = (
     {
         "name": "voices-v1.0.bin",
         "size": 28_214_398,
-        "sha256": (
-            "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
-        ),
+        "sha256": ("bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"),
         "url": (
             "https://github.com/thewh1teagle/kokoro-onnx/releases/"
             "download/model-files-v1.0/voices-v1.0.bin"
@@ -66,54 +62,84 @@ DEFAULT_LANGUAGE = "en-us"
 # it is used only to make otherwise terse identifiers easier to browse.
 VOICES_BY_LANGUAGE = {
     "en-us": (
-        ("af_heart", "female"), ("af_alloy", "female"),
-        ("af_aoede", "female"), ("af_bella", "female"),
-        ("af_jessica", "female"), ("af_kore", "female"),
-        ("af_nicole", "female"), ("af_nova", "female"),
-        ("af_river", "female"), ("af_sarah", "female"),
-        ("af_sky", "female"), ("am_adam", "male"),
-        ("am_echo", "male"), ("am_eric", "male"),
-        ("am_fenrir", "male"), ("am_liam", "male"),
-        ("am_michael", "male"), ("am_onyx", "male"),
-        ("am_puck", "male"), ("am_santa", "male"),
+        ("af_heart", "female"),
+        ("af_alloy", "female"),
+        ("af_aoede", "female"),
+        ("af_bella", "female"),
+        ("af_jessica", "female"),
+        ("af_kore", "female"),
+        ("af_nicole", "female"),
+        ("af_nova", "female"),
+        ("af_river", "female"),
+        ("af_sarah", "female"),
+        ("af_sky", "female"),
+        ("am_adam", "male"),
+        ("am_echo", "male"),
+        ("am_eric", "male"),
+        ("am_fenrir", "male"),
+        ("am_liam", "male"),
+        ("am_michael", "male"),
+        ("am_onyx", "male"),
+        ("am_puck", "male"),
+        ("am_santa", "male"),
     ),
     "en-gb": (
-        ("bf_alice", "female"), ("bf_emma", "female"),
-        ("bf_isabella", "female"), ("bf_lily", "female"),
-        ("bm_daniel", "male"), ("bm_fable", "male"),
-        ("bm_george", "male"), ("bm_lewis", "male"),
+        ("bf_alice", "female"),
+        ("bf_emma", "female"),
+        ("bf_isabella", "female"),
+        ("bf_lily", "female"),
+        ("bm_daniel", "male"),
+        ("bm_fable", "male"),
+        ("bm_george", "male"),
+        ("bm_lewis", "male"),
     ),
     "ja": (
-        ("jf_alpha", "female"), ("jf_gongitsune", "female"),
-        ("jf_nezumi", "female"), ("jf_tebukuro", "female"),
+        ("jf_alpha", "female"),
+        ("jf_gongitsune", "female"),
+        ("jf_nezumi", "female"),
+        ("jf_tebukuro", "female"),
         ("jm_kumo", "male"),
     ),
     "zh": (
-        ("zf_xiaobei", "female"), ("zf_xiaoni", "female"),
-        ("zf_xiaoxiao", "female"), ("zf_xiaoyi", "female"),
-        ("zm_yunjian", "male"), ("zm_yunxi", "male"),
-        ("zm_yunxia", "male"), ("zm_yunyang", "male"),
+        ("zf_xiaobei", "female"),
+        ("zf_xiaoni", "female"),
+        ("zf_xiaoxiao", "female"),
+        ("zf_xiaoyi", "female"),
+        ("zm_yunjian", "male"),
+        ("zm_yunxi", "male"),
+        ("zm_yunxia", "male"),
+        ("zm_yunyang", "male"),
     ),
     "es": (
-        ("ef_dora", "female"), ("em_alex", "male"),
+        ("ef_dora", "female"),
+        ("em_alex", "male"),
         ("em_santa", "male"),
     ),
     "fr-fr": (("ff_siwis", "female"),),
     "hi": (
-        ("hf_alpha", "female"), ("hf_beta", "female"),
-        ("hm_omega", "male"), ("hm_psi", "male"),
+        ("hf_alpha", "female"),
+        ("hf_beta", "female"),
+        ("hm_omega", "male"),
+        ("hm_psi", "male"),
     ),
     "it": (("if_sara", "female"), ("im_nicola", "male")),
     "pt-br": (
-        ("pf_dora", "female"), ("pm_alex", "male"),
+        ("pf_dora", "female"),
+        ("pm_alex", "male"),
         ("pm_santa", "male"),
     ),
 }
 
 DEFAULT_VOICES = {
-    "en-us": "af_heart", "en-gb": "bf_emma", "ja": "jf_alpha",
-    "zh": "zf_xiaobei", "es": "ef_dora", "fr-fr": "ff_siwis",
-    "hi": "hf_alpha", "it": "if_sara", "pt-br": "pf_dora",
+    "en-us": "af_heart",
+    "en-gb": "bf_emma",
+    "ja": "jf_alpha",
+    "zh": "zf_xiaobei",
+    "es": "ef_dora",
+    "fr-fr": "ff_siwis",
+    "hi": "hf_alpha",
+    "it": "if_sara",
+    "pt-br": "pf_dora",
 }
 
 SAMPLE_TEXTS = {
@@ -144,8 +170,14 @@ _BOOK_LANGUAGE_NAMES = {
 }
 
 _ESPEAK_LANGUAGES = {
-    "en-us": "en-us", "en-gb": "en-gb", "ja": "ja", "zh": "cmn",
-    "es": "es", "fr-fr": "fr-fr", "hi": "hi", "it": "it",
+    "en-us": "en-us",
+    "en-gb": "en-gb",
+    "ja": "ja",
+    "zh": "cmn",
+    "es": "es",
+    "fr-fr": "fr-fr",
+    "hi": "hi",
+    "it": "it",
     "pt-br": "pt-br",
 }
 
@@ -185,8 +217,9 @@ def default_voice(language):
 
 def language_for_book(book, settings):
     """Choose a supported locale from a book's recorded output language."""
-    value = (getattr(book, "output_language", "")
-             or settings.get("output_language", "") or "").strip()
+    value = (
+        getattr(book, "output_language", "") or settings.get("output_language", "") or ""
+    ).strip()
     lowered = value.lower().replace("_", "-")
     if lowered in _BOOK_LANGUAGE_NAMES:
         return _BOOK_LANGUAGE_NAMES[lowered]
@@ -195,9 +228,14 @@ def language_for_book(book, settings):
     if lowered.startswith("en"):
         return "en-us"
     for prefix, language in (
-            ("zh", "zh"), ("ja", "ja"), ("es", "es"),
-            ("fr", "fr-fr"), ("hi", "hi"), ("it", "it"),
-            ("pt", "pt-br")):
+        ("zh", "zh"),
+        ("ja", "ja"),
+        ("es", "es"),
+        ("fr", "fr-fr"),
+        ("hi", "hi"),
+        ("it", "it"),
+        ("pt", "pt-br"),
+    ):
         if lowered == prefix or lowered.startswith(prefix + "-"):
             return language
     remembered = settings.get("kokoro_language", DEFAULT_LANGUAGE)
@@ -205,16 +243,14 @@ def language_for_book(book, settings):
 
 
 def model_dir(directory=None):
-    path = directory or os.path.join(
-        config.data_dir(), "models", "kokoro", MODEL_DIRECTORY)
+    path = directory or os.path.join(config.data_dir(), "models", "kokoro", MODEL_DIRECTORY)
     os.makedirs(path, exist_ok=True)
     return path
 
 
 def model_paths(directory=None):
     directory = model_dir(directory)
-    return tuple(os.path.join(directory, asset["name"])
-                 for asset in MODEL_ASSETS)
+    return tuple(os.path.join(directory, asset["name"]) for asset in MODEL_ASSETS)
 
 
 def _manifest_path(directory):
@@ -255,8 +291,9 @@ def _open_download(opener, url):
         return opener(url)
 
 
-def download_models(on_progress=None, cancel_check=None, directory=None,
-                    opener=None, assets=MODEL_ASSETS):
+def download_models(
+    on_progress=None, cancel_check=None, directory=None, opener=None, assets=MODEL_ASSETS
+):
     """Download and verify every model asset.
 
     `on_progress(message, bytes_done, bytes_total)` is called from the
@@ -265,8 +302,7 @@ def download_models(on_progress=None, cancel_check=None, directory=None,
     """
     directory = model_dir(directory)
     if models_ready(directory, assets):
-        return tuple(os.path.join(directory, asset["name"])
-                     for asset in assets)
+        return tuple(os.path.join(directory, asset["name"]) for asset in assets)
     opener = opener or urllib.request.urlopen
     total = sum(asset["size"] for asset in assets)
     done = 0
@@ -285,8 +321,7 @@ def download_models(on_progress=None, cancel_check=None, directory=None,
                 with response, open(part, "wb") as handle:
                     while True:
                         if cancel_check and cancel_check():
-                            raise DownloadCancelled(
-                                "The download was cancelled.")
+                            raise DownloadCancelled("The download was cancelled.")
                         block = response.read(1024 * 1024)
                         if not block:
                             break
@@ -295,23 +330,20 @@ def download_models(on_progress=None, cancel_check=None, directory=None,
                         written += len(block)
                         if on_progress:
                             on_progress(
-                                "Downloading Kokoro model and voice files.",
-                                done + written, total)
+                                "Downloading Kokoro model and voice files.", done + written, total
+                            )
             except DownloadCancelled:
                 raise
             except Exception as error:
                 raise KokoroError(
-                    "The Kokoro model and voice files could not be "
-                    "downloaded: %s"
-                    % error)
+                    "The Kokoro model and voice files could not be downloaded: %s" % error
+                )
             if written != asset["size"]:
-                raise KokoroError(
-                    "A Kokoro model file was incomplete. Try the download "
-                    "again.")
+                raise KokoroError("A Kokoro model file was incomplete. Try the download again.")
             if digest.hexdigest().lower() != asset["sha256"].lower():
                 raise KokoroError(
-                    "A Kokoro model file did not pass verification. Try the "
-                    "download again.")
+                    "A Kokoro model file did not pass verification. Try the download again."
+                )
             done += written
 
         # Nothing is made available until every download has passed both
@@ -323,14 +355,11 @@ def download_models(on_progress=None, cancel_check=None, directory=None,
         manifest = _manifest_path(directory)
         pending_manifest = manifest + ".download"
         with open(pending_manifest, "w", encoding="utf-8") as handle:
-            json.dump(_expected_manifest(assets), handle, indent=2,
-                      sort_keys=True)
+            json.dump(_expected_manifest(assets), handle, indent=2, sort_keys=True)
         os.replace(pending_manifest, manifest)
         if on_progress:
-            on_progress("Kokoro model and voice files are ready.",
-                        total, total)
-        return tuple(os.path.join(directory, asset["name"])
-                     for asset in assets)
+            on_progress("Kokoro model and voice files are ready.", total, total)
+        return tuple(os.path.join(directory, asset["name"]) for asset in assets)
     finally:
         for path in temporary:
             try:
@@ -351,8 +380,7 @@ def load_engine(directory=None):
     global _ENGINE, _ENGINE_PATHS
     paths = model_paths(directory)
     if not models_ready(directory):
-        raise KokoroError(
-            "Kokoro's model files have not been downloaded yet.")
+        raise KokoroError("Kokoro's model files have not been downloaded yet.")
     with _ENGINE_LOCK:
         if _ENGINE is not None and _ENGINE_PATHS == paths:
             return _ENGINE
@@ -367,19 +395,17 @@ def load_engine(directory=None):
             options.intra_op_num_threads = min(4, os.cpu_count() or 1)
             options.inter_op_num_threads = 1
             options.execution_mode = runtime.ExecutionMode.ORT_SEQUENTIAL
-            options.graph_optimization_level = (
-                runtime.GraphOptimizationLevel.ORT_ENABLE_ALL)
+            options.graph_optimization_level = runtime.GraphOptimizationLevel.ORT_ENABLE_ALL
             session = runtime.InferenceSession(
-                paths[0], sess_options=options,
-                providers=["CPUExecutionProvider"])
+                paths[0], sess_options=options, providers=["CPUExecutionProvider"]
+            )
             _ENGINE = Kokoro.from_session(session, paths[1])
             _ENGINE_PATHS = paths
             return _ENGINE
         except KokoroError:
             raise
         except Exception as error:
-            raise KokoroError(
-                "Kokoro could not load its speech model: %s" % error)
+            raise KokoroError("Kokoro could not load its speech model: %s" % error)
 
 
 def phonemize(text, language, engine=None):
@@ -395,16 +421,15 @@ def phonemize(text, language, engine=None):
                 try:
                     if _ZH_G2P is None:
                         from misaki import zh
+
                         _ZH_G2P = zh.ZHG2P()
                     value, _ = _ZH_G2P(text)
                     return value
                 except ImportError:
                     pass
-            return engine.tokenizer.phonemize(
-                text, _ESPEAK_LANGUAGES.get(language, language))
+            return engine.tokenizer.phonemize(text, _ESPEAK_LANGUAGES.get(language, language))
         except Exception as error:
-            raise KokoroError(
-                "Kokoro could not prepare the selected text: %s" % error)
+            raise KokoroError("Kokoro could not prepare the selected text: %s" % error)
 
 
 MAX_PHONEME_CHARACTERS = 500
@@ -423,8 +448,7 @@ def split_phonemes(phonemes, limit=MAX_PHONEME_CHARACTERS):
     while len(remaining) > limit:
         floor = max(1, limit // 2)
         cut = -1
-        for character in (
-                ".", "!", "?", ";", ":", ",", "。", "！", "？", " "):
+        for character in (".", "!", "?", ";", ":", ",", "。", "！", "？", " "):
             candidate = remaining.rfind(character, floor, limit)
             if candidate >= 0:
                 candidate += 1
@@ -445,19 +469,19 @@ def synthesize_phonemes(phonemes, voice, engine=None, cancel_check=None):
     engine = engine or load_engine()
     try:
         import numpy as np
+
         audio = []
         sample_rate = None
         for piece in split_phonemes(phonemes):
             if cancel_check and cancel_check():
                 raise SynthesisCancelled("Stopped.")
             samples, piece_rate = engine.create(
-                piece, voice=voice, speed=1.0,
-                is_phonemes=True, trim=True)
+                piece, voice=voice, speed=1.0, is_phonemes=True, trim=True
+            )
             if sample_rate is None:
                 sample_rate = piece_rate
             elif piece_rate != sample_rate:
-                raise KokoroError(
-                    "Kokoro returned audio at inconsistent sample rates.")
+                raise KokoroError("Kokoro returned audio at inconsistent sample rates.")
             audio.append(samples)
         if not audio:
             raise KokoroError("Kokoro did not generate any audio.")
@@ -469,14 +493,12 @@ def synthesize_phonemes(phonemes, voice, engine=None, cancel_check=None):
     except KokoroError:
         raise
     except Exception as error:
-        raise KokoroError(
-            "Kokoro could not generate the selected audio: %s" % error)
+        raise KokoroError("Kokoro could not generate the selected audio: %s" % error)
 
 
 def speak(text, voice, language, engine=None):
     engine = engine or load_engine()
-    return synthesize_phonemes(
-        phonemize(text, language, engine), voice, engine)
+    return synthesize_phonemes(phonemize(text, language, engine), voice, engine)
 
 
 def sample_text(language):
@@ -501,6 +523,7 @@ def runtime_self_test():
     }
     try:
         from misaki import zh
+
         chinese, _ = zh.ZHG2P()("这是语音测试。")
         result["mandarin_phonemes"] = len(chinese)
     except ImportError:

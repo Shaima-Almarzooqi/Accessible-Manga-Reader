@@ -41,26 +41,30 @@ class PicturesDialog(wx.Dialog):
     """The pictures held for one character."""
 
     def __init__(self, parent, record, character_name):
-        super().__init__(parent,
-                         title="Pictures of %s" % character_name)
+        super().__init__(parent, title="Pictures of %s" % character_name)
         self.record = record
         self.character_name = character_name
 
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
 
-        sizer.Add(wx.StaticText(
-            panel,
-            label="&Pictures of %s. The first one is the one sent to "
-                  "the AI:" % character_name), 0, wx.ALL, 8)
-        self.pictures = wx.ListBox(panel, size=(460, 150),
-                                   style=wx.LB_SINGLE)
+        sizer.Add(
+            wx.StaticText(
+                panel,
+                label="&Pictures of %s. The first one is the one sent to the AI:" % character_name,
+            ),
+            0,
+            wx.ALL,
+            8,
+        )
+        self.pictures = wx.ListBox(panel, size=(460, 150), style=wx.LB_SINGLE)
         sizer.Add(self.pictures, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
-        for label, handler in (("&Add a picture...", self.on_add),
-                               ("Move &up", self.on_up),
-                               ("&Remove the selected picture",
-                                self.on_remove)):
+        for label, handler in (
+            ("&Add a picture...", self.on_add),
+            ("Move &up", self.on_up),
+            ("&Remove the selected picture", self.on_remove),
+        ):
             button = wx.Button(panel, label=label)
             button.Bind(wx.EVT_BUTTON, handler)
             sizer.Add(button, 0, wx.LEFT | wx.TOP, 8)
@@ -77,8 +81,7 @@ class PicturesDialog(wx.Dialog):
         # Close is the only way out, so Escape presses it rather than
         # looking for a Cancel that does not exist.
         self.SetEscapeId(wx.ID_OK)
-        close_button.Bind(
-            wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_OK))
+        close_button.Bind(wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_OK))
         self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         self._show(0)
 
@@ -96,16 +99,23 @@ class PicturesDialog(wx.Dialog):
         index = self.pictures.GetSelection()
         entries = self._entries()
         if index == wx.NOT_FOUND or index >= len(entries):
-            wx.MessageBox("Choose a picture from the list first.",
-                          "Pictures", wx.OK | wx.ICON_INFORMATION, self)
+            wx.MessageBox(
+                "Choose a picture from the list first.",
+                "Pictures",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
             self.pictures.SetFocus()
             return None
         return index
 
     def on_add(self, event):
         dialog = wx.FileDialog(
-            self, "Choose a picture", wildcard="Pictures|*.png;*.jpg;*.jpeg",
-            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST)
+            self,
+            "Choose a picture",
+            wildcard="Pictures|*.png;*.jpg;*.jpeg",
+            style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST,
+        )
         if dialog.ShowModal() != wx.ID_OK:
             dialog.Destroy()
             self.pictures.SetFocus()
@@ -114,7 +124,8 @@ class PicturesDialog(wx.Dialog):
         dialog.Destroy()
 
         described = wx.TextEntryDialog(
-            self, "Describe this picture in a few words:", "Add a picture")
+            self, "Describe this picture in a few words:", "Add a picture"
+        )
         pressed = described.ShowModal()
         description = described.GetValue().strip()
         described.Destroy()
@@ -134,11 +145,11 @@ class PicturesDialog(wx.Dialog):
         try:
             shutil.copyfile(chosen, target)
         except OSError as error:
-            wx.MessageBox("Could not copy that picture: %s" % error,
-                          "Pictures", wx.OK | wx.ICON_ERROR, self)
+            wx.MessageBox(
+                "Could not copy that picture: %s" % error, "Pictures", wx.OK | wx.ICON_ERROR, self
+            )
             return
-        series.add_picture(self.record, self.character_name, name,
-                           description, "added by hand")
+        series.add_picture(self.record, self.character_name, name, description, "added by hand")
         self._show(len(self._entries()) - 1)
         self.pictures.SetFocus()
 
@@ -147,8 +158,7 @@ class PicturesDialog(wx.Dialog):
         if index is None:
             return
         entries = self._entries()
-        series.promote_picture(self.record, self.character_name,
-                               entries[index].get("file"))
+        series.promote_picture(self.record, self.character_name, entries[index].get("file"))
         self._show(0)
         self.pictures.SetFocus()
 
@@ -158,13 +168,18 @@ class PicturesDialog(wx.Dialog):
             return
         entries = self._entries()
         picture = entries[index]
-        if wx.MessageBox("Remove %s?" % series.describe_picture(picture),
-                         "Remove a picture",
-                         wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
+        if (
+            wx.MessageBox(
+                "Remove %s?" % series.describe_picture(picture),
+                "Remove a picture",
+                wx.YES_NO | wx.ICON_QUESTION,
+                self,
+            )
+            != wx.YES
+        ):
             self.pictures.SetFocus()
             return
-        series.remove_picture(self.record, self.character_name,
-                              picture.get("file"))
+        series.remove_picture(self.record, self.character_name, picture.get("file"))
         self._show(index)
         self.pictures.SetFocus()
 
@@ -189,19 +204,25 @@ class CharactersDialog(wx.Dialog):
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
 
-        sizer.Add(wx.StaticText(
-            panel,
-            label="&Characters in %s. These are sent to the AI so it "
-                  "can tell them apart:" % series_name), 0, wx.ALL, 8)
-        self.characters = wx.ListBox(panel, size=(460, 170),
-                                     style=wx.LB_SINGLE)
+        sizer.Add(
+            wx.StaticText(
+                panel,
+                label="&Characters in %s. These are sent to the AI so it "
+                "can tell them apart:" % series_name,
+            ),
+            0,
+            wx.ALL,
+            8,
+        )
+        self.characters = wx.ListBox(panel, size=(460, 170), style=wx.LB_SINGLE)
         sizer.Add(self.characters, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
         for label, handler in (
-                ("&Add a character...", self.on_add),
-                ("&Edit the selected character...", self.on_edit),
-                ("&Pictures of the selected character...", self.on_pictures),
-                ("&Remove the selected character", self.on_remove)):
+            ("&Add a character...", self.on_add),
+            ("&Edit the selected character...", self.on_edit),
+            ("&Pictures of the selected character...", self.on_pictures),
+            ("&Remove the selected character", self.on_remove),
+        ):
             button = wx.Button(panel, label=label)
             button.Bind(wx.EVT_BUTTON, handler)
             sizer.Add(button, 0, wx.LEFT | wx.TOP, 8)
@@ -220,24 +241,25 @@ class CharactersDialog(wx.Dialog):
         self.SetEscapeId(wx.ID_CANCEL)
         self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         ok_button.Bind(wx.EVT_BUTTON, self.on_ok)
-        cancel_button.Bind(
-            wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_CANCEL))
+        cancel_button.Bind(wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_CANCEL))
         self._show(0)
 
     def _show(self, select=None):
         entries = self.record.get("characters", [])
         self.characters.Set([_describe_character(c) for c in entries])
         if entries and select is not None:
-            self.characters.SetSelection(
-                max(0, min(select, len(entries) - 1)))
+            self.characters.SetSelection(max(0, min(select, len(entries) - 1)))
 
     def _selected(self):
         index = self.characters.GetSelection()
         entries = self.record.get("characters", [])
         if index == wx.NOT_FOUND or index >= len(entries):
-            wx.MessageBox("Choose a character from the list first.",
-                          "Character bank", wx.OK | wx.ICON_INFORMATION,
-                          self)
+            wx.MessageBox(
+                "Choose a character from the list first.",
+                "Character bank",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
             self.characters.SetFocus()
             return None
         return index
@@ -251,8 +273,8 @@ class CharactersDialog(wx.Dialog):
         if pressed != wx.ID_OK or not got_name:
             return None, None
         dialog = wx.TextEntryDialog(
-            self, "Describe %s in a few words (optional):" % got_name,
-            title, description)
+            self, "Describe %s in a few words (optional):" % got_name, title, description
+        )
         pressed = dialog.ShowModal()
         got_description = dialog.GetValue().strip()
         dialog.Destroy()
@@ -266,13 +288,15 @@ class CharactersDialog(wx.Dialog):
             self.characters.SetFocus()
             return
         if series.find_character(self.record, name) is not None:
-            wx.MessageBox("%s is already in this series." % name,
-                          "Character bank", wx.OK | wx.ICON_INFORMATION,
-                          self)
+            wx.MessageBox(
+                "%s is already in this series." % name,
+                "Character bank",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
             self.characters.SetFocus()
             return
-        series.set_character(self.record, name, description,
-                             chosen_by_reader=True)
+        series.set_character(self.record, name, description, chosen_by_reader=True)
         self._show(len(self.record["characters"]) - 1)
         self.characters.SetFocus()
 
@@ -282,8 +306,8 @@ class CharactersDialog(wx.Dialog):
             return
         character = self.record["characters"][index]
         name, description = self._ask(
-            "Edit a character", character.get("name", ""),
-            character.get("description", ""))
+            "Edit a character", character.get("name", ""), character.get("description", "")
+        )
         if not name:
             self.characters.SetFocus()
             return
@@ -312,9 +336,15 @@ class CharactersDialog(wx.Dialog):
             return
         character = self.record["characters"][index]
         name = character.get("name", "")
-        if wx.MessageBox("Remove %s from this series?" % name,
-                         "Remove a character",
-                         wx.YES_NO | wx.ICON_QUESTION, self) != wx.YES:
+        if (
+            wx.MessageBox(
+                "Remove %s from this series?" % name,
+                "Remove a character",
+                wx.YES_NO | wx.ICON_QUESTION,
+                self,
+            )
+            != wx.YES
+        ):
             self.characters.SetFocus()
             return
         series.remove_character(self.record, name)
@@ -325,8 +355,9 @@ class CharactersDialog(wx.Dialog):
         try:
             series.save_series(self.record)
         except (OSError, ValueError) as error:
-            wx.MessageBox("Could not save: %s" % error, "Character bank",
-                          wx.OK | wx.ICON_ERROR, self)
+            wx.MessageBox(
+                "Could not save: %s" % error, "Character bank", wx.OK | wx.ICON_ERROR, self
+            )
             return
         self.EndModal(wx.ID_OK)
 
@@ -339,6 +370,8 @@ class CharactersDialog(wx.Dialog):
         if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return
         event.Skip()
+
+
 class ChooseSeriesDialog(wx.Dialog):
     """Which series a book belongs to: one already saved, or a new one.
 
@@ -354,14 +387,11 @@ class ChooseSeriesDialog(wx.Dialog):
 
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(wx.StaticText(panel, label="&Series this book belongs to:"),
-                  0, wx.ALL, 8)
-        self.choices = wx.ListBox(panel, size=(360, 150),
-                                  style=wx.LB_SINGLE, choices=self.names)
+        sizer.Add(wx.StaticText(panel, label="&Series this book belongs to:"), 0, wx.ALL, 8)
+        self.choices = wx.ListBox(panel, size=(360, 150), style=wx.LB_SINGLE, choices=self.names)
         sizer.Add(self.choices, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
-        sizer.Add(wx.StaticText(panel, label="Or type a &new series name:"),
-                  0, wx.LEFT | wx.TOP, 8)
+        sizer.Add(wx.StaticText(panel, label="Or type a &new series name:"), 0, wx.LEFT | wx.TOP, 8)
         self.typed = wx.TextCtrl(panel, size=(360, -1))
         sizer.Add(self.typed, 0, wx.EXPAND | wx.ALL, 8)
 
@@ -403,9 +433,12 @@ class ChooseSeriesDialog(wx.Dialog):
         elif index != wx.NOT_FOUND and index < len(self.names):
             self.series_name = self.names[index]
         else:
-            wx.MessageBox("Choose a series or type a name.",
-                          "Character bank", wx.OK | wx.ICON_INFORMATION,
-                          self)
+            wx.MessageBox(
+                "Choose a series or type a name.",
+                "Character bank",
+                wx.OK | wx.ICON_INFORMATION,
+                self,
+            )
             self.choices.SetFocus()
             return
         self.EndModal(wx.ID_OK)
@@ -457,11 +490,10 @@ class BooksDialog(wx.Dialog):
 
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(wx.StaticText(
-            panel, label="&Books in %s:" % series_name), 0, wx.ALL, 8)
+        sizer.Add(wx.StaticText(panel, label="&Books in %s:" % series_name), 0, wx.ALL, 8)
         self.list = wx.CheckListBox(
-            panel, size=(420, 220),
-            choices=[self._entry(book) for book in self.books])
+            panel, size=(420, 220), choices=[self._entry(book) for book in self.books]
+        )
         sizer.Add(self.list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         for index, book in enumerate(self.books):
             if series.same_series(getattr(book, "series", ""), series_name):
@@ -480,8 +512,7 @@ class BooksDialog(wx.Dialog):
         self.SetAffirmativeId(wx.ID_OK)
         self.SetEscapeId(wx.ID_CANCEL)
         ok_button.Bind(wx.EVT_BUTTON, self.on_ok)
-        cancel_button.Bind(
-            wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_CANCEL))
+        cancel_button.Bind(wx.EVT_BUTTON, lambda event: self.EndModal(wx.ID_CANCEL))
         self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
         self.list.SetFocus()
 

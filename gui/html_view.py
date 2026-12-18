@@ -95,16 +95,21 @@ class HtmlViewFrame(wx.Frame):
 
     def on_save(self, event):
         dialog = wx.FileDialog(
-            self, "Save as HTML file", defaultFile=self.default_filename,
+            self,
+            "Save as HTML file",
+            defaultFile=self.default_filename,
             wildcard="HTML files (*.html)|*.html",
-            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
+            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
+        )
         if dialog.ShowModal() == wx.ID_OK:
             try:
                 with open(dialog.GetPath(), "w", encoding="utf-8") as f:
                     f.write(self.html)
-                wx.MessageBox("Saved successfully.", "Save as HTML",
-                              wx.OK | wx.ICON_INFORMATION, self)
+                wx.MessageBox(
+                    "Saved successfully.", "Save as HTML", wx.OK | wx.ICON_INFORMATION, self
+                )
             except OSError as error:
-                wx.MessageBox("Saving failed: %s" % error, "Save as HTML",
-                              wx.OK | wx.ICON_ERROR, self)
+                wx.MessageBox(
+                    "Saving failed: %s" % error, "Save as HTML", wx.OK | wx.ICON_ERROR, self
+                )
         dialog.Destroy()

@@ -18,10 +18,10 @@ def main():
     kokoro_test_prefix = "--kokoro-runtime-self-test="
     for argument in sys.argv[1:]:
         if argument.startswith(pdf_test_prefix):
-            report_path = argument[len(pdf_test_prefix):]
+            report_path = argument[len(pdf_test_prefix) :]
             return _run_pdf_export_self_test(report_path)
         if argument.startswith(kokoro_test_prefix):
-            report_path = argument[len(kokoro_test_prefix):]
+            report_path = argument[len(kokoro_test_prefix) :]
             return _run_kokoro_runtime_self_test(report_path)
 
     # Kept below the diagnostic route so a packaged PDF smoke test does
@@ -58,9 +58,9 @@ def _run_pdf_export_self_test(report_path):
             "Panel %d (top right): "
             "\u0645\u0631\u062d\u0628\u0627 \u0628\u0627\u0644\u0639\u0627\u0644\u0645. "
             "\u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062d\u0629 %d "
-            "\u0648\u0644\u0648\u062d\u062a\u0647\u0627 %d. English 123."
-            % (panel, page, panel)
-            for panel in range(1, 7))
+            "\u0648\u0644\u0648\u062d\u062a\u0647\u0627 %d. English 123." % (panel, page, panel)
+            for panel in range(1, 7)
+        )
         for page in range(1, Book.page_count + 1)
     }
 
@@ -74,8 +74,8 @@ def _run_pdf_export_self_test(report_path):
     }
     try:
         export.write_pdf(
-            Book(), output_path, show_panel_labels=True,
-            language="Arabic", diagnostics=diagnostics)
+            Book(), output_path, show_panel_labels=True, language="Arabic", diagnostics=diagnostics
+        )
         report["ok"] = True
         report["output_bytes"] = os.path.getsize(output_path)
     except Exception as error:

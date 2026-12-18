@@ -1,4 +1,4 @@
-﻿"""Turning a processed book into spoken audio.
+"""Turning a processed book into spoken audio.
 
 Gemini's text-to-speech models return raw PCM: 16-bit signed samples at
 24 kHz, with no container. That is unusable as a file -- a four hour
@@ -147,6 +147,8 @@ def _wait(seconds, cancel_check=None):
         if cancel_check and cancel_check():
             return False
         time.sleep(min(0.5, remaining))
+
+
 # One at a time. Free allowances run to only a handful of requests a
 # minute, and voice models less still, so asking for two at
 # once simply earns two refusals instead of one -- and both then wake
@@ -162,16 +164,14 @@ MAX_SPACING = 30.0
 
 # Short line used to preview a voice before committing a whole book to
 # it. Deliberately brief: previewing costs allowance too.
-SAMPLE_TEXT = ("This is how I sound. A street at dusk, with two "
-               "characters facing each other.")
+SAMPLE_TEXT = "This is how I sound. A street at dusk, with two characters facing each other."
 
 
 class SpeechError(Exception):
     """Raised when a book cannot be turned into audio."""
 
 
-def book_text(book, show_panel_labels=True, pages=None,
-              say_page_numbers=False):
+def book_text(book, show_panel_labels=True, pages=None, say_page_numbers=False):
     """The book as plain lines to be spoken, one per line.
 
     Built from the same outline as every other export, so the audio
@@ -191,8 +191,7 @@ def book_text(book, show_panel_labels=True, pages=None,
     if not ready:
         return []
     lines = []
-    for kind, text in export.book_outline(
-            book, show_panel_labels=show_panel_labels, pages=ready):
+    for kind, text in export.book_outline(book, show_panel_labels=show_panel_labels, pages=ready):
         text = text.strip()
         if not text:
             continue
@@ -229,9 +228,9 @@ def split_for_speech(lines, limit=CHUNK_CHARACTERS):
     return chunks
 
 
-def kokoro_chunk_size(lines, workers=KOKORO_WORKERS,
-                     limit=KOKORO_CHUNK_CHARACTERS,
-                     floor=KOKORO_MIN_CHUNK_CHARACTERS):
+def kokoro_chunk_size(
+    lines, workers=KOKORO_WORKERS, limit=KOKORO_CHUNK_CHARACTERS, floor=KOKORO_MIN_CHUNK_CHARACTERS
+):
     """How large each scheduling piece should be for this selection.
 
     A long book uses the full size: fewer, larger pieces mean less
@@ -260,8 +259,11 @@ def split_for_kokoro(lines, limit=KOKORO_CHUNK_CHARACTERS):
             continue
         # The zero-width alternative also separates CJK sentences, where
         # punctuation is normally followed immediately by the next character.
-        sentences = [part.strip() for part in re.split(
-            r"(?<=[.!?。！？])(?:\s+|(?=\S))", line) if part.strip()]
+        sentences = [
+            part.strip()
+            for part in re.split(r"(?<=[.!?。！？])(?:\s+|(?=\S))", line)
+            if part.strip()
+        ]
         for sentence in sentences:
             if len(sentence) <= limit:
                 prepared.append(sentence)
@@ -269,8 +271,9 @@ def split_for_kokoro(lines, limit=KOKORO_CHUNK_CHARACTERS):
             words = sentence.split()
             if len(words) <= 1:
                 # Scripts without spaces still need a lossless last resort.
-                prepared.extend(sentence[start:start + limit]
-                                for start in range(0, len(sentence), limit))
+                prepared.extend(
+                    sentence[start : start + limit] for start in range(0, len(sentence), limit)
+                )
                 continue
             current = []
             length = 0
@@ -279,8 +282,9 @@ def split_for_kokoro(lines, limit=KOKORO_CHUNK_CHARACTERS):
                     if current:
                         prepared.append(" ".join(current))
                         current, length = [], 0
-                    prepared.extend(word[start:start + limit]
-                                    for start in range(0, len(word), limit))
+                    prepared.extend(
+                        word[start : start + limit] for start in range(0, len(word), limit)
+                    )
                     continue
                 if current and length + len(word) + 1 > limit:
                     prepared.append(" ".join(current))
@@ -298,19 +302,15 @@ def _request_audio(text, api_key, model, voice, timeout=TIMEOUT_SECONDS):
         "contents": [{"parts": [{"text": text}]}],
         "generationConfig": {
             "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {
-                    "prebuiltVoiceConfig": {"voiceName": voice}
-                }
-            },
+            "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice}}},
         },
     }
     request = urllib.request.Request(
         "%s/%s:generateContent" % (BASE_URL, model),
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json",
-                 "x-goog-api-key": api_key},
-        method="POST")
+        headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+        method="POST",
+    )
     with urllib.request.urlopen(request, timeout=timeout) as response:
         data = json.loads(response.read().decode("utf-8"))
     return extract_audio(data)
@@ -333,7 +333,8 @@ def extract_audio(data):
                 return base64.b64decode(inline["data"])
     raise SpeechError(
         "Gemini sent words back instead of speech. This happens now "
-        "and then, and trying again usually works.")
+        "and then, and trying again usually works."
+    )
 
 
 def mp3_encoder(bitrate=64, sample_rate=None, channels=1):
@@ -341,8 +342,7 @@ def mp3_encoder(bitrate=64, sample_rate=None, channels=1):
     try:
         import lameenc
     except ImportError:
-        raise SpeechError(
-            "This copy of the app cannot save MP3 files.")
+        raise SpeechError("This copy of the app cannot save MP3 files.")
     encoder = lameenc.Encoder()
     encoder.set_bit_rate(bitrate)
     encoder.set_in_sample_rate(sample_rate or SAMPLE_RATE)
@@ -382,21 +382,23 @@ def sample_voice(voice, settings, request=None):
     keys = [key for key in settings.get("gemini_api_keys", []) if key.strip()]
     if not keys:
         raise SpeechError(
-            "previewing a voice uses Gemini, so a Gemini API key is "
-            "needed in Settings.")
+            "previewing a voice uses Gemini, so a Gemini API key is needed in Settings."
+        )
     model = settings.get("tts_model") or DEFAULT_TTS_MODEL
-    speak = request or (
-        lambda text: _request_audio(text, keys[0], model, voice))
+    speak = request or (lambda text: _request_audio(text, keys[0], model, voice))
     return pcm_to_wav(speak(SAMPLE_TEXT))
 
 
 def sample_kokoro_voice(voice, language, request=None):
     """Generate a playable local sample in one Kokoro voice."""
     from . import kokoro
+
     try:
         pcm, rate, channels = (
-            request(kokoro.sample_text(language)) if request
-            else kokoro.speak(kokoro.sample_text(language), voice, language))
+            request(kokoro.sample_text(language))
+            if request
+            else kokoro.speak(kokoro.sample_text(language), voice, language)
+        )
     except kokoro.KokoroError as error:
         raise SpeechError(str(error))
     return pcm_to_wav(pcm, sample_rate=rate, channels=channels)
@@ -404,8 +406,7 @@ def sample_kokoro_voice(voice, language, request=None):
 
 def seconds_of(pcm, sample_rate=None, channels=1):
     """How long a stretch of PCM lasts, for progress reporting."""
-    return len(pcm) / float(
-        (sample_rate or SAMPLE_RATE) * SAMPLE_WIDTH * channels)
+    return len(pcm) / float((sample_rate or SAMPLE_RATE) * SAMPLE_WIDTH * channels)
 
 
 class Pacer:
@@ -457,13 +458,11 @@ def rate_limit_details(error):
     except Exception:
         return None, None, False, False
     message, retry_seconds, daily = api_client.parse_gemini_429(data)
-    delay = (min(300, max(1, int(retry_seconds)))
-             if retry_seconds else None)
+    delay = min(300, max(1, int(retry_seconds))) if retry_seconds else None
     quota = None
     for detail in (data.get("error") or {}).get("details") or []:
         for violation in detail.get("violations") or []:
-            identifier = (violation.get("quotaId")
-                          or violation.get("quotaMetric") or "")
+            identifier = violation.get("quotaId") or violation.get("quotaMetric") or ""
             if identifier:
                 quota = identifier
     return delay, quota, daily, api_client.gemini_allowance_is_zero(data)
@@ -494,8 +493,7 @@ def retry_delay_from(error):
     return None
 
 
-def _speak_with_retry(speak, text, keys, index, notify=None,
-                      cancel_check=None, pacer=None):
+def _speak_with_retry(speak, text, keys, index, notify=None, cancel_check=None, pacer=None):
     """One piece, retried. Returns PCM or raises the last failure.
 
     Two very different failures are handled here. The service answers
@@ -524,11 +522,14 @@ def _speak_with_retry(speak, text, keys, index, notify=None,
             wait = 3 * (attempt + 1)
             attempt += 1
         except urllib.error.HTTPError as error:
-            diagnostics.write("audio", "request refused",
-                              code=error.code, key_position=position + 1,
-                              piece=index + 1)
-            if error.code in (401, 403) and len(keys) > 1 and (
-                    not tried_every_key):
+            diagnostics.write(
+                "audio",
+                "request refused",
+                code=error.code,
+                key_position=position + 1,
+                piece=index + 1,
+            )
+            if error.code in (401, 403) and len(keys) > 1 and (not tried_every_key):
                 # One rejected key should not stop a book: the others
                 # may be fine. Only once they have all refused is this
                 # worth reporting as a key problem.
@@ -543,21 +544,24 @@ def _speak_with_retry(speak, text, keys, index, notify=None,
                 raise SpeechError(
                     "Gemini would not accept the request. Check that "
                     "your API key is correct and that it can use the "
-                    "chosen voice model.")
+                    "chosen voice model."
+                )
             if error.code == 429:
                 asked, quota, daily, unavailable = rate_limit_details(error)
                 if unavailable:
                     # Not an allowance that resets, so no reset time.
                     raise SpeechError(
                         "This voice model is not available on your API "
-                        "key. Choose another voice model in Settings.")
+                        "key. Choose another voice model in Settings."
+                    )
                 if daily:
                     # A daily allowance does not come back by waiting;
                     # it resets at midnight Pacific time.
                     raise SpeechError(
                         "Today's Gemini limit has been used up, so "
                         "nothing more can be read aloud today. It "
-                        "resets at midnight Pacific time.")
+                        "resets at midnight Pacific time."
+                    )
                 if len(keys) > 1 and not tried_every_key:
                     # Another project's key is instant relief, so try
                     # the others before sitting out a wait here. Only
@@ -575,19 +579,15 @@ def _speak_with_retry(speak, text, keys, index, notify=None,
                 rate_limited += 1
                 if pacer is not None:
                     pacer.slow_down()
-                last = SpeechError(
-                    "Gemini is limiting how often it will answer.")
+                last = SpeechError("Gemini is limiting how often it will answer.")
                 if notify:
-                    notify("Gemini is busy. Waiting %d seconds, then "
-                           "carrying on." % wait)
+                    notify("Gemini is busy. Waiting %d seconds, then carrying on." % wait)
             else:
-                last = SpeechError(
-                    "Gemini would not answer just then.")
+                last = SpeechError("Gemini would not answer just then.")
                 wait = 3 * (attempt + 1)
                 attempt += 1
         except Exception as error:
-            last = SpeechError(
-                "Part %d could not be read aloud: %s" % (index + 1, error))
+            last = SpeechError("Part %d could not be read aloud: %s" % (index + 1, error))
             wait = 3 * (attempt + 1)
             attempt += 1
         if not _wait(wait, cancel_check):
@@ -596,7 +596,8 @@ def _speak_with_retry(speak, text, keys, index, notify=None,
         raise SpeechError(
             "Gemini kept refusing, so the audio was not finished. A "
             "free Gemini account only allows a few requests a minute. "
-            "Waiting a while, or choosing fewer pages, usually works.")
+            "Waiting a while, or choosing fewer pages, usually works."
+        )
     raise last or SpeechError("Part %d could not be read aloud." % (index + 1))
 
 
@@ -604,26 +605,38 @@ def _temporary_audio_path(path):
     """A private file beside the destination, suitable for atomic replace."""
     folder = os.path.dirname(os.path.abspath(path))
     descriptor, temporary = tempfile.mkstemp(
-        prefix=".accessible-manga-audio-", suffix=".tmp", dir=folder)
+        prefix=".accessible-manga-audio-", suffix=".tmp", dir=folder
+    )
     os.close(descriptor)
     return temporary
 
 
-def _write_mp3_with_kokoro(book, path, settings, on_progress=None,
-                           cancel_check=None, request=None, workers=None,
-                           pages=None, save_partial_check=None):
+def _write_mp3_with_kokoro(
+    book,
+    path,
+    settings,
+    on_progress=None,
+    cancel_check=None,
+    request=None,
+    workers=None,
+    pages=None,
+    save_partial_check=None,
+):
     """Generate a book locally, streaming encoded data to a private file."""
     from . import kokoro
 
     lines = book_text(
-        book, show_panel_labels=bool(settings.get("show_panel_labels", True)),
+        book,
+        show_panel_labels=bool(settings.get("show_panel_labels", True)),
         pages=pages,
-        say_page_numbers=bool(settings.get("say_page_numbers", False)))
+        say_page_numbers=bool(settings.get("say_page_numbers", False)),
+    )
     if not lines:
         raise SpeechError("There are no processed pages in that range to read.")
     chunks = split_for_kokoro(lines, kokoro_chunk_size(lines))
     voice = settings.get("kokoro_voice") or kokoro.default_voice(
-        settings.get("kokoro_language", kokoro.DEFAULT_LANGUAGE))
+        settings.get("kokoro_language", kokoro.DEFAULT_LANGUAGE)
+    )
     language = settings.get("kokoro_language", kokoro.DEFAULT_LANGUAGE)
 
     if on_progress:
@@ -647,8 +660,7 @@ def _write_mp3_with_kokoro(book, path, settings, on_progress=None,
                 work_items.append(kokoro.phonemize(chunk, language, engine))
 
             def make(item):
-                return kokoro.synthesize_phonemes(
-                    item, voice, engine, cancel_check=cancel_check)
+                return kokoro.synthesize_phonemes(item, voice, engine, cancel_check=cancel_check)
     except kokoro.KokoroError as error:
         raise SpeechError(str(error))
 
@@ -688,23 +700,21 @@ def _write_mp3_with_kokoro(book, path, settings, on_progress=None,
                 except Exception as error:
                     for pending in futures:
                         pending.cancel()
-                    raise SpeechError(
-                        "Kokoro could not generate the audio: %s" % error)
+                    raise SpeechError("Kokoro could not generate the audio: %s" % error)
                 if encoder is None:
                     sample_rate, channels = rate, channel_count
-                    encoder = mp3_encoder(
-                        sample_rate=sample_rate, channels=channels)
+                    encoder = mp3_encoder(sample_rate=sample_rate, channels=channels)
                 elif rate != sample_rate or channel_count != channels:
-                    raise SpeechError(
-                        "Kokoro returned audio in inconsistent formats.")
+                    raise SpeechError("Kokoro returned audio in inconsistent formats.")
                 output.write(bytes(encoder.encode(pcm)))
                 duration += seconds_of(pcm, rate, channel_count)
                 completed = index
                 if on_progress:
                     on_progress(
-                        "%d percent read."
-                        % (index * 100 // len(work_items)),
-                        index, len(work_items) + 1)
+                        "%d percent read." % (index * 100 // len(work_items)),
+                        index,
+                        len(work_items) + 1,
+                    )
                 if cancel_check and cancel_check():
                     stopped = True
                     break
@@ -718,16 +728,14 @@ def _write_mp3_with_kokoro(book, path, settings, on_progress=None,
                 keep = bool(save_partial_check and save_partial_check())
                 if keep and encoder is not None and completed:
                     if on_progress:
-                        on_progress("Saving the completed audio.", completed,
-                                    len(work_items) + 1)
+                        on_progress("Saving the completed audio.", completed, len(work_items) + 1)
                     output.write(bytes(encoder.flush()))
                     publish = True
             else:
                 if encoder is None:
                     raise SpeechError("Kokoro did not generate any audio.")
                 if on_progress:
-                    on_progress("Saving the audio file.", len(work_items),
-                                len(work_items) + 1)
+                    on_progress("Saving the audio file.", len(work_items), len(work_items) + 1)
                 output.write(bytes(encoder.flush()))
                 publish = True
         if publish:
@@ -746,9 +754,17 @@ def _write_mp3_with_kokoro(book, path, settings, on_progress=None,
                 pass
 
 
-def write_mp3(book, path, settings, on_progress=None, cancel_check=None,
-              request=None, workers=None, pages=None,
-              save_partial_check=None):
+def write_mp3(
+    book,
+    path,
+    settings,
+    on_progress=None,
+    cancel_check=None,
+    request=None,
+    workers=None,
+    pages=None,
+    save_partial_check=None,
+):
     """Speak a whole book into one MP3 file.
 
     on_progress(message, done, total) is called as pieces finish.
@@ -767,15 +783,23 @@ def write_mp3(book, path, settings, on_progress=None, cancel_check=None,
     engine = settings.get("tts_engine", ENGINE_GEMINI)
     if engine == ENGINE_KOKORO:
         return _write_mp3_with_kokoro(
-            book, path, settings, on_progress, cancel_check,
-            request=request, workers=workers, pages=pages,
-            save_partial_check=save_partial_check)
+            book,
+            path,
+            settings,
+            on_progress,
+            cancel_check,
+            request=request,
+            workers=workers,
+            pages=pages,
+            save_partial_check=save_partial_check,
+        )
     keys = [key for key in settings.get("gemini_api_keys", []) if key.strip()]
     if not keys:
         raise SpeechError(
             "Reading a book aloud uses Gemini, so a Gemini API key is "
             "needed in Settings, even if you use another service for the "
-            "pages themselves.")
+            "pages themselves."
+        )
     model = settings.get("tts_model") or DEFAULT_TTS_MODEL
     voice = settings.get("tts_voice") or DEFAULT_VOICE
     if request is not None:
@@ -784,12 +808,13 @@ def write_mp3(book, path, settings, on_progress=None, cancel_check=None,
         speak = lambda text, key: _request_audio(text, key, model, voice)
 
     lines = book_text(
-        book, show_panel_labels=bool(settings.get("show_panel_labels", True)),
+        book,
+        show_panel_labels=bool(settings.get("show_panel_labels", True)),
         pages=pages,
-        say_page_numbers=bool(settings.get("say_page_numbers", False)))
+        say_page_numbers=bool(settings.get("say_page_numbers", False)),
+    )
     if not lines:
-        raise SpeechError(
-            "There are no processed pages in that range to read.")
+        raise SpeechError("There are no processed pages in that range to read.")
     chunks = split_for_speech(lines)
 
     # Allowances are counted per project, not per key, so extra keys
@@ -814,9 +839,14 @@ def write_mp3(book, path, settings, on_progress=None, cancel_check=None,
 
     def work(index):
         return index, _speak_with_retry(
-            speak, chunks[index], keys, index,
-            notify=announce, cancel_check=cancel_check,
-            pacer=pacer)
+            speak,
+            chunks[index],
+            keys,
+            index,
+            notify=announce,
+            cancel_check=cancel_check,
+            pacer=pacer,
+        )
 
     if on_progress:
         on_progress("Starting to read.", 0, len(chunks) + 1)
@@ -831,8 +861,8 @@ def write_mp3(book, path, settings, on_progress=None, cancel_check=None,
         with open(temporary, "wb") as output:
             while pending:
                 completed, _ = concurrent.futures.wait(
-                    pending, timeout=0.2,
-                    return_when=concurrent.futures.FIRST_COMPLETED)
+                    pending, timeout=0.2, return_when=concurrent.futures.FIRST_COMPLETED
+                )
                 for future in completed:
                     pending.remove(future)
                     try:
@@ -847,11 +877,9 @@ def write_mp3(book, path, settings, on_progress=None, cancel_check=None,
                     done += 1
                     if on_progress:
                         on_progress(
-                            "%d percent read."
-                            % (done * 100 // len(chunks)),
-                            done, len(chunks) + 1)
-                while (next_to_write < len(pieces)
-                       and pieces[next_to_write] is not None):
+                            "%d percent read." % (done * 100 // len(chunks)), done, len(chunks) + 1
+                        )
+                while next_to_write < len(pieces) and pieces[next_to_write] is not None:
                     pcm = pieces[next_to_write]
                     if encoder is None:
                         encoder = mp3_encoder()
@@ -869,21 +897,17 @@ def write_mp3(book, path, settings, on_progress=None, cancel_check=None,
                 keep = bool(save_partial_check and save_partial_check())
                 if keep and encoder is not None and next_to_write:
                     if on_progress:
-                        on_progress("Saving the completed audio.",
-                                    next_to_write, len(chunks) + 1)
+                        on_progress("Saving the completed audio.", next_to_write, len(chunks) + 1)
                     output.write(bytes(encoder.flush()))
                     publish = True
             elif failure is None:
                 if next_to_write != len(chunks):
-                    failure = SpeechError(
-                        "Some parts could not be read aloud.")
+                    failure = SpeechError("Some parts could not be read aloud.")
                 elif encoder is None:
-                    failure = SpeechError(
-                        "Gemini did not generate any audio.")
+                    failure = SpeechError("Gemini did not generate any audio.")
                 else:
                     if on_progress:
-                        on_progress("Saving the audio file.", len(chunks),
-                                    len(chunks) + 1)
+                        on_progress("Saving the audio file.", len(chunks), len(chunks) + 1)
                     output.write(bytes(encoder.flush()))
                     publish = True
 
@@ -898,9 +922,7 @@ def write_mp3(book, path, settings, on_progress=None, cancel_check=None,
         notifications.clear()
         for future in futures:
             future.cancel()
-        pool.shutdown(
-            wait=not (stopped or failure is not None),
-            cancel_futures=True)
+        pool.shutdown(wait=not (stopped or failure is not None), cancel_futures=True)
         if temporary:
             try:
                 os.remove(temporary)

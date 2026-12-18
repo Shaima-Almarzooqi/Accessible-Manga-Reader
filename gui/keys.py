@@ -22,15 +22,22 @@ except ImportError:
 
 UP_KEYS = frozenset({wx.WXK_UP, wx.WXK_NUMPAD_UP})
 DOWN_KEYS = frozenset({wx.WXK_DOWN, wx.WXK_NUMPAD_DOWN})
-HORIZONTAL_KEYS = frozenset({
-    wx.WXK_LEFT, wx.WXK_RIGHT, wx.WXK_NUMPAD_LEFT, wx.WXK_NUMPAD_RIGHT})
+HORIZONTAL_KEYS = frozenset({wx.WXK_LEFT, wx.WXK_RIGHT, wx.WXK_NUMPAD_LEFT, wx.WXK_NUMPAD_RIGHT})
 ARROW_KEYS = UP_KEYS | DOWN_KEYS | HORIZONTAL_KEYS
 
 # Controls with a legitimate internal use for arrow keys: never swallow
 # arrows while one of these has focus.
 ARROW_USING_CONTROLS = (
-    wx.TextCtrl, wx.ComboBox, wx.Choice, wx.ListBox, wx.CheckListBox,
-    wx.Notebook, wx.SpinCtrl, wx.SpinCtrlDouble, wx.Slider, wx.RadioBox,
+    wx.TextCtrl,
+    wx.ComboBox,
+    wx.Choice,
+    wx.ListBox,
+    wx.CheckListBox,
+    wx.Notebook,
+    wx.SpinCtrl,
+    wx.SpinCtrlDouble,
+    wx.Slider,
+    wx.RadioBox,
 ) + ((wx.html2.WebView,) if wx.html2 is not None else ())
 
 
@@ -41,8 +48,7 @@ ARROW_USING_CONTROLS = (
 COMPOSITE_ARROW_CONTROLS = (wx.RadioBox,)
 
 
-ACTIVATE_KEYS = frozenset({wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER,
-                           wx.WXK_SPACE})
+ACTIVATE_KEYS = frozenset({wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER, wx.WXK_SPACE})
 
 
 def activate_focused_button(event, focus):

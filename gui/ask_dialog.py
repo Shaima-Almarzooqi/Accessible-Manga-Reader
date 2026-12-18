@@ -21,8 +21,9 @@ from . import keys as keyhelp
 class AskDialog(wx.Dialog):
     def __init__(self, parent, book, settings, current_page):
         title = "Ask about this page - %s" % (book.title or "Book")
-        super().__init__(parent, title=title, size=(640, 560),
-                         style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER)
+        super().__init__(
+            parent, title=title, size=(640, 560), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER
+        )
         self.book = book
         self.settings = settings
         self.current_page = current_page
@@ -35,29 +36,33 @@ class AskDialog(wx.Dialog):
         sizer = wx.BoxSizer(wx.VERTICAL)
 
         sizer.Add(wx.StaticText(self, label="&Question:"), 0, wx.ALL, 6)
-        self.question = wx.TextCtrl(self, style=wx.TE_MULTILINE,
-                                    size=(-1, 70))
+        self.question = wx.TextCtrl(self, style=wx.TE_MULTILINE, size=(-1, 70))
         sizer.Add(self.question, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
 
         self.scope = wx.RadioBox(
-            self, label="Pages to look at",
-            choices=["This page (page %d)" % current_page,
-                     "This page plus the previous and next",
-                     "A page range (at most %d pages)" % ask.MAX_ASK_PAGES],
-            majorDimension=1, style=wx.RA_SPECIFY_COLS)
+            self,
+            label="Pages to look at",
+            choices=[
+                "This page (page %d)" % current_page,
+                "This page plus the previous and next",
+                "A page range (at most %d pages)" % ask.MAX_ASK_PAGES,
+            ],
+            majorDimension=1,
+            style=wx.RA_SPECIFY_COLS,
+        )
         sizer.Add(self.scope, 0, wx.EXPAND | wx.ALL, 6)
         self.scope.Bind(wx.EVT_RADIOBOX, self._on_scope)
 
         range_row = wx.BoxSizer(wx.HORIZONTAL)
-        range_row.Add(wx.StaticText(self, label="&From page:"), 0,
-                      wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4)
-        self.range_from = wx.SpinCtrl(
-            self, min=1, max=book.page_count, initial=current_page)
+        range_row.Add(
+            wx.StaticText(self, label="&From page:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4
+        )
+        self.range_from = wx.SpinCtrl(self, min=1, max=book.page_count, initial=current_page)
         range_row.Add(self.range_from, 0, wx.RIGHT, 10)
-        range_row.Add(wx.StaticText(self, label="&To page:"), 0,
-                      wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4)
-        self.range_to = wx.SpinCtrl(
-            self, min=1, max=book.page_count, initial=current_page)
+        range_row.Add(
+            wx.StaticText(self, label="&To page:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4
+        )
+        self.range_to = wx.SpinCtrl(self, min=1, max=book.page_count, initial=current_page)
         range_row.Add(self.range_to, 0)
         sizer.Add(range_row, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 6)
         self.range_from.Enable(False)
@@ -75,13 +80,12 @@ class AskDialog(wx.Dialog):
         self.answers_text = None
         self.answers_view = make_web_view(self, "Answers")
         if self.answers_view is not None:
-            sizer.Add(self.answers_view, 1,
-                      wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
+            sizer.Add(self.answers_view, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
         else:
             self.answers_text = wx.TextCtrl(
-                self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2)
-            sizer.Add(self.answers_text, 1,
-                      wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
+                self, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_RICH2
+            )
+            sizer.Add(self.answers_text, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
 
         buttons = wx.BoxSizer(wx.HORIZONTAL)
         copy_button = wx.Button(self, label="&Copy answer")
@@ -112,8 +116,8 @@ class AskDialog(wx.Dialog):
             return
         if self.answers_view is not None:
             self.answers_view.SetPage(
-                ask.conversation_html(self.book.title or "Book",
-                                      self.history, self.pending), "")
+                ask.conversation_html(self.book.title or "Book", self.history, self.pending), ""
+            )
             return
         exchanges = self._exchanges()
         if not exchanges:
@@ -121,8 +125,7 @@ class AskDialog(wx.Dialog):
             return
         text = ""
         for index, (question, answer) in enumerate(exchanges, start=1):
-            text += "Question %d: %s\nAnswer: %s\n\n" % (
-                index, question, answer)
+            text += "Question %d: %s\nAnswer: %s\n\n" % (index, question, answer)
         self.answers_text.SetValue(text)
 
     # ----- asking ----------------------------------------------------------
@@ -148,15 +151,14 @@ class AskDialog(wx.Dialog):
         if selection == 0:
             return [self.current_page]
         if selection == 1:
-            pages = [self.current_page - 1, self.current_page,
-                     self.current_page + 1]
+            pages = [self.current_page - 1, self.current_page, self.current_page + 1]
             return [p for p in pages if 1 <= p <= self.book.page_count]
         start = self.range_from.GetValue()
         end = self.range_to.GetValue()
         if end < start:
             start, end = end, start
         pages = list(range(start, end + 1))
-        return pages[:ask.MAX_ASK_PAGES]
+        return pages[: ask.MAX_ASK_PAGES]
 
     def _abandon_request(self):
         if not self._busy:
@@ -189,17 +191,21 @@ class AskDialog(wx.Dialog):
         def worker():
             try:
                 answer = ask.ask_question(
-                    self.book, self.settings, question, pages,
-                    history=history, cancel_check=cancel.is_set)
+                    self.book,
+                    self.settings,
+                    question,
+                    pages,
+                    history=history,
+                    cancel_check=cancel.is_set,
+                )
             except api_client.ApiError as error:
-                wx.CallAfter(self._show_result, request_id, question,
-                             None, str(error))
+                wx.CallAfter(self._show_result, request_id, question, None, str(error))
             except Exception as error:
-                wx.CallAfter(self._show_result, request_id, question,
-                             None, "Unexpected error: %s" % error)
+                wx.CallAfter(
+                    self._show_result, request_id, question, None, "Unexpected error: %s" % error
+                )
             else:
-                wx.CallAfter(self._show_result, request_id, question,
-                             answer, None)
+                wx.CallAfter(self._show_result, request_id, question, answer, None)
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -221,11 +227,9 @@ class AskDialog(wx.Dialog):
         self._busy = False
         self.ask_button.SetLabel("&Ask")
         if error:
-            self.pending = (question, "This question could not be "
-                                      "answered. %s" % error)
+            self.pending = (question, "This question could not be answered. %s" % error)
             self._render()
-            wx.MessageBox(error, "Ask about this page",
-                          wx.OK | wx.ICON_ERROR, self)
+            wx.MessageBox(error, "Ask about this page", wx.OK | wx.ICON_ERROR, self)
             return
         self.history.append((question, answer))
         self.pending = None
@@ -238,8 +242,7 @@ class AskDialog(wx.Dialog):
         if not self.history:
             return
         if wx.TheClipboard.Open():
-            wx.TheClipboard.SetData(
-                wx.TextDataObject(self.history[-1][1]))
+            wx.TheClipboard.SetData(wx.TextDataObject(self.history[-1][1]))
             wx.TheClipboard.Close()
 
     def on_close_button(self, event):

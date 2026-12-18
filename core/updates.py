@@ -10,8 +10,7 @@ runs it on a background thread so startup is never blocked.
 
 from collections import namedtuple
 
-RELEASES_URL = ("https://api.github.com/repos/"
-                "Shaima-Almarzooqi/Accessible-Manga-Reader/releases")
+RELEASES_URL = "https://api.github.com/repos/Shaima-Almarzooqi/Accessible-Manga-Reader/releases"
 TIMEOUT_SECONDS = 5
 
 Update = namedtuple("Update", ["version", "notes", "url", "assets"])
@@ -73,13 +72,13 @@ def newest_release(releases, current_version, include_betas=True):
         name = item.get("name") or ""
         url = item.get("browser_download_url") or ""
         if name and url:
-            assets.append(Asset(name=name, url=url,
-                                size=int(item.get("size") or 0)))
+            assets.append(Asset(name=name, url=url, size=int(item.get("size") or 0)))
     return Update(
         version=".".join(str(part) for part in best_version),
         notes=best.get("body") or "",
         url=best.get("html_url") or "",
-        assets=assets)
+        assets=assets,
+    )
 
 
 def check_for_update(current_version, include_betas=True):
@@ -91,11 +90,10 @@ def check_for_update(current_version, include_betas=True):
         import requests
 
         response = requests.get(
-            RELEASES_URL, timeout=TIMEOUT_SECONDS,
-            headers={"Accept": "application/vnd.github+json"})
+            RELEASES_URL, timeout=TIMEOUT_SECONDS, headers={"Accept": "application/vnd.github+json"}
+        )
         if response.status_code != 200:
             return None
-        return newest_release(response.json(), current_version,
-                              include_betas=include_betas)
+        return newest_release(response.json(), current_version, include_betas=include_betas)
     except Exception:
         return None
