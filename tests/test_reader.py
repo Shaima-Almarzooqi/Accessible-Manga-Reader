@@ -13,7 +13,7 @@ from PIL import Image
 from core import app_settings, jobs, library
 from gui import html_view, processing_dialog
 from gui.ask_dialog import AskDialog
-from gui.reader_frame import ReaderFrame
+from gui.reader import ReaderFrame
 from gui.reprocess_dialog import SCOPE_RANGE, SCOPE_WHOLE_BOOK, ReprocessDialog
 
 from .conftest import (

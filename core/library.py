@@ -19,6 +19,7 @@ import json
 import os
 
 from . import config, diagnostics, series
+from .book_view import Place, WholeBook
 from .texts import tr
 
 
@@ -229,19 +230,8 @@ class Book:
     # ----- reading output ----------------------------------------------
 
     def full_text(self):
-        """Assemble the whole book as one readable text document."""
-        lines = []
-        if self.title:
-            lines.append(self.title)
-            lines.append("")
-        for n in range(1, self.page_count + 1):
-            # No decoration: a screen reader would read the equals
-            # signs aloud on every page turn.
-            lines.append(tr("library-page", n=n, page_count=self.page_count))
-            script = self.scripts.get(n)
-            lines.append(script if script else tr("common-page-not-processed"))
-            lines.append("")
-        return "\n".join(lines)
+        """The whole book as one text, as the reader shows it."""
+        return WholeBook(self, labels=True).text(Place(1))
 
 
 def script_style_of(book):

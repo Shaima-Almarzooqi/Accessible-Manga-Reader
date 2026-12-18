@@ -19,7 +19,6 @@ from gui import (
     contact_dialog,
     html_view,
     processing_dialog,
-    reader_frame,
     reading_options,
     reprocess_dialog,
     speech_window,
@@ -27,6 +26,7 @@ from gui import (
     update_download,
 )
 from gui.library import MainFrame
+from gui.reader import ReaderFrame
 from gui.settings import SettingsDialog
 
 from . import own_desktop
@@ -66,7 +66,7 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
     "ProcessingWindow": lambda book, settings: processing_dialog.ProcessingWindow(
         None, book, settings
     ),
-    "ReaderFrame": lambda book, settings: reader_frame.ReaderFrame(None, book, settings),
+    "ReaderFrame": lambda book, settings: ReaderFrame(None, book, settings),
     "ReadingOptionsDialog": lambda book, settings: reading_options.ReadingOptionsDialog(None, book),
     "ReprocessDialog": lambda book, settings: reprocess_dialog.ReprocessDialog(None, book),
     "SettingsDialog": lambda book, settings: SettingsDialog(None, settings),

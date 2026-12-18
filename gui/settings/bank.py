@@ -8,9 +8,8 @@ import wx
 from core import library, series
 from core.texts import tr
 from gui.character_bank import BooksDialog, CharactersDialog
+from gui.fields import button
 from gui.messages import ask, ask_text, tell
-
-from .fields import button
 
 
 class BankPage(wx.Panel):
@@ -28,7 +27,7 @@ class BankPage(wx.Panel):
             (tr("settings-rename-selected-series"), self.rename),
             (tr("settings-remove-selected-series"), self.remove),
         ):
-            button(self, sizer, text, press, space=wx.TOP)
+            sizer.Add(button(self, text, press), 0, wx.LEFT | wx.TOP, 6)
         self.SetSizer(sizer)
         self._show()
 

@@ -1,0 +1,156 @@
+"""Going through the text of a book."""
+
+from typing import TYPE_CHECKING
+
+import wx
+
+from core import app_settings, config, library
+from core.book_view import VIEWS, Place, WholeBook
+from core.texts import tr
+from gui.messages import ask_text, tell
+
+if TYPE_CHECKING:
+    from .window import ReaderFrame
+
+
+class Pages:
+    """The text on the screen, and the place in the book.
+
+    After every move the focus is in the text, with the caret where reading goes on. Page by
+    page that is a first line that says where you are.
+    """
+
+    def __init__(self, window: "ReaderFrame", field: wx.TextCtrl) -> None:
+        self.window = window
+        self.book, self.settings = window.book, window.settings
+        self.field = field
+        self.labels = self._labels_wanted()
+        page = min(max(1, self.book.last_page), max(1, self.book.page_count))
+        self._show_as(self.settings["reader_view"], Place(page))
+        if isinstance(self.view, WholeBook):
+            self._put_caret(min(self.book.last_position, field.GetLastPosition()))
+
+    def _labels_wanted(self) -> bool:
+        return bool(library.show_panel_labels_for(self.book, self.settings["show_panel_labels"]))
+
+    def reload(self) -> None:
+        """Take the text from the book again, and show the same page of it."""
+        self.labels = self._labels_wanted()
+        self._show_as(self.mode, Place(self.here.page))
+
+    def _show_as(self, mode: str, place: Place) -> None:
+        self.mode = mode
+        self.view = VIEWS[mode](self.book, self.labels)
+        if isinstance(self.view, WholeBook):
+            self.field.SetValue(self.view.text(place))
+            self.window.SetTitle(self._title())
+        self._go(place)
+
+    def _title(self, header: str = "") -> str:
+        where = f" ({header})" if header else ""
+        return f"{self.book.title or tr('common-book')}{where} - {config.APP_NAME}"
+
+    # Where the reader is.
+
+    @property
+    def here(self) -> Place:
+        if isinstance(self.view, WholeBook):
+            return Place(self.view.page_at(self.field.GetInsertionPoint()))
+        return self._place
+
+    def _go(self, place: Place | None) -> None:
+        if place is None:
+            wx.Bell()
+            return
+        self._place = place
+        if isinstance(self.view, WholeBook):
+            self._put_caret(self.view.starts.get(place.page, 0))
+        else:
+            self.field.SetValue(self.view.text(place))
+            self.field.SetInsertionPoint(0)
+            self.window.SetTitle(self._title(self.view.header(place)))
+        self.field.SetFocus()
+
+    def _put_caret(self, offset: int) -> None:
+        self.field.SetInsertionPoint(offset)
+        self.field.ShowPosition(offset)
+
+    def leave(self) -> None:
+        """Keep the place with the book, for the next time."""
+        self.book.last_page = self.here.page
+        if isinstance(self.view, WholeBook):
+            self.book.last_position = self.field.GetInsertionPoint()
+        else:
+            self.book.last_panel = self.here.panel
+
+    # Moving.
+
+    def next(self) -> None:
+        self._go(self.view.after(self.here))
+
+    def previous(self) -> None:
+        """In the whole book first back to the start of this page."""
+        here = self.here
+        if isinstance(self.view, WholeBook):
+            start = self.view.starts[here.page]
+            if here.page == 1 or self.field.GetInsertionPoint() > start:
+                self._go(here)
+                return
+        self._go(self.view.before(here))
+
+    def first(self) -> None:
+        self._go(Place(1))
+
+    def last(self) -> None:
+        self._go(Place(self.book.page_count))
+
+    def go_to(self) -> None:
+        title = tr("reader-go-page-title")
+        question = tr("reader-page-number", page_count=self.book.page_count)
+        typed = ask_text(self.window, question, title)
+        if typed is None:
+            return
+        if typed.isdecimal() and 1 <= int(typed) <= self.book.page_count:
+            self._go(Place(int(typed)))
+        else:
+            tell(self.window, tr("reader-no-such-page", typed=typed), title)
+
+    def find(self) -> None:
+        """From the caret on, and from the start of the book when there is no more."""
+        title = tr("reader-find-title")
+        if not isinstance(self.view, WholeBook):
+            tell(self.window, tr("reader-find-searches-whole-book"), title)
+            return
+        dialog = wx.TextEntryDialog(self.window, tr("reader-find-text"), title)
+        wanted = dialog.GetValue() if dialog.ShowModal() == wx.ID_OK else ""
+        dialog.Destroy()
+        if not wanted:
+            return
+        text = self.view.text(self.here).lower()
+        place = text.find(wanted.lower(), self.field.GetInsertionPoint() + 1)
+        if place < 0:
+            place = text.find(wanted.lower())
+        if place < 0:
+            tell(self.window, tr("reader-was-not-found", needle=wanted), title)
+            return
+        self._put_caret(place)
+        self.field.SetSelection(place, place + len(wanted))
+
+    # Another way to show it.
+
+    def show_as(self, mode: str) -> None:
+        if mode != self.mode:
+            self.settings["reader_view"] = mode
+            self._show_as(mode, Place(self.here.page))
+
+    def can_have_labels(self) -> bool:
+        return bool(library.script_style_of(self.book) != "story")
+
+    def toggle_labels(self) -> None:
+        if not self.can_have_labels():
+            wx.Bell()
+            return
+        self.labels = not self.labels
+        self.settings["show_panel_labels"] = self.labels
+        app_settings.save(self.settings)
+        self._show_as(self.mode, self.here)

@@ -210,6 +210,8 @@ def items(menu: Any) -> Iterator[Any]:
 
 
 def items_in_the_bar(frame: Any) -> list[Any]:
+    """What a reader finds there, with the ticks as they are when a menu opens."""
+    frame.ProcessEvent(wx.MenuEvent(wx.wxEVT_MENU_OPEN))
     return [item for menu, _title in frame.GetMenuBar().GetMenus() for item in items(menu)]
 
 

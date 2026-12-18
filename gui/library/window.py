@@ -7,13 +7,15 @@ import wx
 from core import app_settings, config, diagnostics, jobs
 from core.texts import tr
 from gui import appicon, keys
+from gui.commands import MenuBar
+from gui.fields import button
 from gui.messages import ask, tell
 from gui.settings import SettingsDialog
 
 from . import updating
 from .book_list import BookList
 from .importing import Importing
-from .menus import Menus
+from .menus import book_menu, file_menu, help_menu, menu_for
 from .reading import Reading
 from .shelf import Shelf
 
@@ -33,8 +35,14 @@ class MainFrame(wx.Frame):
         self.shelf = Shelf(self)
         self.importing = Importing(self)
         self._lay_out(panel, label)
-        self.menus = Menus(self)
-        self.menus.put_bar()
+        MenuBar(
+            self,
+            [
+                (tr("library-file"), file_menu(self)),
+                (tr("library-book"), book_menu(self)),
+                (tr("library-help"), help_menu(self)),
+            ],
+        )
         self._bind_keys()
 
         self.book_list.reload()
@@ -50,12 +58,8 @@ class MainFrame(wx.Frame):
 
     def _lay_out(self, panel: wx.Panel, label: wx.StaticText) -> None:
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        read = wx.Button(panel, label=tr("library-read"))
-        read.Bind(wx.EVT_BUTTON, lambda _event: self.reading.read())
-        process = wx.Button(panel, label=tr("library-process"))
-        process.Bind(wx.EVT_BUTTON, lambda _event: self.reading.process())
-        buttons.Add(read, 0, wx.RIGHT, 6)
-        buttons.Add(process, 0, wx.RIGHT, 6)
+        buttons.Add(button(panel, tr("library-read"), self.reading.read), 0, wx.RIGHT, 6)
+        buttons.Add(button(panel, tr("library-process"), self.reading.process), 0, wx.RIGHT, 6)
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(label, 0, wx.LEFT | wx.TOP, 8)
         sizer.Add(self.book_list, 1, wx.EXPAND | wx.ALL, 8)
@@ -107,7 +111,7 @@ class MainFrame(wx.Frame):
             event.Skip()
 
     def _on_context_menu(self, _event: wx.ContextMenuEvent) -> None:
-        if menu := self.menus.for_selection():
+        if menu := menu_for(self, self.book_list.selected()):
             self.book_list.PopupMenu(menu)
             menu.Destroy()
 

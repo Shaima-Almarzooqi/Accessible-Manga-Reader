@@ -11,7 +11,7 @@ from core.texts import tr
 from gui import busy, character_bank, reading_options
 from gui.messages import ask, tell
 from gui.processing_dialog import start_processing
-from gui.reader_frame import ReaderFrame
+from gui.reader import ReaderFrame
 from gui.reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
 
 if TYPE_CHECKING:

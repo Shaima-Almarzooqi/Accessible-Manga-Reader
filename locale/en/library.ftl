@@ -183,7 +183,6 @@ library-being-processed-right-now =
     '{ $title }' is being processed right now. Wait for it to finish, or cancel it in the processing window, before changing it.
 library-still-being-processed-only =
     '{ $title }' is still being processed. Only one book is processed at a time, so wait for it to finish or cancel it first.
-library-page = Page { $n } of { $page_count }
 library-no-pages = no pages
 library-pages =
     { $page_count ->

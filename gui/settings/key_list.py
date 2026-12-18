@@ -11,9 +11,8 @@ import wx
 
 from core.services import api_keys, catalog, connect
 from core.texts import tr
+from gui.fields import button, labelled
 from gui.messages import ask, ask_text, tell
-
-from .fields import button, labelled
 
 if TYPE_CHECKING:
     from .service import ServicePage
@@ -30,11 +29,19 @@ class KeyList:
             tr("settings-api-keys-service-when"),
             lambda parent: wx.ListBox(parent, size=(-1, 90), style=wx.LB_SINGLE),
         )
-        self.add_button = button(page, sizer, tr("settings-add-key"), self.add)
-        button(page, sizer, tr("settings-edit-selected-key"), self.edit)
-        button(page, sizer, tr("settings-remove-selected-key"), self.remove)
-        self.count_button = button(page, sizer, tr("settings-how-many-keys-saved"), self.count)
-        self.test_button = button(page, sizer, tr("settings-test-these-keys"), self.test)
+        self.add_button = button(page, tr("settings-add-key"), self.add)
+        edit_button = button(page, tr("settings-edit-selected-key"), self.edit)
+        remove_button = button(page, tr("settings-remove-selected-key"), self.remove)
+        self.count_button = button(page, tr("settings-how-many-keys-saved"), self.count)
+        self.test_button = button(page, tr("settings-test-these-keys"), self.test)
+        for each in (
+            self.add_button,
+            edit_button,
+            remove_button,
+            self.count_button,
+            self.test_button,
+        ):
+            sizer.Add(each, 0, wx.LEFT | wx.BOTTOM, 6)
 
     @property
     def keys(self) -> list[str]:

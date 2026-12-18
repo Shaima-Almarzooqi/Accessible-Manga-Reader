@@ -7,9 +7,8 @@ import wx
 
 from core import diagnostics, languages
 from core.texts import tr
+from gui.fields import OneOf, button, labelled
 from gui.messages import tell
-
-from .fields import OneOf, button, labelled
 
 VERBOSITY = {
     "concise": tr("settings-concise"),
@@ -66,7 +65,8 @@ class GeneralPage(wx.Panel):
         self._box("show_panel_labels", tr("settings-show-panel-numbers-positions"))
         self._box("converted_pages_one_page", tr("settings-show-page-at-time"))
         self._box("detailed_log", tr("settings-save-detailed-log"))
-        self.logs = button(self, self._sizer, tr("settings-open-log-folder"), self.open_logs)
+        self.logs = button(self, tr("settings-open-log-folder"), self.open_logs)
+        self._sizer.Add(self.logs, 0, wx.LEFT | wx.BOTTOM, 6)
         self._box("check_updates_on_start", tr("settings-check-updates-when-app"))
         self._box("include_beta_updates", tr("settings-include-beta-versions"))
         self.SetSizer(self._sizer)

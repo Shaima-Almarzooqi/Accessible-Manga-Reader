@@ -9,9 +9,9 @@ import wx
 from core.services import api_keys, catalog, connect
 from core.services.errors import ApiError
 from core.texts import tr
+from gui.fields import OneOf, button, labelled
 from gui.messages import complain, tell
 
-from .fields import OneOf, button, labelled
 from .key_list import KeyList
 
 
@@ -65,7 +65,8 @@ class ServicePage(wx.Panel):
             tr("settings-model"),
             lambda page: wx.ComboBox(page, style=wx.CB_DROPDOWN),
         )
-        button(self, sizer, tr("settings-refresh-model-list-from"), self.refresh_models)
+        refresh = button(self, tr("settings-refresh-model-list-from"), self.refresh_models)
+        sizer.Add(refresh, 0, wx.LEFT | wx.BOTTOM, 6)
         self.key_list = KeyList(self, sizer)
         self.pages = labelled(
             self,
