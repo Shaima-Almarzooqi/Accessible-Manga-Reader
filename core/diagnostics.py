@@ -174,7 +174,7 @@ def failure(area: str, event: str, error: BaseException, **fields: object) -> No
     write(area, event, error=type(error).__name__, detail=str(error)[:300], **fields)
     try:
         with _lock, open(_path, "a", encoding="utf-8") as handle:
-            handle.write(redact(traceback.format_exc()))
+            handle.write(redact("".join(traceback.format_exception(error))))
             handle.write("\n")
     except Exception:
         pass

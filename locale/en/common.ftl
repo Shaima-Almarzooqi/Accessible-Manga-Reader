@@ -29,3 +29,5 @@ common-images = Images
 common-all-files = All files
 common-html-files = HTML files
 common-comics = Manga files
+common-mistake-in-app =
+    Something went wrong in the app, so what you asked for may not have been done. If it happens again, choose Report a problem in the Help menu and mention this: { $error }
