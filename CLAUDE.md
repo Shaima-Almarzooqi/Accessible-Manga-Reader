@@ -63,6 +63,8 @@ Target, one package per capability:
     core/prompts/     build a request, read an answer, repair labels    done
     core/reading/     run: one run over a book; batches; bank: what the    done
                       series knows about its people; pictures of them
+    core/series/      the character bank: titles (which series), store    done
+                      (the file), people, notes
     core/library/     books and their order
     core/speech/      one interface, Gemini and Kokoro behind it, MP3 writing
     core/export/      one module per format over one shared document model
@@ -117,13 +119,13 @@ the app for what a reader can do, this file for architecture, rules and what is 
 3. Settings and data files.
 4. Prompts to data files.
 5. Services: one request loop.
-6. Reading: split `process_book`, then `series.py` (676 lines: names of series, saving, people, notes).
+6. Reading: split `process_book` and the character bank.
 7. Interface text.
 8. Windows: split `main_frame.py` and `settings_dialog.py`.
 9. Speech, export and update.
 10. The defects that remain, then the improvements, one commit each.
 
-Done: 1 to 5, and of 6 `process_book`.
+Done: 1 to 6.
 
 ## Defects
 

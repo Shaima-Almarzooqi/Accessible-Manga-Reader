@@ -69,7 +69,7 @@ class ReadingOptionsDialog(wx.Dialog):
         # A book that has been read already keeps its own answers. One
         # that has not takes whatever its series settled last time, so
         # a long series is set up once rather than once per volume.
-        remembered = series.options_of(series.load_series(book.series) if book.series else None)
+        remembered = series.load_series(book.series)["options"]
         chosen_style = self.started_style or remembered["script_style"] or "panel"
         instructions = book.user_instructions or remembered["user_instructions"]
         use_bank = (
@@ -176,7 +176,7 @@ class ReadingOptionsDialog(wx.Dialog):
             self.bank_state.SetLabel(describe_series(name))
             # A series the reader picked brings its own answers with it,
             # which is the point of remembering them.
-            remembered = series.options_of(series.load_series(name))
+            remembered = series.load_series(name)["options"]
             if remembered["script_style"] in STYLES and not self.started_style:
                 self.style.SetSelection(STYLES.index(remembered["script_style"]))
             self.use_bank.SetValue(bool(remembered["use_character_bank"]))

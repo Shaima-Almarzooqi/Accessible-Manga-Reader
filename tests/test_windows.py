@@ -32,8 +32,8 @@ UPDATE = updates.Update("9.9.9", "Better.", "https://example.com", [])
 ASSET = updates.Asset("app.zip", "https://example.com/app.zip", 1)
 
 
-def bank() -> dict[str, Any]:
-    record: dict[str, Any] = series.blank_series(SERIES)
+def bank() -> series.Series:
+    record = series.blank_series(SERIES)
     series.set_character(record, "Ann", "Red hair.")
     series.save_series(record)
     return record

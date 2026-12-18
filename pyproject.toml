@@ -17,7 +17,8 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "core/install.py" = ["PTH", "UP031"]
 "core/kokoro.py" = ["B904", "BLE001", "E501", "PTH", "RUF001", "SIM105", "UP031"]
 "core/library.py" = ["PTH", "SIM105", "UP031"]
-"core/series.py" = ["PTH", "RUF001", "UP031"]
+"core/series/notes.py" = ["RUF005"]
+"core/series/titles.py" = ["RUF001"]
 "core/tts.py" = ["B904", "BLE001", "E731", "PTH", "RUF001", "RUF059", "SIM105", "UP031"]
 "core/updates.py" = ["BLE001"]
 "gui/appicon.py" = ["BLE001", "PTH", "SIM105"]
@@ -46,8 +47,7 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "tests/test_keys.py" = ["RUF015"]
 "tests/test_kokoro.py" = ["PTH", "SIM115", "UP031"]
 "tests/test_library.py" = ["PTH", "RUF001", "RUF005", "RUF015", "UP031"]
-"tests/test_reading_bank.py" = ["E501"]
-"tests/test_series.py" = ["PTH", "UP031"]
+"tests/test_series_people.py" = ["E501"]
 "tests/test_tts.py" = ["PTH", "RUF059", "SIM115", "UP031"]
 "tests/test_updates.py" = ["UP031"]
 
@@ -68,7 +68,6 @@ module = [
     "core.jobs",
     "core.kokoro",
     "core.library",
-    "core.series",
     "core.tts",
     "core.updates",
     "gui.appicon",
@@ -101,7 +100,6 @@ module = [
     "tests.test_kokoro",
     "tests.test_library",
     "tests.test_main_frame",
-    "tests.test_series",
     "tests.test_speech_window",
     "tests.test_tts",
     "tests.test_updates",

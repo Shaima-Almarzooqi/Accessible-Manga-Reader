@@ -104,9 +104,10 @@ def test_somebody_gets_a_first_picture_and_keeps_it(page: str, app_data: Path) -
     first = add_pictures(record, "Volume 1", [seen("Vale"), seen("Vale")], {1: page})
     later = add_pictures(record, "Volume 2", [seen("Vale")], {1: page})
     assert (first, later) == (["Vale"], [])
-    (picture,) = series.find_character(record, "Vale")["pictures"]
+    (vale,) = record["characters"]
+    (picture,) = vale["pictures"]
     assert (picture["description"], picture["source"]) == ("pale coat", "Volume 1, page 1")
-    assert (Path(series.pictures_dir("Riverside Diary")) / picture["file"]).exists()
+    assert (series.pictures_dir("Riverside Diary") / picture["file"]).exists()
 
 
 def test_only_pages_that_were_sent_are_cut_and_no_more_than_six(page: str, app_data: Path) -> None:
@@ -119,5 +120,5 @@ def test_who_has_no_picture_yet() -> None:
     record = series.blank_series("Riverside Diary")
     series.set_character(record, "Vale", "")
     series.set_character(record, "Alcott", "")
-    record["characters"][0]["pictures"] = [{"file": "a.png"}]
+    series.add_picture(record, "Vale", "a.png")
     assert people_without_one(record, ["Vale", "Alcott", "Nobody Yet"]) == ["Alcott", "Nobody Yet"]

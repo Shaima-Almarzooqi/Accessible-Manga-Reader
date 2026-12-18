@@ -30,6 +30,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   asked again everywhere; before, that depended on the service, so a run could stop where another went on.
 - When a model answers with something else than a script, such as that it sees no image, the reader hears what
   it said. The whole answer is in the detailed log. Before, such pages "could not be parsed".
+- A file name with a long number in it no longer hangs the app: 24 digits took 3 seconds, and every one more
+  twice as long.
 - Pages are saved as soon as they come back. Before, stopping while a missing page or reference pictures were
   being asked for threw away a batch that was already paid for.
 - The pause between requests is kept after an answer that could not be read, since the service counts that
@@ -49,7 +51,7 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - The prompts are text files in `data/prompts/`, with the reason for a rule beside it. Models still get the
   same text, word for word.
 - Reading a book was one function of 400 lines. It is a package now, `core/reading`, with a module for the run,
-  the batches, the character bank and the reference pictures.
+  the batches, the character bank and the reference pictures. The bank itself is `core/series`.
 - The three service clients are one, with a small part per protocol. A service that speaks a known protocol is
   data: its name, address and the names of its models.
 - `quality/` measures how well a model reads a comic, on public-domain pages with known answers.

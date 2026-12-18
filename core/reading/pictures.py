@@ -82,17 +82,17 @@ def cut_out(page: str, box: tuple[float, float, float, float], target: Path) -> 
     return True
 
 
-def people_without_one(record: dict[str, Any], names: Iterable[str]) -> list[str]:
+def people_without_one(record: series.Series, names: Iterable[str]) -> list[str]:
     return [name for name in names if not _has_one(record, name)]
 
 
-def _has_one(record: dict[str, Any], name: str) -> bool:
+def _has_one(record: series.Series, name: str) -> bool:
     character = series.find_character(record, name)
-    return bool(character and character.get("pictures"))
+    return bool(character and character["pictures"])
 
 
 def add_pictures(
-    record: dict[str, Any],
+    record: series.Series,
     book_title: str,
     sightings: Iterable[Sighting],
     pages: Mapping[int, str],
@@ -101,7 +101,7 @@ def add_pictures(
 
     Whoever has a picture keeps it: the reader may have chosen it.
     """
-    folder = Path(series.pictures_dir(record["name"]))
+    folder = series.pictures_dir(record["name"])
     added: list[str] = []
     for seen in sightings:
         if len(added) == _MOST_AT_ONCE:

@@ -25,24 +25,24 @@ class Bank:
 
     @property
     def name(self) -> str:
-        return str(self.record["name"] or self.book.series)
+        return self.record["name"]
 
     def notes(self) -> str:
         """The book's own notes, with what only the series knows behind them."""
         if not self.record["characters"]:
             return self.book.character_notes
-        return str(series.notes_for_book(self.record, self.book.character_notes))
+        return series.notes_for_book(self.record, self.book.character_notes)
 
     def references(self) -> list[tuple[str, str, str]]:
         """The pictures to send, those of people this book has met first."""
         if not self.record["characters"]:
             return []
         met = series.names_in_notes(self.book.character_notes)
-        return list(series.pictures_for_prompt(self.record, names=met))
+        return series.pictures_for_prompt(self.record, met)
 
     def learn(self) -> list[str]:
         """Take over who the book has met. Returns the names that are new to the series."""
-        added = list(series.merge_notes(self.record, self.book.character_notes))
+        added = series.merge_notes(self.record, self.book.character_notes)
         if added:
             series.save_series(self.record)
         return added

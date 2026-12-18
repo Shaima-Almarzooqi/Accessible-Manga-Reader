@@ -47,7 +47,7 @@ def test_what_the_reader_chose_is_kept_with_the_book_and_the_series(
         True,
         "Call the dog Rex.",
     )
-    remembered = series.options_of(series.load_series(DIARY))
+    remembered = series.load_series(DIARY)["options"]
     assert remembered["script_style"] == "story"
     assert remembered["user_instructions"] == "Call the dog Rex."
 
