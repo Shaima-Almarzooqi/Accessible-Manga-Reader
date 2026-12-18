@@ -14,11 +14,7 @@ Two rules, applied through EVT_CHAR_HOOK in every window:
 """
 
 import wx
-
-try:
-    import wx.html2
-except ImportError:
-    wx.html2 = None
+import wx.html2
 
 UP_KEYS = frozenset({wx.WXK_UP, wx.WXK_NUMPAD_UP})
 DOWN_KEYS = frozenset({wx.WXK_DOWN, wx.WXK_NUMPAD_DOWN})
@@ -38,7 +34,8 @@ ARROW_USING_CONTROLS = (
     wx.SpinCtrlDouble,
     wx.Slider,
     wx.RadioBox,
-) + ((wx.html2.WebView,) if wx.html2 is not None else ())
+    wx.html2.WebView,
+)
 
 
 # Controls that Windows builds out of several native windows, so the
@@ -111,9 +108,7 @@ def consume_arrow_navigation(event: wx.KeyEvent, focus: wx.Window | None) -> boo
         # key we cannot account for is the dangerous choice: it left the
         # choices in the Reprocess and Ask dialogs unreachable.
         return False
-    if _needs_arrows(focus):
-        return False
-    return True
+    return not _needs_arrows(focus)
 
 
 def consume_list_arrow(event: wx.KeyEvent, listbox: wx.ListBox) -> bool:
@@ -142,8 +137,4 @@ def consume_list_arrow(event: wx.KeyEvent, listbox: wx.ListBox) -> bool:
     if not selections:
         return False
     index = selections[0]
-    if code in UP_KEYS and index <= 0:
-        return True
-    if code in DOWN_KEYS and index >= count - 1:
-        return True
-    return False
+    return index <= 0 if code in UP_KEYS else index >= count - 1

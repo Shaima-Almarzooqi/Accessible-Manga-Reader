@@ -14,9 +14,7 @@ reprocess-reprocess-whole-book-replaces =
        *[other] all { $processed_count } processed pages
     }.
 reprocess-reprocess-whole-book = Reprocess the whole book
-reprocess-only-has-pages-so =
-    '{ $title }' only has { $page_count ->
-        [one] { $page_count } page
-       *[other] { $page_count } pages
-    }, so there is no page { $first } to reprocess.
-reprocess-page-range = Page range
+reprocess-needs-images =
+    '{ $title }' has no stored page images (they were removed to free space), so it cannot be processed again. Delete the book and import the original file to reprocess.
+reprocess-not-read-yet =
+    Those pages have not been processed yet, so there is nothing to replace. Use Process in the library to work through the pages that are still waiting.

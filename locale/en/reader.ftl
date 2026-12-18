@@ -55,12 +55,4 @@ reader-pages-added =
         [one] { $added } page added, now { $first_new }. Process it now?
        *[other] { $added } pages added, now { $first_new } to { $page_count }. Process them now?
     }
-reader-reprocessing-needs-original-page =
-    Reprocessing needs the original page images, and this book's images were removed to free space. Delete the book and import the original file to reprocess it.
-reader-those-pages-have-not =
-    Those pages have not been processed yet, so there is nothing to replace.
 reader-html-view-of = { $title } - HTML view
-reader-could-not-create-html = Could not create the HTML view: { $error }
-reader-html-view-title = HTML view
-reader-built-html-view-not =
-    The built-in HTML view is not available on this system, so the document was opened in your web browser instead.

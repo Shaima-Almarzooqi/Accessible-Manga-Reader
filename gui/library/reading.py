@@ -6,13 +6,12 @@ import wx
 
 from core import library
 from core.library import Book
-from core.services import api_keys
 from core.texts import tr
 from gui import bank, busy, reading_options
 from gui.messages import ask, tell
-from gui.processing_dialog import start_processing
+from gui.processing import has_key, start_processing
 from gui.reader import ReaderFrame
-from gui.reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
+from gui.reprocess_dialog import clear_pages
 
 if TYPE_CHECKING:
     from .window import MainFrame
@@ -24,10 +23,6 @@ class Reading:
     def __init__(self, window: "MainFrame") -> None:
         self.window = window
         self.list = window.book_list
-
-    def has_key(self) -> bool:
-        settings = self.window.settings
-        return bool(api_keys.for_service(settings, settings["provider"]))
 
     # The reader.
 
@@ -78,9 +73,9 @@ class Reading:
         book = self.list.the_one()
         if not book or busy.any_book(self.window):
             return
-        if not self.has_key():
-            tell(self.window, tr("library-enter-api-key-settings"), tr("library-api-key-required"))
-        elif book.is_complete():
+        if not has_key(self.window, self.window.settings):
+            return
+        if book.is_complete():
             tell(self.window, tr("library-book-already-fully-processed"))
         elif not book.has_page_images():
             tell(self.window, tr("library-has-unprocessed-pages-but", title=book.title))
@@ -99,59 +94,30 @@ class Reading:
     def _start(self, book: Book, pages: list[int] | None = None) -> None:
         """In a window of its own, so another book can be read meanwhile."""
 
-        def closed(_result: object, read_now: bool) -> None:
+        def closed(read_now: bool) -> None:
             self.list.reload(select=book)
             if read_now:
                 self._open(book)
 
-        settings = library.processing_settings(book, self.window.settings)
-        if start_processing(self.window, book, settings, pages=pages, on_finished=closed):
+        if start_processing(self.window, book, self.window.settings, pages, closed):
             self.list.reload(select=book)
 
     def reprocess(self) -> None:
         """Read pages again that were read before."""
         book = self.list.the_one()
-        if not book or busy.this_book(self.window, book) or busy.any_book(self.window):
+        if not book:
             return
-        if not book.has_page_images():
-            tell(
-                self.window,
-                tr("library-has-no-stored-page", title=book.title),
-                tr("common-reprocess-pages"),
-            )
-        elif book.processed_count() == 0:
+        if book.processed_count() == 0:
             self.process()
-        elif not self.has_key():
-            tell(
-                self.window,
-                tr("library-enter-api-key-settings-first"),
-                tr("library-api-key-required"),
-            )
-        else:
-            dialog = ReprocessDialog(self.window, book, current_page=library.current_page_of(book))
-            chosen = dialog.ShowModal() == wx.ID_OK
-            scope, pages = dialog.scope, list(dialog.pages)
-            dialog.Destroy()
-            if chosen and scope == SCOPE_WHOLE_BOOK:
-                self._read_all_again(book)
-            elif chosen:
-                self._read_again(book, pages)
-
-    def _read_all_again(self, book: Book) -> None:
-        book.start_over()
-        book.save()
-        self.list.reload(select=book)
-        self.process()
-
-    def _read_again(self, book: Book, pages: list[int]) -> None:
-        """The character notes stay: in the middle of a book a model needs to know the cast."""
-        cleared = book.clear_pages(pages)
-        if not cleared:
-            tell(self.window, tr("library-those-pages-have-not"), tr("common-reprocess-pages"))
-            return
-        book.save()
-        self.list.reload(select=book)
-        self._start(book, cleared)
+        elif has_key(self.window, self.window.settings):
+            cleared = clear_pages(self.window, book, library.current_page_of(book))
+            if not cleared:
+                return
+            self.list.reload(select=book)
+            if cleared.whole:
+                self.process()
+            else:
+                self._start(book, cleared.pages)
 
     # What the model is told.
 

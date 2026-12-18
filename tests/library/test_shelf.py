@@ -48,7 +48,7 @@ def test_nothing_is_removed_while_it_is_read(
     questions: Questions,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    make_book("A")
+    make_book("A", read=1)
     monkeypatch.setattr(jobs.registry, "blocked_reason", lambda _book: "It is being read.")
     for label in ("Delete...", "Free up space (remove page images)...", "Reprocess pages..."):
         choose(open_app("A"), label)

@@ -17,7 +17,6 @@ from gui import (
     audio_dialog,
     contact_dialog,
     html_view,
-    processing_dialog,
     reading_options,
     reprocess_dialog,
     speech_window,
@@ -26,6 +25,7 @@ from gui import (
 )
 from gui import bank as bank_windows
 from gui.library import MainFrame
+from gui.processing import ProcessingWindow
 from gui.reader import ReaderFrame
 from gui.settings import SettingsDialog
 
@@ -63,12 +63,10 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
         None, UPDATE, ASSET, "folder"
     ),
     "UpdateDialog": lambda book, settings: update_dialog.UpdateDialog(None, UPDATE),
-    "ProcessingWindow": lambda book, settings: processing_dialog.ProcessingWindow(
-        None, book, settings
-    ),
+    "ProcessingWindow": lambda book, settings: ProcessingWindow(None, book, settings),
     "ReaderFrame": lambda book, settings: ReaderFrame(None, book, settings),
     "ReadingOptionsDialog": lambda book, settings: reading_options.ReadingOptionsDialog(None, book),
-    "ReprocessDialog": lambda book, settings: reprocess_dialog.ReprocessDialog(None, book),
+    "ReprocessDialog": lambda book, settings: reprocess_dialog.ReprocessDialog(None, book, 1),
     "SettingsDialog": lambda book, settings: SettingsDialog(None, settings),
     "AudioExportWindow": lambda book, settings: speech_window.AudioExportWindow(
         None, book, settings, "book.mp3"

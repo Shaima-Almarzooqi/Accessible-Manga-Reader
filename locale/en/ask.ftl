@@ -11,9 +11,6 @@ ask-ask = &Ask
 ask-answers = Answers
 ask-copy-answer = &Copy answer
 ask-close = Cl&ose
-ask-question-answer =
-    Question { $index }: { $question }
-    Answer: { $answer }
 ask-stop = &Stop
 ask-question-could-not-answered = This question could not be answered. { $error }
 ask-waiting-answer-usually-takes = Waiting for the answer. This usually takes a few seconds.

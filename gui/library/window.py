@@ -5,6 +5,7 @@ from collections.abc import Callable
 import wx
 
 from core import app_settings, config, diagnostics, jobs
+from core.services import api_keys
 from core.texts import tr
 from gui import appicon, keys
 from gui.commands import MenuBar
@@ -47,7 +48,7 @@ class MainFrame(wx.Frame):
 
         self.book_list.reload()
         self.book_list.SetFocus()
-        if not self.reading.has_key():
+        if not api_keys.for_service(self.settings, self.settings["provider"]):
             wx.CallAfter(
                 tell, self, tr("library-welcome-accessible-manga-reader"), tr("library-welcome")
             )

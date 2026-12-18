@@ -102,12 +102,6 @@ library-not-fully-processed-yet =
 library-remove-stored-page-images =
     Remove the stored page images of '{ $title }' to free about { $size_mb } MB? Reading is unaffected -- the text is kept. Processing it again later (for example Reprocess after changing settings) would require importing the original file again.
 library-removed-mb = Removed { $size_mb } MB.
-library-has-no-stored-page =
-    '{ $title }' has no stored page images (they were removed to free space), so it cannot be processed again. Delete the book and import the original file to reprocess.
-library-enter-api-key-settings-first =
-    Enter an API key in Settings first (File menu, then Settings, or Alt+S).
-library-those-pages-have-not =
-    Those pages have not been processed yet, so there is nothing to replace. Use Process to work through the pages that are still waiting.
 library-has-not-been-processed =
     '{ $title }' has not been processed yet, so there is nothing to read. Process it now?
 library-not-processed-yet = Not processed yet
@@ -138,10 +132,6 @@ library-about-text =
     Free software under the GNU General Public License, version 3 or later. It uses other people's work too: see THIRD-PARTY-NOTICES.md in the project for the full list and their licences.
 library-about-title = About { $app_name }
 library-user-manual-of = { $app_name } - User Manual
-library-could-not-open-manual = Could not open the manual: { $error }
-library-user-manual-title = User manual
-library-built-view-not-available =
-    The built-in view is not available on this system, so the manual was opened in your web browser instead.
 library-still-being-processed-update =
     '{ $current_title }' is still being processed. The update needs the app to close, so let it finish first.
 library-resume-processing-button = &Resume processing

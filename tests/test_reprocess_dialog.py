@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 import wx
 
-from gui.reprocess_dialog import SCOPE_RANGE, SCOPE_WHOLE_BOOK, ReprocessDialog
+from gui.reprocess_dialog import ReprocessDialog
 
 from .conftest import Keep, MakeBook, Questions, click, find
 
@@ -41,7 +41,7 @@ def test_it_proposes_the_page_that_is_open(dialog: Any, ended: list[int]) -> Non
         "The whole book",
     ]
     click(dialog, "Reprocess")
-    assert (dialog.scope, dialog.pages, ended) == (SCOPE_RANGE, [4], [wx.ID_OK])
+    assert (dialog.whole, dialog.pages, ended) == (False, [4], [wx.ID_OK])
 
 
 def test_the_numbers_say_what_is_chosen(dialog: Any) -> None:
@@ -64,7 +64,7 @@ def test_typing_a_number_means_a_range(
         type_in(end, number)
     assert find(dialog, "Pages to reprocess").GetSelection() == RANGE
     click(dialog, "Reprocess")
-    assert (dialog.scope, dialog.pages, ended) == (SCOPE_RANGE, pages, [wx.ID_OK])
+    assert (dialog.whole, dialog.pages, ended) == (False, pages, [wx.ID_OK])
 
 
 def test_the_whole_book_asks_once_more(dialog: Any, questions: Questions, ended: list[int]) -> None:
@@ -73,5 +73,5 @@ def test_the_whole_book_asks_once_more(dialog: Any, questions: Questions, ended:
     click(dialog, "Reprocess")
     assert ended == []
     click(dialog, "Reprocess")
-    assert (dialog.scope, ended) == (SCOPE_WHOLE_BOOK, [wx.ID_OK])
+    assert (dialog.whole, dialog.pages, ended) == (True, list(range(1, 10)), [wx.ID_OK])
     assert questions.asked[0] == "Reprocess the whole book? This replaces all 5 processed pages."

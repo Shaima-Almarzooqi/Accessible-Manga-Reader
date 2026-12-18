@@ -35,7 +35,7 @@ def runs(monkeypatch: pytest.MonkeyPatch) -> list[tuple[str, Any]]:
     """The books that processing was started for, with the pages that were chosen."""
     started: list[tuple[str, Any]] = []
 
-    def start(_parent: Any, book: Any, _settings: Any, pages: Any = None, **_rest: Any) -> bool:
+    def start(_parent: Any, book: Any, _settings: Any, pages: Any, _on_closed: Any) -> bool:
         started.append((book.title, pages))
         return True
 

@@ -6,7 +6,6 @@ processing-read-now = &Read now
 processing-page =
     Page { $number } of { $page_count }
     { $script }
-processing-converted-pages-none-yet = Con&verted pages: none yet
 processing-converted-pages-showing-page =
     Con&verted pages: showing page { $showing }, { $position } of { $order } converted
 processing-processing-percent = Processing { $title } - { $percent } percent

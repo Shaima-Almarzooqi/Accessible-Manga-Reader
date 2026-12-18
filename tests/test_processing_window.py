@@ -8,7 +8,7 @@ import wx
 
 from core import app_settings, jobs, reading
 from core.reading import ProcessResult
-from gui import processing_dialog
+from gui.processing import window as processing_window
 
 from .conftest import (
     Keep,
@@ -32,7 +32,7 @@ class Job:
         self.book = book
         self.threads = threads
         self.window: Any = None
-        self.ended: list[tuple[Any, bool]] = []
+        self.ended: list[bool] = []  # whether the reader wants to read the book now
         self.stopped: Callable[[], bool] = lambda: False
         self.say: Callable[[str, int, int], None] = lambda *_: None
         self.asked: Any = None
@@ -82,12 +82,12 @@ def open_job(
         chosen: Any = {**app_settings.load(), **settings}
         jobs.registry.start(job.book)
         job.window = keep(
-            processing_dialog.ProcessingWindow(
+            processing_window.ProcessingWindow(
                 None,
                 job.book,
                 chosen,
                 pages=pages,
-                on_finished=lambda result, read_now: job.ended.append((result, read_now)),
+                on_closed=job.ended.append,
             )
         )
         return job
@@ -208,7 +208,7 @@ def test_it_says_how_it_ended_and_offers_to_read(
     ]
     assert not jobs.registry.is_busy()
     click(job.window, "Read now")
-    assert job.ended == [(result, True)]
+    assert job.ended == [True]
 
 
 def test_without_a_page_there_is_nothing_to_read(open_job: OpenJob) -> None:
@@ -218,7 +218,7 @@ def test_without_a_page_there_is_nothing_to_read(open_job: OpenJob) -> None:
     assert not find(job.window, "Read now").IsShown()
     click(job.window, "Close")
     let_closed_windows_go()
-    assert (bool(job.window), [read for _result, read in job.ended]) == (False, [False])
+    assert (bool(job.window), job.ended) == (False, [False])
 
 
 def test_a_mistake_of_ours_ends_the_run_too(open_job: OpenJob) -> None:
@@ -241,7 +241,7 @@ def test_enter_does_what_is_offered(
     assert press_key(job.window, monkeypatch, wx.WXK_RETURN, focus=find(job.window, LOG))
     job.run()
     press_key(job.window, monkeypatch, wx.WXK_RETURN, focus=find(job.window, LOG))
-    assert [read for _result, read in job.ended] == [read_now]
+    assert job.ended == [read_now]
 
 
 # Stopping.
@@ -266,13 +266,13 @@ def test_cancel_first_stops_the_run_and_then_closes(
         assert job.log[-1].startswith("Cancelling. Progress so far is saved")
         assert job.ended == []
         cancel("Close now")
-        assert job.ended == [(None, False)]
+        assert job.ended == [False]
         job.say("Too late to hear.", 1, 3)
         return ProcessResult(cancelled=True)
 
     job.work = work
     job.run()
-    assert job.ended == [(None, False)]
+    assert job.ended == [False]
     assert not jobs.registry.is_busy()
 
 
@@ -292,7 +292,7 @@ def test_closing_the_window_while_it_runs_asks_first(
     job.work = work
     job.run()
     assert "'Harbour Lights' is still being processed. Stop it" in questions.asked[0]
-    assert (len(questions.asked), job.ended) == (2, [(None, False)])
+    assert (len(questions.asked), job.ended) == (2, [False])
 
 
 def test_closing_it_afterwards_asks_nothing(open_job: OpenJob) -> None:
@@ -312,9 +312,9 @@ def test_one_book_at_a_time(
     book, other = make_book("A"), make_book("B")
     settings = app_settings.load()
     try:
-        assert processing_dialog.start_processing(None, book, settings)
+        assert processing_window.start_processing(None, book, settings)
         assert jobs.registry.is_processing(book)
-        assert not processing_dialog.start_processing(None, other, settings)
+        assert not processing_window.start_processing(None, other, settings)
         assert "'A' is still being processed" in questions.asked[0]
     finally:
         jobs.registry.finish()

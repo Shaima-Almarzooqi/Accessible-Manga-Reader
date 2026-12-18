@@ -39,7 +39,7 @@ class PicturesDialog(Dialog):
             (tr("bank-remove-selected-picture"), self.remove),
         ):
             sizer.Add(button(panel, text, press), 0, wx.LEFT | wx.TOP, 8)
-        self.lay_out(panel, sizer, lambda: self.EndModal(wx.ID_OK), cancel=False)
+        self.lay_out(panel, sizer, lambda: self.EndModal(wx.ID_OK), cancel_label=None)
         self._show(0)
 
     @property

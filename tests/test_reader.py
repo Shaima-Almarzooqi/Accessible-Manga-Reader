@@ -1,6 +1,5 @@
 """The window a book is read in, used as a reader does: through its menus, keys and buttons."""
 
-import webbrowser
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
@@ -11,10 +10,11 @@ import wx
 from PIL import Image
 
 from core import app_settings, jobs, library
-from gui import html_view, processing_dialog
+from gui import html_view
 from gui.ask_dialog import AskDialog
+from gui.processing import window as processing_window
 from gui.reader import ReaderFrame
-from gui.reprocess_dialog import SCOPE_RANGE, SCOPE_WHOLE_BOOK, ReprocessDialog
+from gui.reprocess_dialog import A_RANGE, THE_WHOLE_BOOK, ReprocessDialog
 
 from .conftest import (
     Keep,
@@ -326,13 +326,13 @@ class Runs:
         self.finish: Callable[[], None] = lambda: None
 
     def window(
-        self, _parent: Any, book: Any, _settings: Any, pages: Any = None, on_finished: Any = None
+        self, _parent: Any, book: Any, _settings: Any, pages: Any, on_closed: Any
     ) -> MagicMock:
         self.started.append((book.title, pages))
 
         def finish() -> None:
             jobs.registry.finish()
-            on_finished(None, False)
+            on_closed(False)
 
         self.finish = finish
         return MagicMock()
@@ -341,7 +341,7 @@ class Runs:
 @pytest.fixture
 def runs(monkeypatch: pytest.MonkeyPatch) -> Iterator[Runs]:
     stand_in = Runs()
-    monkeypatch.setattr(processing_dialog, "ProcessingWindow", stand_in.window)
+    monkeypatch.setattr(processing_window, "ProcessingWindow", stand_in.window)
     yield stand_in
     jobs.registry.finish()
 
@@ -354,7 +354,8 @@ def reprocess(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[int]]:
     def answer(scope: int, pages: list[int], result: int = wx.ID_OK) -> list[int]:
         def show(dialog: Any) -> int:
             proposed.append(dialog.current_page)
-            dialog._scope, dialog.pages = scope, pages
+            dialog.scope.SetSelection(scope)
+            dialog.pages = pages
             return result
 
         monkeypatch.setattr(ReprocessDialog, "ShowModal", show)
@@ -372,7 +373,7 @@ def test_some_pages_are_read_again_and_shown(
     frame = open_reader()
     choose(frame, NEXT)
     book.character_notes = "Ann: red hair"
-    proposed = reprocess(SCOPE_RANGE, [2, 4])
+    proposed = reprocess(A_RANGE, [2, 4])
     choose(frame, AGAIN)
     assert (proposed, runs.started) == ([2], [("Harbour Lights", [2])])
     assert (sorted(book.scripts), book.character_notes) == ([1, 3], "Ann: red hair")
@@ -385,7 +386,7 @@ def test_some_pages_are_read_again_and_shown(
 def test_the_whole_book_is_read_again(
     open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
 ) -> None:
-    reprocess(SCOPE_WHOLE_BOOK, [])
+    reprocess(THE_WHOLE_BOOK, [])
     choose(open_reader(), AGAIN)
     assert (book.scripts, runs.started) == ({}, [("Harbour Lights", None)])
 
@@ -397,10 +398,10 @@ def test_nothing_is_read_again_when_there_is_nothing_to_replace(
     runs: Runs,
     reprocess: Callable[..., list[int]],
 ) -> None:
-    reprocess(SCOPE_RANGE, [1], wx.ID_CANCEL)
+    reprocess(A_RANGE, [1], wx.ID_CANCEL)
     choose(open_reader(), AGAIN)
     assert len(book.scripts) == 3
-    reprocess(SCOPE_RANGE, [4])
+    reprocess(A_RANGE, [4])
     choose(open_reader(), AGAIN)
     assert "have not been processed yet" in questions.asked[0]
     jobs.registry.start(book)
@@ -409,7 +410,7 @@ def test_nothing_is_read_again_when_there_is_nothing_to_replace(
     jobs.registry.finish()
     book.delete_page_images()
     choose(open_reader(), AGAIN)
-    assert "original page images" in questions.asked[2]
+    assert "no stored page images" in questions.asked[2]
     assert runs.started == []
 
 
@@ -476,7 +477,7 @@ def test_a_question_is_about_the_page_that_is_open(
 
 
 def test_the_book_opens_as_a_web_page(
-    open_reader: OpenReader, questions: Questions, monkeypatch: pytest.MonkeyPatch, book: Any
+    open_reader: OpenReader, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     opened: list[tuple[str, str]] = []
 
@@ -489,14 +490,6 @@ def test_the_book_opens_as_a_web_page(
     choose(open_reader(), "Open HTML view")
     click(open_reader(), "HTML view")
     assert opened == [("Harbour Lights - HTML view", "Harbour Lights.html")] * 2
-
-    monkeypatch.setattr(html_view, "HtmlViewFrame", MagicMock(side_effect=RuntimeError))
-    on_the_web: list[str] = []
-    monkeypatch.setattr(webbrowser, "open", on_the_web.append)
-    choose(open_reader(), "Open HTML view")
-    assert on_the_web[0].startswith("file:///")
-    assert "A door." in (Path(book.workspace) / "view.html").read_text(encoding="utf-8")
-    assert "opened in your web browser instead" in questions.asked[0]
 
 
 def test_the_export_button_offers_what_the_menu_does(
@@ -538,7 +531,7 @@ def test_reading_goes_on_at_the_same_line_when_other_pages_were_read_again(
     open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
 ) -> None:
     frame = open_reader()
-    reprocess(SCOPE_RANGE, [1])
+    reprocess(A_RANGE, [1])
     choose(frame, AGAIN)
     choose(frame, "Last page")
     choose(frame, PREVIOUS)
@@ -554,7 +547,7 @@ def test_a_story_stays_a_story_when_it_is_read_again(
     open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
 ) -> None:
     book.script_style = "story"
-    reprocess(SCOPE_WHOLE_BOOK, [])
+    reprocess(THE_WHOLE_BOOK, [])
     choose(open_reader(), AGAIN)
     assert library.processing_settings(book, {})["script_style"] == "story"
 
@@ -568,7 +561,7 @@ def test_a_page_that_was_read_again_starts_at_its_first_line(
     open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
 ) -> None:
     frame = open_reader()
-    reprocess(SCOPE_RANGE, [1])
+    reprocess(A_RANGE, [1])
     choose(frame, AGAIN)
     field(frame).SetInsertionPoint(len("Harbour Lights\n\nPage 1 of 4\n") + 3)
     book.scripts[1] = "Panel 1 (top): Another door."
@@ -583,7 +576,7 @@ def test_a_story_read_again_by_panel_gets_its_labels_back(
     book.script_style = "story"
     frame = open_reader()
     item = command(frame, LABELS)
-    reprocess(SCOPE_WHOLE_BOOK, [])
+    reprocess(THE_WHOLE_BOOK, [])
     choose(frame, AGAIN)
     book.script_style = "panel"
     assert not item.IsEnabled()

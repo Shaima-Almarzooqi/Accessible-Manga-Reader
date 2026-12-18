@@ -27,20 +27,26 @@ class Dialog(wx.Dialog):
             event.Skip()
 
     def lay_out(
-        self, panel: wx.Panel, sizer: wx.Sizer, ok: Callable[[], None], cancel: bool = True
+        self,
+        panel: wx.Panel,
+        sizer: wx.Sizer,
+        ok: Callable[[], None],
+        ok_label: str = "",
+        cancel_label: str | None = "",
     ) -> None:
-        """Put OK, and Cancel, below the rest and fit the window around it.
+        """Put OK and Cancel below the rest and fit the window around it.
 
         They belong to the panel, as the rest does. Buttons of the dialog itself look the
-        same there, but never get a key. Without Cancel, Escape presses OK.
+        same there, but never get a key. An empty label is the usual one. With None there is
+        no Cancel, and Escape presses OK.
         """
         buttons = wx.StdDialogButtonSizer()
-        ok_button = wx.Button(panel, wx.ID_OK)
+        ok_button = wx.Button(panel, wx.ID_OK, ok_label)
         ok_button.Bind(wx.EVT_BUTTON, lambda _event: ok())
         ok_button.SetDefault()
         buttons.AddButton(ok_button)
-        if cancel:
-            cancel_button = wx.Button(panel, wx.ID_CANCEL)
+        if cancel_label is not None:
+            cancel_button = wx.Button(panel, wx.ID_CANCEL, cancel_label)
             cancel_button.Bind(wx.EVT_BUTTON, lambda _event: self.EndModal(wx.ID_CANCEL))
             buttons.AddButton(cancel_button)
         buttons.Realize()
@@ -48,7 +54,7 @@ class Dialog(wx.Dialog):
         panel.SetSizer(sizer)
         sizer.SetSizeHints(self)
         self.SetAffirmativeId(wx.ID_OK)
-        self.SetEscapeId(wx.ID_CANCEL if cancel else wx.ID_OK)
+        self.SetEscapeId(wx.ID_OK if cancel_label is None else wx.ID_CANCEL)
 
 
 class WorkWindow(wx.Frame):

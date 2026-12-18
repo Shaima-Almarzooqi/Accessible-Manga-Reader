@@ -64,7 +64,7 @@ def test_a_bank_needs_a_series(
     dialog = keep(reading_options.ReadingOptionsDialog(None, make_book("01")))
     dialog.series_name.SetValue(name)
     dialog.use_bank.SetValue(True)
-    dialog.on_ok(None)
+    click(dialog, "Save")
     assert ended == closed_with
     assert questions.asked == ([] if name else ["Enter a series name to use a character bank."])
 
@@ -121,7 +121,7 @@ def test_cancel_changes_nothing(
         return result
 
     monkeypatch.setattr(reading_options.ReadingOptionsDialog, "ShowModal", choose)
-    assert reading_options.show(None, make_book("Volume 1"), before_processing=True) == style
+    assert reading_options.show(None, make_book("Volume 1"), before_processing=True) is bool(style)
     (saved,) = library.list_books()
     assert (saved.script_style, saved.series) == ((style, DIARY) if style else ("", ""))
 

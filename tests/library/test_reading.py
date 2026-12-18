@@ -7,9 +7,10 @@ import wx
 
 from core import jobs
 from gui import bank as bank_windows
-from gui import processing_dialog, reading_options
+from gui import reading_options
 from gui.library import reading
-from gui.reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
+from gui.processing import window as processing_window
+from gui.reprocess_dialog import A_RANGE, THE_WHOLE_BOOK, ReprocessDialog
 from tests.conftest import MakeBook, Questions, answers_with, choose
 
 from .conftest import OpenApp, only_book
@@ -121,19 +122,23 @@ def test_one_book_at_a_time(
 
 @pytest.fixture
 def reprocess(monkeypatch: pytest.MonkeyPatch) -> Any:
-    """The window that asks which pages. Closed at once with the pages it is given."""
-    window = MagicMock()
-    window.ShowModal.return_value = wx.ID_OK
-    window.scope, window.pages = SCOPE_WHOLE_BOOK, []
-    monkeypatch.setattr(reading, "ReprocessDialog", MagicMock(return_value=window))
-    return window
+    """Answers the window that asks which pages: all of them, unless the test says otherwise."""
+    answer = MagicMock(result=wx.ID_OK, scope=THE_WHOLE_BOOK, pages=[])
+
+    def show(dialog: Any) -> int:
+        dialog.scope.SetSelection(answer.scope)
+        dialog.pages = answer.pages
+        return int(answer.result)
+
+    monkeypatch.setattr(ReprocessDialog, "ShowModal", show)
+    return answer
 
 
 def test_some_pages_are_read_again_with_the_notes_kept(
     open_app: OpenApp, make_book: MakeBook, runs: list[Any], questions: Questions, reprocess: Any
 ) -> None:
     make_book("A", pages=4, read=3, character_notes="Ann: red hair")
-    reprocess.scope, reprocess.pages = "range", [2, 3]
+    reprocess.scope, reprocess.pages = A_RANGE, [2, 3]
     choose(open_app("A"), "Reprocess pages...")
     assert runs == [("A", [2, 3])]
     book = only_book()
@@ -163,7 +168,7 @@ def test_deciding_not_to_reprocess_changes_nothing(
     open_app: OpenApp, make_book: MakeBook, runs: list[Any], reprocess: Any
 ) -> None:
     make_book("A", pages=2, read=2)
-    reprocess.ShowModal.return_value = wx.ID_CANCEL
+    reprocess.result = wx.ID_CANCEL
     choose(open_app("A"), "Reprocess pages...")
     assert (len(only_book().scripts), runs) == (2, [])
 
@@ -238,18 +243,18 @@ def test_closing_the_reading_window_marks_the_book_and_can_open_it(
 ) -> None:
     """Processing goes on beside the library, which hears when it is done."""
     make_book("A", pages=2, read=1)
-    finish: list[Callable[..., None]] = []
+    finish: list[Callable[[bool], None]] = []
 
-    def start(_parent: Any, _book: Any, _settings: Any, pages: Any, on_finished: Any) -> bool:
-        finish.append(on_finished)
+    def start(_parent: Any, _book: Any, _settings: Any, _pages: Any, on_closed: Any) -> bool:
+        finish.append(on_closed)
         return True
 
     monkeypatch.setattr(reading, "start_processing", start)
     frame = open_app("A")
     choose(frame, "Process or resume")
-    finish[0](None, False)
+    finish[0](False)
     assert readers == []
-    finish[0](None, True)
+    finish[0](True)
     assert readers == ["A"]
 
 
@@ -314,11 +319,11 @@ def test_the_library_shows_that_the_reader_has_pages_read_again(
     open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def all_pages(dialog: Any) -> int:
-        dialog._scope = SCOPE_WHOLE_BOOK
+        dialog.scope.SetSelection(THE_WHOLE_BOOK)
         return int(wx.ID_OK)
 
     monkeypatch.setattr(wx.TopLevelWindow, "Show", lambda _window: True)
-    monkeypatch.setattr(processing_dialog, "ProcessingWindow", MagicMock())
+    monkeypatch.setattr(processing_window, "ProcessingWindow", MagicMock())
     monkeypatch.setattr(ReprocessDialog, "ShowModal", all_pages)
     make_book("A", pages=3, read=3)
     frame = open_app("A")
