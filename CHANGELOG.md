@@ -30,7 +30,13 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - The pause between requests also follows an answer that could not be read.
 - A mistake in the app itself is told and logged; before, the button seemed to do nothing.
 - OK in Settings brings the page with a wrong number to the front.
-- The email address in the contact window has a name.
+- The email address in the contact window and the text in the reader have a name.
+- A reader that was open while a key was added in Settings no longer wipes that key.
+- The reader opens at the panel where it was closed, and remembers the view that was chosen.
+- When pages were read again, the reader stays at the same line.
+- An emoji in the text no longer shifts the pages after it.
+- A story that is read again as a whole stays a story.
+- Changing the reading options of a book asks them once, and does not start reading a book that was never read.
 - When a model answers with something else than a script, you hear what it said.
 - Messages name the right service; one of your own was called OpenAI.
 - Refresh model list works with Together, and leaves out models that say they cannot see.

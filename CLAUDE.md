@@ -46,13 +46,16 @@ there, and `self_test.py` checks the packaged app from the inside.
     core/prompts/     build a request, read an answer, repair labels
     core/reading/     run: one run over a book; batches; bank and pictures: its people
     core/series/      the character bank: titles, store, people, notes
+    core/book_view.py the text of a book and the way through it: whole, by page, by panel
     data/             services, models and languages in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
     gui/library/      the main window: window (list and keys), menus (every command once), importing,
                       reading, shelf (keeping order), about (help), updating
-    gui/settings/     the settings window: dialog, a module per page, fields they are made of
-    gui/              every other window, one per module; bases, messages, busy, mistakes, keys and
-                      file_types are what they share
+    gui/reader/       the window a book is read in: window, pages (going through the text), work (all
+                      else that can be done with the book), menus
+    gui/settings/     the settings window: dialog, a module per page
+    gui/              every other window, one per module; bases, commands, fields, messages, busy,
+                      mistakes, keys and file_types are what they share
     quality/          measures how well a model reads; not shipped
 
 Not refactored yet is what `pyproject.toml` lists as an exception to ruff and mypy. A module leaves that list
@@ -79,9 +82,11 @@ when it is done, and a new one never joins it.
 
 Steps, each with its checks green, documents true and a push:
 
-8. Windows. The main window, Settings and what all windows share are done. Next `reader_frame.py` and
-   `character_bank.py`, each after tests that use the window, then the small ones that are still an exception
-   in `pyproject.toml`. Objects that hold each other, no mixins.
+8. Windows. The main window, the reader, Settings and what all windows share are done. Next
+   `character_bank.py`, after tests that use its windows, then the small ones that are still an exception in
+   `pyproject.toml`. Two things are still done both in the main window and in the reader: asking which pages to
+   read again, and opening a page in the browser when there is no web view. Objects that hold each other, no
+   mixins.
 9. Speech, export, import, library and update, a package each, with the windows that belong to them.
 10. The defects and improvements below.
 
@@ -108,7 +113,7 @@ Each in the step that touches its part, or in step 10.
 - An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.
 - Dependencies have no upper versions, so two builds of one commit can differ.
-- The text field in the reader has no name. `NAMELESS_SO_FAR`, `test_windows.py`.
+- Pages added to a book of images in the reader are shrunk by the defaults, not by the settings.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.
 - Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages.
