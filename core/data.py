@@ -8,5 +8,11 @@ from typing import Any
 FOLDER = Path(__file__).parent.parent / "data"
 
 
+def text(name: str) -> str:
+    """A text to send to a model, without the lines of comment, which start with #."""
+    lines = (FOLDER / f"{name}.txt").read_text(encoding="utf-8").splitlines()
+    return "\n".join(line for line in lines if not line.startswith("#"))
+
+
 def load(name: str) -> dict[str, Any]:
     return tomllib.loads((FOLDER / f"{name}.toml").read_text(encoding="utf-8"))

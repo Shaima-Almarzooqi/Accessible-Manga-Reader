@@ -132,19 +132,12 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
     settings = library.processing_settings(book, settings)
     script_style = settings["script_style"]
 
-    comic_type = settings.get("comic_type") or settings.get("reading_direction", "manga")
-    custom_prompt = ""
-    custom_map = settings.get("custom_prompts")
-    if isinstance(custom_map, dict):
-        resolved = {"rtl": "manga", "ltr": "western", "vertical": "webtoon"}.get(
-            comic_type, comic_type
-        )
-        custom_prompt = custom_map.get(resolved, "")
+    comic_type = settings["comic_type"]
     system_prompt = prompts.build_system_prompt(
         comic_type,
         settings["verbosity"],
         settings["output_language"],
-        custom_prompt=custom_prompt,
+        custom_prompt=settings["custom_prompts"].get(comic_type, ""),
         script_style=script_style,
     )
 
@@ -233,7 +226,7 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
                 result.pages_done,
                 total,
             )
-        text = "%s\n\nCHARACTER NOTES:\n%s" % (capture.PROMPT, notes_to_send())
+        text = "%s\n\nCHARACTER NOTES:\n%s" % (prompts.PICTURES, notes_to_send())
         content = api_client.build_content(batch, image_paths, text)
         try:
             answer = client.request_scripts(

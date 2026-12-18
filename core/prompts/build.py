@@ -1,0 +1,78 @@
+"""Puts a request together from the texts in data/prompts/ and what the reader chose."""
+
+from collections.abc import Sequence
+
+from core import data, languages
+
+from .labels import clean_character_notes
+
+COMIC_TYPES: dict[str, dict[str, str]] = data.load("prompts/comic_types")
+_CHOICES = data.load("prompts/choices")
+_MESSAGE = data.load("prompts/message")
+_SCRIPT = {"panel": data.text("prompts/panel"), "story": data.text("prompts/story")}
+_ASK = data.text("prompts/ask")
+
+# Asks where the characters are, to cut reference pictures from the page.
+PICTURES = data.text("prompts/pictures")
+
+
+def build_system_prompt(
+    comic_type: str,
+    verbosity: str,
+    output_language: str,
+    custom_prompt: str = "",
+    script_style: str = "panel",
+) -> str:
+    """How to turn pages into a script, for one kind of comic and one reader's choices."""
+    if output_language == languages.ORIGINAL:
+        language, rules = _CHOICES["original"]["name"], _CHOICES["original"]
+    else:
+        language, rules = output_language, _CHOICES["translated"]
+    extra = custom_prompt.strip()
+    return _SCRIPT[script_style].format(
+        **COMIC_TYPES[comic_type],
+        verbosity=_CHOICES["verbosity"][script_style][verbosity],
+        language=language,
+        language_rule=rules[script_style].format(language=language),
+        extra=f"\nADDITIONAL INSTRUCTIONS FOR THIS COMIC TYPE\n{extra}\n" if extra else "",
+    )
+
+
+def build_ask_system_prompt(comic_type: str, output_language: str) -> str:
+    """How to answer a reader's question about a page."""
+    return _ASK.format(**COMIC_TYPES[comic_type], language=output_language)
+
+
+def build_user_text(
+    page_numbers: Sequence[int],
+    character_notes: str,
+    book_title: str = "",
+    user_instructions: str = "",
+    script_style: str = "panel",
+    previous_ending: str = "",
+) -> str:
+    """The text that goes beside the page images."""
+    parts, result = _MESSAGE["parts"], _MESSAGE["result"][script_style]
+    notes = clean_character_notes(character_notes).strip()
+    ending = previous_ending.strip() if script_style == "story" else ""
+    chosen = [
+        parts["title"] if book_title else "",
+        parts["instructions"] if user_instructions.strip() else "",
+        parts["pages"],
+        parts["notes"] if notes else parts["no_notes"],
+        parts["previous_ending"] if ending else "",
+        parts["now"],
+    ]
+    return "\n\n".join(
+        part.format(
+            title=book_title,
+            instructions=user_instructions.strip(),
+            count=len(page_numbers),
+            numbers=", ".join(map(str, page_numbers)),
+            notes=notes,
+            ending=ending,
+            result=result,
+        )
+        for part in chosen
+        if part
+    )

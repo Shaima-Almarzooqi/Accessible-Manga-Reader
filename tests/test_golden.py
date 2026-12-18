@@ -26,14 +26,24 @@ PNG = bytes.fromhex("89504e470d0a1a0a")
 
 
 def system_prompt(comic_type: str, style: str, verbosity: str, language: str) -> str:
-    return str(prompts.build_system_prompt(comic_type, verbosity, language, script_style=style))
+    return prompts.build_system_prompt(comic_type, verbosity, language, script_style=style)
 
 
 def prompt_files() -> dict[str, str]:
-    """One readable prompt per comic type and style."""
+    """One readable prompt per comic type and style, and the two for other questions."""
+    asked = {
+        f"ask-{comic_type}.txt": prompts.build_ask_system_prompt(comic_type, "Dutch")
+        for comic_type in COMIC_TYPES
+    }
     return {
-        f"prompt-{comic_type}-{style}.txt": system_prompt(comic_type, style, "detailed", "English")
-        for comic_type, style in itertools.product(COMIC_TYPES, STYLES)
+        **asked,
+        "pictures.txt": prompts.PICTURES,
+        **{
+            f"prompt-{comic_type}-{style}.txt": system_prompt(
+                comic_type, style, "detailed", "English"
+            )
+            for comic_type, style in itertools.product(COMIC_TYPES, STYLES)
+        },
     }
 
 

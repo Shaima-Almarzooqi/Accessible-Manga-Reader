@@ -57,20 +57,25 @@ Target, one package per capability:
     core/services/    catalog (services and models), api_keys           done
                       ServiceClient with the one request loop; subclasses Gemini, Anthropic,
                       OpenAICompatible only build a payload and read an answer; key rotation
-    core/prompts/     build a request text, parse an answer
+    core/prompts/     build a request, read an answer, repair labels    done
     core/reading/     the run over a book: batches, page images, character bank, reference pictures
     core/library/     books and their order
     core/speech/      one interface, Gemini and Kokoro behind it, MP3 writing
     core/export/      one module per format over one shared document model
     core/update/      finding and installing a new version
     gui/              one window per module
-    data/             services.toml, models.toml, languages.toml; later prompts/
+    data/             services.toml, models.toml, languages.toml, prompts/   done
     tests/            mirrors core/, one file per module
     quality/          measures reading quality, not shipped
 
 Data files are TOML, read with `tomllib`; the rules an entry has to keep are in `tests/test_catalog.py`.
 Settings are a `TypedDict`: the same dictionary as in the file, but a misspelt key is a type error instead
 of a silent default. Their default values stay in `app_settings.py`, one place for name, type and value.
+
+Prompts are text files in `data/prompts/`, sent as they stand with the names in braces filled in. A line
+that starts with `#` is not sent: it says which mistake of a model the rule below it is there for. Write
+that down with every rule you add, and read it before you remove one. To change a prompt: edit the file,
+run `python -m tests.test_golden`, and read the difference in `tests/golden/`.
 
 **Interface text** leaves the code: one file per language in `locale/`, English included, looked up by
 key. Not gettext, which keeps the English sentence in the code. The format must handle plurals for
@@ -111,7 +116,7 @@ the app for what a reader can do, this file for architecture, rules and what is 
 9. Speech, export and update.
 10. The defects that remain, then the improvements, one commit each.
 
-Done: 1, 2 and 3.
+Done: 1 to 4.
 
 ## Defects
 
@@ -134,7 +139,7 @@ Who is who:
 6. The model that mixes people up also picks their reference picture. Nobody checks it and
    `capture.store` never replaces it, so one mistake is repeated through a whole series.
 7. The prompt tells the model to use names from the reader's own instructions before the story reveals
-   them: a spoiler. `prompts.build_system_prompt`, CHARACTER CONSISTENCY.
+   them: a spoiler. `data/prompts/panel.txt`, CHARACTER CONSISTENCY.
 
 Pages:
 
@@ -142,6 +147,7 @@ Pages:
    39% of its size, and a webtoon strip of 800 x 12000 becomes 104 x 1567: unreadable. `extract`.
 9. A page image with a transparent background turns black, lettering included. `extract`.
 10. The western prompt says such comics are usually in full colour; many are not.
+    `data/prompts/comic_types.toml`.
 
 Services:
 
@@ -169,6 +175,12 @@ The app itself:
     first suspects are loading every book's scripts to fill the library list, and one rich edit control
     holding the whole book.
 
+Prompts:
+
+21. The rules for balloons tell the model to "use the <THINKING> form". Only the panel prompt explains that
+    form; the story prompt and the one for questions get the same rules without it. An expected failure in
+    `tests/test_prompt_build.py`.
+
 ## Improvements
 
 In order of expected gain for a reader; each is judged with the quality run before and after.
@@ -188,8 +200,8 @@ In order of expected gain for a reader; each is judged with the quality run befo
    accepts, a long strip in overlapping pieces, small panels enlarged.
 7. **Test this model** in Settings: send a picture with a known word and say whether the model can see.
 8. **Pay less.** Prompt caching for the fixed part, batch requests for whole books, and show what a book cost.
-9. **Structured answers** (JSON by schema) where a service supports it, instead of parsing labels from text. A
-   whole family of label repairs in `prompts` would go.
+9. **Structured answers** (JSON by schema) where a service supports it, instead of parsing labels from text.
+   `core/prompts/labels.py` would go.
 10. **Choose pages** before the first processing, to skip adverts and an author's notes that spoil later parts.
 11. **EPUB as input**, since shops sell comics as EPUB; together with CBR, only if readers ask.
 12. More services in the list of known addresses, with the name of their key variable: data only.

@@ -1,7 +1,7 @@
 import os
 import unittest
 
-from core import app_settings, library, prompts
+from core import app_settings, library
 from tests.helpers import WorkspaceTestCase, make_test_image
 
 
@@ -17,17 +17,6 @@ class TestAskFeature(WorkspaceTestCase):
         book.scripts = {1: "Panel 1 (top right): A door.", 2: "Panel 1 (top right): A key."}
         book.character_notes = "Aiko: short dark hair."
         return book
-
-    def test_ask_system_prompt_is_grounded_and_localised(self):
-        from core import ask
-
-        settings = dict(app_settings.DEFAULTS)
-        settings["output_language"] = "Arabic"
-        prompt = ask.build_ask_system_prompt(settings)
-        self.assertIn("blind reader's question", prompt)
-        self.assertIn("say so plainly rather than guessing", prompt)
-        self.assertIn("Answer in Arabic", prompt)
-        self.assertIn("RIGHT-TO-LEFT", prompt)  # default comic type
 
     def test_ask_content_includes_context_and_images(self):
         from core import ask
@@ -111,12 +100,6 @@ class TestAskAnswerFormatting(unittest.TestCase):
         # The newest heading also carries the jump anchor.
         self.assertIn("Question 2: Q two?</h2>", doc)
 
-    def test_ask_prompt_forbids_markdown(self):
-        from core import ask
-
-        prompt = ask.build_ask_system_prompt(dict(app_settings.DEFAULTS))
-        self.assertIn("do not use Markdown", prompt)
-
 
 class TestAskConversationDocument(unittest.TestCase):
     """The document the Ask window shows: questions and answers are both
@@ -168,35 +151,3 @@ class TestAskConversationDocument(unittest.TestCase):
         self.assertIn("<body>", doc)
         self.assertNotIn("onload", doc)
         self.assertNotIn("tabindex", doc)
-
-
-class TestAskInheritsTailRules(unittest.TestCase):
-    def _settings(self, comic_type="manga"):
-        return {"comic_type": comic_type, "output_language": "English"}
-
-    def test_ask_prompt_carries_tail_rules(self):
-        from core import ask
-
-        for comic_type in ("manga", "manhwa", "webtoon", "western"):
-            prompt = ask.build_ask_system_prompt(self._settings(comic_type))
-            self.assertIn(prompts.TAIL_TEXT[comic_type], prompt)
-
-    def test_ask_prompt_prefers_the_image_over_the_script(self):
-        from core import ask
-
-        prompt = ask.build_ask_system_prompt(self._settings())
-        self.assertIn("trust the page images", prompt)
-
-    def test_ask_prompt_does_not_encourage_unknown(self):
-        from core import ask
-
-        prompt = ask.build_ask_system_prompt(self._settings())
-        for phrase in ("rather than naming a likely", "cannot be established", "not a failure"):
-            self.assertNotIn(phrase, prompt)
-
-    def test_ask_prompt_still_localised_and_markdown_free(self):
-        from core import ask
-
-        prompt = ask.build_ask_system_prompt({"comic_type": "manga", "output_language": "Arabic"})
-        self.assertIn("Answer in Arabic", prompt)
-        self.assertIn("Markdown", prompt)

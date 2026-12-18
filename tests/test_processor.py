@@ -374,15 +374,12 @@ class TestMergedBatchRecovery(unittest.TestCase):
             )
         self.book = library.Book(self.tmp)
         self.book.detect_page_count()
-        self.settings = {
-            "service": "gemini",
-            "gemini_api_keys": ["k"],
-            "pages_per_request": 2,
-            "request_delay_seconds": 0,
-            "comic_type": "manga",
-            "verbosity": "detailed",
-            "output_language": "English",
-        }
+        self.settings = dict(
+            app_settings.DEFAULTS,
+            gemini_api_keys=["k"],
+            pages_per_request=2,
+            request_delay_seconds=0,
+        )
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)

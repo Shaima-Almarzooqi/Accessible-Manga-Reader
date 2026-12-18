@@ -21,7 +21,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "core/kokoro.py" = ["B904", "BLE001", "E501", "PTH", "RUF001", "SIM105", "UP031"]
 "core/library.py" = ["PTH", "SIM105", "UP031"]
 "core/processor.py" = ["B905", "BLE001", "RUF046", "UP031"]
-"core/prompts.py" = ["B905", "E501", "UP031"]
 "core/series.py" = ["PTH", "RUF001", "UP031"]
 "core/tts.py" = ["B904", "BLE001", "E731", "PTH", "RUF001", "RUF059", "SIM105", "UP031"]
 "core/updates.py" = ["BLE001"]
@@ -54,7 +53,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "tests/test_kokoro.py" = ["PTH", "SIM115", "UP031"]
 "tests/test_library.py" = ["PTH", "RUF001", "RUF005", "RUF015", "UP031"]
 "tests/test_processor.py" = ["PTH", "RUF059", "UP031"]
-"tests/test_prompts.py" = ["RUF005", "UP031"]
 "tests/test_series.py" = ["PTH", "UP031"]
 "tests/test_tts.py" = ["PTH", "RUF059", "SIM115", "UP031"]
 "tests/test_updates.py" = ["UP031"]
@@ -79,7 +77,6 @@ module = [
     "core.kokoro",
     "core.library",
     "core.processor",
-    "core.prompts",
     "core.series",
     "core.tts",
     "core.updates",
@@ -116,7 +113,6 @@ module = [
     "tests.test_library",
     "tests.test_main_frame",
     "tests.test_processor",
-    "tests.test_prompts",
     "tests.test_series",
     "tests.test_speech_window",
     "tests.test_tts",

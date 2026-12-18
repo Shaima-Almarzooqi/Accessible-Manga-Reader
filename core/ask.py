@@ -16,37 +16,6 @@ ASK_MAX_ATTEMPTS = 2
 ASK_INITIAL_BACKOFF = 4.0
 
 
-def build_ask_system_prompt(settings):
-    comic_type = settings.get("comic_type", "manga")
-    resolved = prompts.LEGACY_DIRECTION_MAP.get(comic_type, comic_type)
-    direction = prompts.COMIC_TYPE_TEXT.get(resolved, prompts.COMIC_TYPE_TEXT["manga"])
-    tails = prompts.TAIL_TEXT.get(resolved, prompts.TAIL_TEXT["manga"])
-    language = settings.get("output_language", "English")
-    return (
-        "You are answering a blind reader's question about specific comic "
-        "pages, which are attached as images. Ground every statement "
-        "strictly in what is visibly drawn on these pages; if the pages "
-        "do not show the answer, say so plainly rather than guessing. "
-        "Describe visual details in concrete terms a blind reader can "
-        "use, and tie each detail to where it appears (which page, which "
-        "panel, which character or object). Do not add interpretation or "
-        "commentary beyond what is asked. Write your answer as clear "
-        "flowing prose for a screen reader: do not use Markdown "
-        "formatting symbols such as asterisks, hash signs, pipes, or "
-        "horizontal rules. When walking through several panels, start "
-        "each panel on its own line with a short lead-in like 'Panel 2, "
-        "middle right:' in words. Answer in %s.\n\n"
-        "If the question is about who says or thinks something, settle "
-        "it from the bubble's tail, which is the artist's own mark of "
-        "the speaker and outranks which character sits nearest the "
-        "bubble. If this contradicts the existing script supplied "
-        "below, trust the page images and say so.\n\n"
-        "For reference, the pages follow these reading conventions:\n%s"
-        "\n\nHow speech is attached to a speaker in this kind of "
-        "comic:\n%s" % (language, direction, tails)
-    )
-
-
 def build_ask_content(book, page_numbers, question, history=None):
     """Assemble the provider-neutral content for one question."""
     parts = []
@@ -84,7 +53,9 @@ def ask_question(book, settings, question, page_numbers, history=None, cancel_ch
     client = api_client.set_retry_limits(
         api_client.create_client(settings), ASK_MAX_ATTEMPTS, ASK_INITIAL_BACKOFF
     )
-    system_prompt = build_ask_system_prompt(settings)
+    system_prompt = prompts.build_ask_system_prompt(
+        settings["comic_type"], settings["output_language"]
+    )
     content = build_ask_content(book, page_numbers, question, history)
     return client.request_scripts(system_prompt, content, cancel_check=cancel_check).strip()
 

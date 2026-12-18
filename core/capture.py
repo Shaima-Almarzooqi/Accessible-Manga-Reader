@@ -24,31 +24,6 @@ import re
 
 from . import diagnostics, series
 
-# Asked of the model. Plain and literal: every provider has to read it
-# the same way, and a vague instruction here produces boxes that crop
-# to the wrong thing.
-PROMPT = (
-    "Look at the pages and find each named character who is clearly "
-    "visible.\n\n"
-    "For each one, give a box around that character, preferring a "
-    "panel where the face is large, unobstructed and not covered by a "
-    "speech bubble.\n\n"
-    "Answer with JSON only, in this exact shape and nothing else:\n"
-    '[{"name": "character name", "page": 1, '
-    '"description": "a few words about how they look", '
-    '"box": [top, left, bottom, right]}]\n\n'
-    "Rules for the answer:\n"
-    "- Use the character names given in the character notes.\n"
-    "- box numbers are between 0 and 1000, measured from the top left "
-    "of that page.\n"
-    "- page is the page number the box is on.\n"
-    "- description is for a reader who cannot see the picture, so say "
-    "hair, clothing and build in a few words. Do not say the "
-    "character's name in it.\n"
-    "- Leave out anybody you cannot see clearly.\n"
-    "- If you can see nobody, answer with []."
-)
-
 MAX_PER_RUN = 6
 MIN_SIDE = 40  # pixels; smaller crops show nothing useful
 PADDING = 0.06  # a little room around the box

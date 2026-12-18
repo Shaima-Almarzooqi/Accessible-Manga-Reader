@@ -1,0 +1,22 @@
+# The text that goes beside the page images, one part per paragraph.
+
+# What the result is called in the parts below.
+[result]
+panel = "script"
+story = "story narration"
+
+[parts]
+title = "Book: {title}"
+instructions = """
+READER'S INSTRUCTIONS for this book. Follow them. They override your own judgement about how to write the {result}:
+{instructions}"""
+pages = """
+You are given {count} page image(s), in order: pages {numbers}. Produce EXACTLY {count} page section(s), one for each image, each opening with its own "=== PAGE n ===" line using exactly these page numbers: {numbers}. Never describe two images under a single page header, and never renumber from 1 -- even when consecutive pages continue the same scene, each image is a separate page and gets its own header."""
+notes = """
+CHARACTER NOTES so far:
+{notes}"""
+no_notes = "CHARACTER NOTES so far: (none yet -- this is the start of the book; introduce characters as they appear)"
+previous_ending = """
+PREVIOUS ENDING FOR CONTINUITY ONLY. Continue naturally from its final moment, but do not repeat, summarize, correct, or rewrite any of it:
+{ending}"""
+now = "Produce the {result} now."

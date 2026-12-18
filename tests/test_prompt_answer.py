@@ -1,0 +1,104 @@
+"""Reading a model's answer, and the panels in a script."""
+
+import pytest
+
+from core import prompts
+
+ANSWER = """=== PAGE 12 ===
+Panel 1 (top right): Two students at the school gate.
+Aiko: "You're late again!"
+Sound effect: zaaa -- wind through the trees
+
+=== PAGE 13 ===
+Panel 1 (full page): Silent. Kenta stares at the ground.
+
+=== CHARACTER NOTES ===
+LABELS: thinking, narration, sound effect, text
+Aiko: short dark hair, class representative."""
+
+SCRIPT = """Panel 1 (top right): A boy runs down the street.
+Aiko: "Wait for me!"
+Panel 2: Silent. She stops.
+The sign says Panel 3 is next."""
+
+
+def test_an_answer_becomes_a_script_per_page_and_the_notes() -> None:
+    scripts, notes = prompts.parse_response(ANSWER)
+    assert list(scripts) == [12, 13]
+    assert scripts[12].startswith("Panel 1 (top right): Two students")
+    assert scripts[12].endswith("wind through the trees")
+    assert scripts[13] == "Panel 1 (full page): Silent. Kenta stares at the ground."
+    assert notes.startswith("LABELS: thinking")
+    assert notes.endswith("class representative.")
+
+
+def test_notes_may_be_missing() -> None:
+    assert prompts.parse_response("=== PAGE 1 ===\nA cover.") == ({1: "A cover."}, "")
+
+
+def test_an_answer_without_pages_is_an_error() -> None:
+    with pytest.raises(ValueError, match="no page headers"):
+        prompts.parse_response("Sorry, I chatted instead of working.")
+
+
+def test_names_in_place_of_words_are_not_kept_in_the_notes() -> None:
+    names = "LABELS: <THINKING>, <NARRATION>, <SFX>, <TEXT>\nConan: a boy"
+    _, notes = prompts.parse_response(f"=== PAGE 1 ===\nA room.\n=== CHARACTER NOTES ===\n{names}")
+    assert notes == "Conan: a boy"
+
+
+@pytest.mark.parametrize(
+    ("reported", "before", "label"),
+    [
+        ("LABELS: denkt, verteller, geluid, tekst", "LABELS: a, b, c, d", "geluid"),
+        ("Conan: a boy", "LABELS: a, b, c, d", "c"),
+        ("Conan: a boy", "", "Sound effect"),
+    ],
+)
+def test_a_label_is_the_word_of_this_answer_then_of_the_book_then_english(
+    reported: str, before: str, label: str
+) -> None:
+    answer = f"=== PAGE 7 ===\n<SFX>: click\n=== CHARACTER NOTES ===\n{reported}"
+    scripts, _ = prompts.parse_response(answer, previous_notes=before)
+    assert scripts[7] == f"{label}: click"
+
+
+def test_a_script_is_split_into_panels_with_their_dialogue() -> None:
+    assert prompts.split_panels(SCRIPT) == [
+        'Panel 1 (top right): A boy runs down the street.\nAiko: "Wait for me!"',
+        "Panel 2: Silent. She stops.\nThe sign says Panel 3 is next.",
+    ]
+
+
+def test_text_before_the_first_panel_is_not_lost() -> None:
+    panels = prompts.split_panels(f"Cover of volume two.\n\n{SCRIPT}")
+    assert len(panels) == 2
+    assert panels[0].startswith("Cover of volume two.\nPanel 1 (top right):")
+
+
+def test_a_script_without_panels_is_one_piece() -> None:
+    assert prompts.split_panels(" A title page. ") == ["A title page."]
+    assert prompts.split_panels("   ") == []
+
+
+@pytest.mark.parametrize(
+    ("panel", "place"),
+    [
+        ("Panel 1 (top right): A gate.", "top right"),
+        ("\nPanel 3 ( bottom half ): A street.", "bottom half"),
+        ("Panel 1: A script from before places were given.", ""),
+        ("A cover.\nPanel 1 (center): A title.", ""),
+    ],
+)
+def test_the_place_of_a_panel(panel: str, place: str) -> None:
+    assert prompts.panel_position(panel) == place
+
+
+def test_a_story_reads_on_without_panel_numbers() -> None:
+    assert prompts.strip_panel_labels(f"Page 2 of 9\n{SCRIPT}") == (
+        "Page 2 of 9\n"
+        "A boy runs down the street.\n"
+        'Aiko: "Wait for me!"\n'
+        "Silent. She stops.\n"
+        "The sign says Panel 3 is next."
+    )

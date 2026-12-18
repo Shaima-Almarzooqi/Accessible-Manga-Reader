@@ -28,6 +28,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - The tests are split per module, and every window is opened and checked for names and working keys. No test
   can put a window on the screen.
 - Services, models and languages are data files in `data/` instead of code. Adding a model is one line there.
+- The prompts are text files in `data/prompts/`, with the reason for a rule beside it. Models still get the
+  same text, word for word.
 - `quality/` measures how well a model reads a comic, on public-domain pages with known answers.
   `quality/README.md` reports which models we tried and how they did.
 - Golden files hold what the app sends to a model, word for word, so a refactor cannot change it unnoticed.

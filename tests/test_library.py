@@ -23,6 +23,7 @@ class TestLibrary(WorkspaceTestCase):
         book = self._book_with_pages(3)
         book.scripts[1] = "Panel 1: something happens."
         book.character_notes = "Hero: red scarf."
+        book.user_instructions = "The main character is Yuki."
         book.script_style = "story"
         book.last_position = 42
         book.save()
@@ -32,6 +33,7 @@ class TestLibrary(WorkspaceTestCase):
         self.assertEqual(loaded.title, "Test Volume")
         self.assertEqual(loaded.scripts[1], "Panel 1: something happens.")
         self.assertEqual(loaded.character_notes, "Hero: red scarf.")
+        self.assertEqual(loaded.user_instructions, "The main character is Yuki.")
         self.assertEqual(loaded.script_style, "story")
         self.assertEqual(loaded.last_position, 42)
         self.assertEqual(loaded.page_count, 3)
@@ -43,6 +45,17 @@ class TestLibrary(WorkspaceTestCase):
         loaded = library.Book.load(self.workspace)
         self.assertEqual(loaded.script_style, "panel")
         self.assertEqual(library.script_style_of(loaded), "panel")
+
+    def test_a_book_keeps_one_style_whatever_the_settings_ask(self):
+        for style, scripts, asked, used in (
+            ("panel", {1: "Panel 1: A door."}, "story", "panel"),
+            ("story", {}, "panel", "story"),
+            ("", {}, "story", "panel"),
+        ):
+            book = self._book_with_pages(1)
+            book.script_style, book.scripts = style, scripts
+            settings = library.processing_settings(book, {"script_style": asked})
+            self.assertEqual(settings["script_style"], used)
 
     def test_resume_logic(self):
         book = self._book_with_pages(5)
