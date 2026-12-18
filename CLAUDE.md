@@ -51,6 +51,7 @@ there, and `self_test.py` checks the packaged app from the inside.
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
     gui/library/      the main window: window (list and keys), menus (every command once), importing,
                       reading, shelf (keeping order), about (help), updating
+    gui/bank/         the character bank: characters, pictures, books, choose (a series)
     gui/reader/       the window a book is read in: window, pages (going through the text), work (all
                       else that can be done with the book), menus
     gui/settings/     the settings window: dialog, a module per page
@@ -82,12 +83,12 @@ when it is done, and a new one never joins it.
 
 Steps, each with its checks green, documents true and a push:
 
-8. Windows. The main window, the reader, Settings and what all windows share are done. Next
-   `character_bank.py`, after tests that use its windows, then the small ones that are still an exception in
-   `pyproject.toml`. Two things are still done both in the main window and in the reader: asking which pages to
+8. Windows. The main window, the reader, Settings, the character bank and what all windows share are done. Next
+   the small ones that are still an exception in `pyproject.toml`, each after tests that use it. Two things are still done both in the main window and in the reader: asking which pages to
    read again, and opening a page in the browser when there is no web view. Objects that hold each other, no
    mixins.
-9. Speech, export, import, library and update, a package each, with the windows that belong to them.
+9. Speech, export, import, library and update, a package each, with the windows that belong to them. In the
+   library one `Book` per folder, shared by all who use it: see the defect about copies.
 10. The defects and improvements below.
 
 ### Defects
@@ -113,6 +114,9 @@ Each in the step that touches its part, or in step 10.
 - An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.
 - Dependencies have no upper versions, so two builds of one commit can differ.
+- Several windows and a run each hold a copy of a book, and saving writes all of it. So a book that is renamed
+  or moved while it is read gets its old title and place back.
+- A picture that is taken out of a character bank stays on disk.
 - Pages added to a book of images in the reader are shrunk by the defaults, not by the settings.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.

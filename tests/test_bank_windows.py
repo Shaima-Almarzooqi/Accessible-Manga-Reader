@@ -214,13 +214,24 @@ def photo(tmp_path: Path) -> Callable[[str], str]:
     return make
 
 
+@pytest.mark.parametrize(
+    ("typed", "line"),
+    [
+        ("With a hat", "With a hat, from your own pictures"),
+        ("", "No description, from your own pictures"),
+    ],
+)
 def test_a_picture_is_copied_to_the_bank_under_a_name_of_its_own(
-    pictures: Any, monkeypatch: pytest.MonkeyPatch, photo: Callable[[str], str]
+    pictures: Any,
+    monkeypatch: pytest.MonkeyPatch,
+    photo: Callable[[str], str],
+    typed: str,
+    line: str,
 ) -> None:
     answers_with(monkeypatch, "FileDialog", wx.ID_OK, GetPath=photo("one.jpg"))
-    typing(monkeypatch, "With a hat")
+    typing(monkeypatch, typed)
     click(pictures, "Add a picture")
-    assert listed(pictures)[-1] == "With a hat, from your own pictures"
+    assert listed(pictures)[-1] == line
     assert find(pictures, "Pictures of Ann Vale.").GetSelection() == 2
     added = pictures.record["characters"][0]["pictures"][-1]["file"]
     assert added != "one.jpg"
@@ -262,6 +273,11 @@ def test_without_a_picture_it_says_so(
 
 def test_only_a_close_button_still_answers_escape(pictures: Any) -> None:
     assert pictures.GetEscapeId() == wx.ID_OK
+
+
+def test_enter_in_a_list_presses_ok(pictures: Any, characters: Any) -> None:
+    """What wxWidgets does with the default button."""
+    assert [dialog.GetDefaultItem().GetId() for dialog in (pictures, characters)] == [wx.ID_OK] * 2
 
 
 # Which series a book belongs to.

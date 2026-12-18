@@ -36,6 +36,9 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - When pages were read again, the reader stays at the same line.
 - An emoji in the text no longer shifts the pages after it.
 - A story that is read again as a whole stays a story.
+- The character bank of a series stays closed while one of its books is read; what was typed there was lost.
+- Nobody in a character bank can get the name of somebody else there.
+- A picture put in front in a character bank stays there when more are added.
 - Changing the reading options of a book asks them once, and does not start reading a book that was never read.
 - When a model answers with something else than a script, you hear what it said.
 - Messages name the right service; one of your own was called OpenAI.

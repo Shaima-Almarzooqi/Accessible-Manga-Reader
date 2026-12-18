@@ -321,6 +321,16 @@ def test_without_a_selected_key_it_says_so(
     assert questions.asked == ["Choose a key from the list first."]
 
 
+def test_a_key_from_the_environment_cannot_be_removed_here(
+    open_settings: OpenSettings, questions: Questions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("GEMINI_API_KEY", "secret-1234")
+    dialog = open_settings(gemini_api_keys=[])
+    find(dialog, KEYS).SetSelection(0)
+    click(dialog, "Remove the selected key")
+    assert questions.asked == ["Choose a key from the list first."]
+
+
 def test_the_number_of_keys_names_every_service_and_the_environment(
     open_settings: OpenSettings, questions: Questions, monkeypatch: pytest.MonkeyPatch
 ) -> None:
