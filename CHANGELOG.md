@@ -30,6 +30,11 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   asked again everywhere; before, that depended on the service, so a run could stop where another went on.
 - When a model answers with something else than a script, such as that it sees no image, the reader hears what
   it said. The whole answer is in the detailed log. Before, such pages "could not be parsed".
+- The character bank knows people by name in every script. A name without Latin letters, such as an Arabic or
+  Japanese one, was added again after every request, with another paid request for pictures each time.
+- "The man" and "the old man" stay two people, and so do the Governor and the Governor's daughter. Only a real
+  name is recognised by a part of it.
+- The words a model chose for its labels are used when it separates them with an Arabic or Japanese comma.
 - A file name with a long number in it no longer hangs the app: 24 digits took 3 seconds, and every one more
   twice as long.
 - Pages are saved as soon as they come back. Before, stopping while a missing page or reference pictures were

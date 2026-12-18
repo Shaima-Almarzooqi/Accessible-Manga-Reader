@@ -4,6 +4,8 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
+# Meant where they stand: comics and their readers use more than ASCII.
+allowed-confusables = ["’", "–", "，"]
 
 # Debt: modules from before the refactor. A module leaves this list when its
 # package is refactored, and never returns. New files get no exceptions. Named
@@ -17,8 +19,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "core/install.py" = ["PTH", "UP031"]
 "core/kokoro.py" = ["B904", "BLE001", "E501", "PTH", "RUF001", "SIM105", "UP031"]
 "core/library.py" = ["PTH", "SIM105", "UP031"]
-"core/series/notes.py" = ["RUF005"]
-"core/series/titles.py" = ["RUF001"]
 "core/tts.py" = ["B904", "BLE001", "E731", "PTH", "RUF001", "RUF059", "SIM105", "UP031"]
 "core/updates.py" = ["BLE001"]
 "gui/appicon.py" = ["BLE001", "PTH", "SIM105"]
@@ -47,7 +47,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "tests/test_keys.py" = ["RUF015"]
 "tests/test_kokoro.py" = ["PTH", "SIM115", "UP031"]
 "tests/test_library.py" = ["PTH", "RUF001", "RUF005", "RUF015", "UP031"]
-"tests/test_series_people.py" = ["E501"]
 "tests/test_tts.py" = ["PTH", "RUF059", "SIM115", "UP031"]
 "tests/test_updates.py" = ["UP031"]
 

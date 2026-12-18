@@ -1,6 +1,7 @@
 """The people in a bank: finding one by any of their names, and their pictures."""
 
 import re
+import unicodedata
 from collections.abc import Iterable
 
 from .store import Character, Picture, Series, pictures_dir
@@ -14,13 +15,39 @@ PICTURES_SENT = 12
 
 
 def _words(name: str) -> frozenset[str]:
-    return frozenset(word for word in re.split(r"[^A-Za-z0-9]+", name.lower()) if word)
+    """The words of a name in any script, without capitals and accents.
+
+    An apostrophe is part of a word: the Governor's daughter is not the Governor.
+    """
+    letters = unicodedata.normalize("NFKD", name.casefold().replace("’", "'"))
+    plain = re.sub("[\u0300-\u036f]", "", letters)
+    spaced = (letter if _in_a_word(letter) else " " for letter in plain)
+    return frozenset(word.strip("'") for word in "".join(spaced).split()) - {""}
+
+
+def _in_a_word(letter: str) -> bool:
+    # Letters, marks and numbers. Many scripts write a vowel as a mark.
+    return letter == "'" or unicodedata.category(letter)[0] in "LMN"
+
+
+def is_proper_name(name: str) -> bool:
+    """Whether every word has a capital: "Rick Grimes", and not "the old man" or "Guard 2".
+
+    A script without capitals does not tell, so there it is never sure.
+    """
+    return bool(name.split()) and all(word[0].isupper() for word in name.split())
 
 
 def _could_be(one: str, other: str) -> bool:
-    """Whether all words of one name are in the other."""
+    """Whether two names are of one person.
+
+    Models shorten a name, so part of one is enough: Rick is Rick Grimes. Not for a
+    description, where "the man" and "the old man" are two people.
+    """
     first, second = _words(one), _words(other)
-    return bool(first and second) and (first <= second or second <= first)
+    if not (first and second and (first <= second or second <= first)):
+        return False
+    return first == second or (is_proper_name(one) and is_proper_name(other))
 
 
 def find_character(record: Series, name: str) -> Character | None:

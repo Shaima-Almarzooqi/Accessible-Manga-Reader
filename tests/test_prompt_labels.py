@@ -18,6 +18,7 @@ REAL_WORDS = [
     "LABELS: thinking, narration, sound effect, text",
     "LABELS: Gedanken, Erzaehlung, Geraeusch, Text",
     "LABELS: تفكير, سرد, مؤثر صوتي, نص",
+    "LABELS: أفكار، السرد، مؤثر صوتي، نص",  # as Claude Haiku 5.5 writes it
     "LABELS: 思考, ナレーション, 効果音, テキスト",
 ]
 

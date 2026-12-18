@@ -49,8 +49,13 @@ def _echoes_the_names(line: str) -> bool:
         return False
     if _PLACEHOLDER.search(line):
         return True
-    entries = [entry.strip().strip("<>").upper() for entry in match[1].split(",") if entry.strip()]
+    entries = [entry.strip("<>").upper() for entry in _entries(match[1])]
     return len(entries) >= 2 and all(entry in (*SLOTS, "OFF_PANEL") for entry in entries)
+
+
+def _entries(line: str) -> list[str]:
+    """Arabic and Japanese have a comma of their own, and models use it."""
+    return [entry.strip() for entry in re.split("[,،、，]", line) if entry.strip()]
 
 
 def labels_from_notes(notes: str) -> dict[str, str]:
@@ -58,8 +63,7 @@ def labels_from_notes(notes: str) -> dict[str, str]:
     match = _LABELS_LINE.search(notes)
     if not match or _echoes_the_names(match[0]):
         return {}
-    words = [word.strip().strip("<>").strip() for word in match[1].split(",")]
-    words = [word for word in words if word]
+    words = [word for entry in _entries(match[1]) if (word := entry.strip("<>").strip())]
     return dict(zip(SLOTS, words, strict=True)) if len(words) == len(SLOTS) else {}
 
 

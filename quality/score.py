@@ -68,7 +68,7 @@ def load_book(path: Path) -> Book:
 
 def plain(text: str) -> list[str]:
     """The words alone: lettering, dots and dashes differ between good scripts."""
-    spaced = re.sub(r"[-–—.…]+", " ", text.lower())  # noqa: RUF001
+    spaced = re.sub(r"[-–—.…]+", " ", text.lower())
     return re.sub(r"[^a-z0-9$ ]", "", spaced).split()
 
 

@@ -16,13 +16,10 @@ _LINE_WITH_A_COMMA = re.compile(r"([^:,]{1,40}?)\s*,\s*(.+)")
 # "She turns away, and the room goes quiet" has the shape of "Name, looks, role" too.
 # These words give an English sentence away. In another language a stray sentence
 # may come through; it is rare in a list, and the reader sees the bank.
-_STARTS_A_SENTENCE = frozenset(
-    ("i", "he", "she", "it", "we", "they", "you", "this", "that", "there", "here")
-    + ("after", "when", "before", "if", "as", "once", "meanwhile")
+_STARTS_A_SENTENCE = re.compile(
+    r"i|he|she|it|we|they|you|this|that|there|here|after|when|before|if|as|once|meanwhile"
 )
-_STARTS_A_CLAUSE = frozenset(
-    ("and", "but", "or", "so", "then", "while", "although", "because", "which", "who", "that")
-)
+_STARTS_A_CLAUSE = re.compile(r"and|but|or|so|then|while|although|because|which|who|that")
 
 # A request carries the notes, so they cannot grow without end.
 MAX_RESTORED_CHARACTERS = 24
@@ -40,7 +37,7 @@ def notes_from_text(text: str) -> list[tuple[str, str]]:
             if not match or not _is_about_a_person(match[1], match[2]):
                 continue
         name = match[1].strip()
-        is_a_heading = name.upper() == name and len(name.split()) > 4
+        is_a_heading = name.isupper() and len(name.split()) > 4
         if name and not is_a_heading:
             found.append((name, match[2].strip()))
     return found
@@ -52,7 +49,7 @@ def _is_about_a_person(name: str, rest: str) -> bool:
     if not 1 <= len(words) <= 4 or len(more) < 2 or re.search(r"[.!?;]", name):
         return False
     first, second = (word.strip(",.\"'").lower() for word in (words[0], more[0]))
-    return first not in _STARTS_A_SENTENCE and second not in _STARTS_A_CLAUSE
+    return not (_STARTS_A_SENTENCE.fullmatch(first) or _STARTS_A_CLAUSE.fullmatch(second))
 
 
 def names_in_notes(text: str) -> list[str]:

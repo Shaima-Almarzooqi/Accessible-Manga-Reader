@@ -137,8 +137,6 @@ Who is who:
 
 2. With more than 12 characters the pictures sent are the first 12 in the bank, not the people on these
    pages (30 characters: 0 of the 12 present were sent). `series.pictures_for_prompt`.
-3. "The man" and "The old man" become one person: a name whose words are a subset counts as the same.
-   Right for "Rick" and "Rick Grimes", wrong for descriptions. `series.find_character`.
 4. A character who gets a name stays in the notes under the old description too, because
    `series.notes_with_dropped_characters` puts it back.
 5. In panel style a request carries nothing of the previous page; only story style does. A scene that
