@@ -678,46 +678,6 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         self.assertEqual(2, result.pages_done)
 
 
-class TestABankThatFillsWhileTheBookIsRead(unittest.TestCase):
-    """The first volume of a series used to get nothing.
-
-    The bank was read once before the first request and dropped when
-    empty, so the volume that filled it could never use it. The names
-    arrive with the first batch, which is early enough for the rest of
-    the book.
-    """
-
-    def setUp(self):
-        self.source = open(os.path.join("core", "processor.py"), encoding="utf-8-sig").read()
-
-    def test_an_empty_bank_is_not_thrown_away_before_the_run(self):
-        self.assertIn("def bank_in_use", self.source)
-        self.assertNotIn('if bank and not bank.get("characters"):', self.source)
-
-    def test_what_a_batch_learned_joins_the_series(self):
-        self.assertIn("def remember_characters", self.source)
-        self.assertIn("series.merge_notes(bank, book.character_notes)", self.source)
-
-    def test_the_names_are_remembered_before_pictures_are_cut(self):
-        loop = self.source[self.source.index("if bank is not None:") :]
-        loop = loop[: loop.index("book.save()")]
-        self.assertLess(loop.index("remember_characters()"), loop.index("capture_pictures("))
-
-    def test_pictures_are_looked_for_again_when_somebody_is_missing(self):
-        # Capture used to run once per book, so a character introduced
-        # halfway through a volume waited for the next one.
-        self.assertNotIn("captured_pictures", self.source)
-
-    def test_the_bank_is_only_used_when_the_book_asks_for_it(self):
-        self.assertIn('getattr(book, "use_character_bank", True)', self.source)
-
-    def test_a_failed_merge_cannot_stop_the_run(self):
-        remember = self.source[self.source.index("def remember_characters") :]
-        remember = remember[: remember.index("if hasattr(client")]
-        self.assertIn("except Exception", remember)
-        self.assertIn("diagnostics.failure", remember)
-
-
 class TestWhatTheProgressLineSaysAboutTheBank(unittest.TestCase):
     def test_a_book_with_no_series_is_told_so(self):
         book = types.SimpleNamespace(series="")

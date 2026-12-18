@@ -1,58 +1,111 @@
-import os
-import unittest
+from typing import Any
+
+import pytest
+import wx
+
+from core import library, series
+from gui import reading_options
+
+from .conftest import Keep, MakeBook, Questions
+
+DIARY = "Riverside Diary"
 
 
-class TestTheReadingOptionsWindow(unittest.TestCase):
-    """One window where three prompts used to be."""
+def test_a_new_volume_opens_with_what_its_series_settled(keep: Keep, make_book: MakeBook) -> None:
+    record = series.blank_series(DIARY)
+    series.remember_options(
+        record, script_style="story", use_character_bank=False, user_instructions="Skip the ads."
+    )
+    series.save_series(record)
+    dialog = keep(
+        reading_options.ReadingOptionsDialog(None, make_book("Riverside Diary v2", series=DIARY))
+    )
+    assert dialog.chosen_style == "story"
+    assert dialog.chosen_series == DIARY
+    assert dialog.chosen_instructions == "Skip the ads."
 
-    def setUp(self):
-        self.source = open(os.path.join("gui", "reading_options.py"), encoding="utf-8").read()
-        self.frame = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
-        self.settings = open(os.path.join("gui", "settings_dialog.py"), encoding="utf-8-sig").read()
 
-    def test_it_holds_all_four_choices(self):
-        self.assertIn("wx.RadioBox", self.source)  # script style
-        self.assertIn("self.series_name", self.source)  # series
-        self.assertIn("self.use_bank", self.source)  # character bank
-        self.assertIn("self.instructions", self.source)  # AI instructions
+def test_what_the_reader_chose_is_kept_with_the_book_and_the_series(
+    keep: Keep, make_book: MakeBook
+) -> None:
+    book = make_book("Volume 1")
+    dialog = keep(reading_options.ReadingOptionsDialog(None, book))
+    dialog.style.SetSelection(reading_options.STYLES.index("story"))
+    dialog.series_name.SetValue(DIARY)
+    dialog.use_bank.SetValue(True)
+    dialog.instructions.SetValue("Call the dog Rex.")
+    reading_options.apply_choices(dialog, book)
+    saved = library.list_books()[0]
+    assert (
+        saved.script_style,
+        saved.series,
+        saved.use_character_bank,
+        saved.user_instructions,
+    ) == (
+        "story",
+        DIARY,
+        True,
+        "Call the dog Rex.",
+    )
+    remembered = series.options_of(series.load_series(DIARY))
+    assert remembered["script_style"] == "story"
+    assert remembered["user_instructions"] == "Call the dog Rex."
 
-    def test_it_opens_before_processing_a_fresh_book(self):
-        handler = self.frame[self.frame.index("def on_process") :]
-        handler = handler[: handler.index("def _busy_with")]
-        self.assertIn("reading_options.show", handler)
-        self.assertIn("show_reading_options", handler)
 
-    def test_the_book_menu_opens_the_same_window(self):
-        self.assertIn("def on_reading_options", self.frame)
-        self.assertIn("Reading &options for this book", self.frame)
+@pytest.mark.parametrize(("name", "closed_with"), [("", []), (DIARY, [wx.ID_OK])])
+def test_a_bank_needs_a_series(
+    keep: Keep,
+    make_book: MakeBook,
+    questions: Questions,
+    ended: list[int],
+    name: str,
+    closed_with: list[int],
+) -> None:
+    dialog = keep(reading_options.ReadingOptionsDialog(None, make_book("01")))
+    dialog.series_name.SetValue(name)
+    dialog.use_bank.SetValue(True)
+    dialog.on_ok(None)
+    assert ended == closed_with
+    assert questions.asked == ([] if name else ["Enter a series name to use a character bank."])
 
-    def test_the_old_prompts_are_gone(self):
-        self.assertNotIn("InstructionsDialog", self.frame)
-        self.assertNotIn("offer_to_save", self.frame)
-        self.assertNotIn("ask_instructions_before_processing", self.frame)
 
-    def test_settings_offers_one_checkbox_in_place_of_two(self):
-        self.assertIn("show_reading_options", self.settings)
-        self.assertNotIn("ask_instructions_before_processing", self.settings)
-        self.assertNotIn("ask_character_bank_after_processing", self.settings)
+@pytest.mark.parametrize(
+    ("answer", "goes_on", "style", "pages_read"),
+    [(wx.YES, True, "story", 0), (wx.NO, True, "panel", 2), (wx.CANCEL, False, "panel", 2)],
+)
+def test_changing_the_style_of_a_book_already_read_asks_first(
+    make_book: MakeBook,
+    questions: Questions,
+    answer: int,
+    goes_on: bool,
+    style: str,
+    pages_read: int,
+) -> None:
+    """One book never holds both styles, so a yes means reading it again from page one."""
+    book = make_book("Read", pages=2, read=2, script_style="panel")
+    questions.answers = [answer]
+    assert reading_options.confirm_conversion(None, book, "story") is goes_on
+    saved: Any = library.list_books()[0]
+    assert (saved.script_style, saved.processed_count()) == (style, pages_read)
 
-    def test_the_global_script_style_choice_is_gone(self):
-        self.assertNotIn("Script style for new books", self.settings)
 
-    def test_a_series_is_required_before_a_bank_can_be_used(self):
-        on_ok = self.source[self.source.index("def on_ok") :]
-        on_ok = on_ok[: on_ok.index("def on_cancel")]
-        self.assertIn("Enter a series name", on_ok)
+def test_the_style_cannot_change_once_the_page_images_are_gone(
+    make_book: MakeBook, questions: Questions
+) -> None:
+    book = make_book("Read", pages=2, read=2, script_style="panel")
+    book.delete_page_images()
+    questions.answers = [wx.YES]
+    assert reading_options.confirm_conversion(None, book, "story") is False
+    assert book.processed_count() == 2
+    assert "import the original book again" in questions.asked[1]
 
-    def test_changing_the_style_of_a_read_book_asks_first(self):
-        confirm = self.source[self.source.index("def confirm_conversion") :]
-        confirm = confirm[: confirm.index("def show")]
-        self.assertIn("wx.YES_NO | wx.CANCEL", confirm)
-        self.assertIn("has_all_page_images", confirm)
-        self.assertIn("book.scripts = {}", confirm)
 
-    def test_the_series_description_counts_what_it_holds(self):
-        describe = self.source[self.source.index("def describe_series") :]
-        describe = describe[: describe.index("class ReadingOptionsDialog")]
-        self.assertIn("no saved characters yet", describe)
-        self.assertIn("reference picture", describe)
+def test_the_line_about_a_series_counts_what_it_holds(app_data: object) -> None:
+    assert "no character bank is used" in reading_options.describe_series("")
+    assert "has no saved characters yet" in reading_options.describe_series(DIARY)
+    record = series.blank_series(DIARY)
+    series.set_character(record, "Ann", "Red hair.")
+    series.add_picture(record, "Ann", "ann.png", "red hair", "page 1")
+    series.save_series(record)
+    described = reading_options.describe_series(DIARY)
+    assert described == "Riverside Diary has 1 saved character and 1 reference picture."

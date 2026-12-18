@@ -1,5 +1,6 @@
-import os
 import unittest
+
+from gui import speech_window
 
 
 class TestTimeRemaining(unittest.TestCase):
@@ -9,16 +10,7 @@ class TestTimeRemaining(unittest.TestCase):
     however long the finished parts happened to take.
     """
 
-    def setUp(self):
-
-        # The window itself needs wx; the wording does not, so it is
-        # loaded on its own.
-        source = open(os.path.join("gui", "speech_window.py"), encoding="utf-8").read()
-        namespace = {}
-        start = source.index("def _describe(")
-        end = source.index("def start_audio_export")
-        exec(source[start:end], namespace)
-        self.describe = namespace["_describe"]
+    describe = staticmethod(speech_window._describe)
 
     def test_under_two_minutes_is_not_counted_out(self):
         self.assertEqual(self.describe(30), "a minute")

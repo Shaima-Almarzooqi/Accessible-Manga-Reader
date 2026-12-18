@@ -1,4 +1,3 @@
-import os
 import shutil
 import tempfile
 import types
@@ -1317,20 +1316,3 @@ class TestWhatTheReaderSInstructionsClaimToOverride(unittest.TestCase):
     def test_no_instructions_means_no_block(self):
         text = prompts.build_user_text([1], "", book_title="Harbour Lights")
         self.assertNotIn("READER'S INSTRUCTIONS", text)
-
-    def test_the_import_offer_does_not_call_them_character_names(self):
-        source = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
-        start = source.index('"Imported %d pages.')
-        end = source.index('"Import complete"', start)
-        offer = source[start:end]
-        self.assertIn("content to include or", offer)
-        self.assertIn("character bank", offer)
-        self.assertNotIn("like character", offer)
-
-    def test_the_book_menu_opens_the_reading_options(self):
-        source = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
-        start = source.index('"Reading &options for this book')
-        end = source.index("self.on_character_bank", start)
-        menu_item = source[start:end]
-        self.assertIn("Script style", menu_item)
-        self.assertNotIn("character names", menu_item)

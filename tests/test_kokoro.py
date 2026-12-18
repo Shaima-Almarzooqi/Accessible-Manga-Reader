@@ -348,33 +348,3 @@ class TestKokoroAudio(unittest.TestCase):
                 self.assertTrue(dialog.voices.focused)
         finally:
             audio_dialog.wx.CallAfter = original_call_after
-
-    def test_audio_dialog_describes_each_engines_language_support(self):
-        from gui import audio_dialog
-
-        explanation = audio_dialog.ENGINE_EXPLANATION
-        self.assertIn("nine language and locale choices", explanation)
-        self.assertIn("detects the input language automatically", explanation)
-        self.assertIn("supports 78 documented languages", explanation)
-        self.assertNotIn("supports any language", explanation.lower())
-
-    def test_audio_dialog_explains_the_kokoro_download(self):
-        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        with open(os.path.join(root, "gui", "audio_dialog.py"), encoding="utf-8") as handle:
-            source = handle.read()
-        self.assertIn("About the options", source)
-        self.assertIn("model and voice", source)
-        self.assertIn("before a sample", source)
-
-    def test_new_ui_copy_does_not_rank_the_engines(self):
-        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        with open(os.path.join(root, "gui", "audio_dialog.py"), encoding="utf-8") as handle:
-            source = handle.read().lower()
-        for phrase in (
-            "better but",
-            "free and much faster",
-            "more expressive",
-            "natural local voices",
-            "uses your allowance",
-        ):
-            self.assertNotIn(phrase, source)

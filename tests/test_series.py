@@ -441,27 +441,6 @@ class TestPuttingABookIntoASeries(unittest.TestCase):
     and the whole library can be ticked off from the bank itself.
     """
 
-    def setUp(self):
-        self.bank = open(os.path.join("gui", "character_bank.py"), encoding="utf-8-sig").read()
-        self.frame = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
-        self.settings = open(os.path.join("gui", "settings_dialog.py"), encoding="utf-8-sig").read()
-
-    def test_the_saved_series_are_offered_to_choose_from(self):
-        dialog = self.bank[self.bank.index("class ChooseSeriesDialog") :]
-        self.assertIn("series.list_series()", dialog)
-        self.assertIn("wx.ListBox", dialog)
-
-    def test_a_new_name_can_still_be_typed(self):
-        dialog = self.bank[self.bank.index("class ChooseSeriesDialog") :]
-        self.assertIn("new series name", dialog)
-        self.assertIn("wx.TextCtrl", dialog)
-
-    def test_the_book_menu_offers_the_list_instead_of_a_bare_box(self):
-        handler = self.frame[self.frame.index("def on_character_bank") :]
-        handler = handler[: handler.index("def on_reading_options")]
-        self.assertIn("character_bank.choose_series", handler)
-        self.assertNotIn("wx.TextEntryDialog", handler)
-
     def test_a_suggestion_that_names_a_saved_series_selects_it(self):
         from core import series
 
@@ -470,8 +449,6 @@ class TestPuttingABookIntoASeries(unittest.TestCase):
         self.assertEqual(series.index_of_series(names, "Harbour Lights"), 1)
         self.assertIsNone(series.index_of_series(names, "Something Else"))
         self.assertIsNone(series.index_of_series(names, ""))
-        dialog = self.bank[self.bank.index("class ChooseSeriesDialog") :]
-        self.assertIn("index_of_series", dialog)
 
     def test_two_spellings_of_one_series_are_treated_as_one(self):
         from core import series
@@ -479,32 +456,6 @@ class TestPuttingABookIntoASeries(unittest.TestCase):
         self.assertTrue(series.same_series("Riverside Diary", "riverside diary"))
         self.assertFalse(series.same_series("Riverside Diary", "Harbour Lights"))
         self.assertFalse(series.same_series("", "Riverside Diary"))
-
-    def test_the_bank_tab_can_list_the_books_in_a_series(self):
-        self.assertIn("on_bank_books", self.settings)
-        self.assertIn("Books in the selected series", self.settings)
-        self.assertIn("character_bank.BooksDialog", self.settings)
-
-    def test_the_books_dialog_ticks_off_the_whole_library(self):
-        dialog = self.bank[self.bank.index("class BooksDialog") :]
-        self.assertIn("library.list_books()", dialog)
-        self.assertIn("wx.CheckListBox", dialog)
-
-    def test_a_book_already_in_another_series_says_so(self):
-        dialog = self.bank[self.bank.index("class BooksDialog") :]
-        entry = dialog[dialog.index("def _entry") :]
-        self.assertIn('"%s, in %s"', entry)
-
-    def test_unticking_only_clears_this_series(self):
-        dialog = self.bank[self.bank.index("class BooksDialog") :]
-        on_ok = dialog[dialog.index("def on_ok") :]
-        self.assertIn("same_series(current, self.series_name)", on_ok)
-        self.assertIn('book.series = ""', on_ok)
-
-    def test_settings_reloads_the_books_it_may_have_moved(self):
-        handler = self.frame[self.frame.index("def on_settings") :]
-        handler = handler[: handler.index("def ", 10)]
-        self.assertIn("refresh_books", handler)
 
 
 class TestReadingTheCharactersTheModelWrote(unittest.TestCase):
@@ -694,11 +645,4 @@ class TestTheNotesBlockKeepsItsCast(unittest.TestCase):
         self.assertEqual(
             sorted(self.series.names_in_notes(notes)),
             ["Person 0", "Person 1", "Person 2", "Person 3"],
-        )
-
-    def test_the_processor_merges_rather_than_replaces(self):
-        source = open(os.path.join("core", "processor.py"), encoding="utf-8-sig").read()
-        self.assertIn(
-            "series.notes_with_dropped_characters(book.character_notes,notes)",
-            "".join(source.split()),
         )

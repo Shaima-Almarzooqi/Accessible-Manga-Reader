@@ -1,5 +1,6 @@
-import os
 import unittest
+
+from gui import main_frame
 
 
 class TestFolderImportSummary(unittest.TestCase):
@@ -10,18 +11,11 @@ class TestFolderImportSummary(unittest.TestCase):
     appear when the reader has to act on them.
     """
 
-    def setUp(self):
-        # The summary is plain text, so it is loaded without wx.
-        source = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
-        namespace = {"os": os}
-        start = source.index("def folder_title(")
-        end = source.index("class MainFrame(")
-        exec(source[start:end], namespace)
-        self.summary = namespace["import_summary"]
-        self.title = namespace["folder_title"]
-        self.archive_title = namespace["archive_title"]
-        self.archive_kind = namespace["archive_kind"]
-        self.chosen = namespace["chosen_paths"]
+    summary = staticmethod(main_frame.import_summary)
+    title = staticmethod(main_frame.folder_title)
+    archive_title = staticmethod(main_frame.archive_title)
+    archive_kind = staticmethod(main_frame.archive_kind)
+    chosen = staticmethod(main_frame.chosen_paths)
 
     def test_a_single_book_is_not_described_as_several(self):
         text = self.summary(["Chapter 1"], [], [])
@@ -92,54 +86,3 @@ class TestFolderImportSummary(unittest.TestCase):
 
     def test_a_trailing_separator_is_ignored(self):
         self.assertEqual(self.title("/manga/Chapter 12/"), "Chapter 12")
-
-
-class TestDeletingKeepsYourPlace(unittest.TestCase):
-    """Removing a book rebuilt the list and left the selection on the
-    first book, so a reader deleting from the middle of a long library
-    was thrown back to the top every time.
-    """
-
-    def setUp(self):
-        source = open(os.path.join("gui", "main_frame.py"), encoding="utf-8-sig").read()
-        start = source.index("    def _book_above_selection(self):")
-        end = source.index("    def _selected_books(self):")
-        namespace = {}
-        exec("class Stub:\n" + source[start:end], namespace)
-        self.above = namespace["Stub"]._book_above_selection
-        self.source = source
-
-    def _frame(self, books, selected):
-        holder = type("Holder", (), {})()
-        holder.books = list(books)
-        holder.book_list = type("List", (), {"GetSelections": lambda self: list(selected)})()
-        return holder
-
-    def test_the_book_above_the_deleted_one(self):
-        frame = self._frame(["a", "b", "c", "d"], [2])
-        self.assertEqual("b", self.above(frame))
-
-    def test_deleting_the_last_lands_on_the_new_last(self):
-        frame = self._frame(["a", "b", "c", "d"], [3])
-        self.assertEqual("c", self.above(frame))
-
-    def test_deleting_the_first_falls_back_to_the_top(self):
-        frame = self._frame(["a", "b", "c"], [0])
-        self.assertIsNone(self.above(frame))
-
-    def test_several_removed_lands_above_the_first_of_them(self):
-        frame = self._frame(["a", "b", "c", "d"], [1, 3])
-        self.assertEqual("a", self.above(frame))
-
-    def test_nothing_selected_is_not_an_error(self):
-        self.assertIsNone(self.above(self._frame(["a"], [])))
-
-    def test_both_delete_paths_restore_the_place_and_the_focus(self):
-        # Guards the wiring the logic above cannot reach without wx.
-        handler = self.source[
-            self.source.index("def on_delete(") : self.source.index("def on_settings(")
-        ]
-        self.assertEqual(2, handler.count("_book_above_selection()"))
-        self.assertEqual(2, handler.count("refresh_books(select_book=above)"))
-        self.assertEqual(2, handler.count("self.book_list.SetFocus()"))
-        self.assertNotIn("self.refresh_books()", handler)

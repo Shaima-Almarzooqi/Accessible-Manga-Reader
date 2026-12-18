@@ -1,0 +1,170 @@
+"""Opens every window of the app, unseen, and holds it to the rules for the keyboard
+and for a screen reader. A new window is found by itself and has to be added here."""
+
+import importlib
+import inspect
+from collections.abc import Callable, Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+import wx
+
+from core import config, series, updates
+from gui import (
+    ask_dialog,
+    audio_dialog,
+    character_bank,
+    html_view,
+    main_frame,
+    processing_dialog,
+    reader_frame,
+    reading_options,
+    reprocess_dialog,
+    settings_dialog,
+    speech_window,
+)
+
+from .conftest import Keep, MakeBook
+
+SERIES = "Riverside Diary"
+UPDATE = updates.Update("9.9.9", "Better.", "https://example.com", [])
+ASSET = updates.Asset("app.zip", "https://example.com/app.zip", 1)
+
+
+def bank() -> dict[str, Any]:
+    record: dict[str, Any] = series.blank_series(SERIES)
+    series.set_character(record, "Ann", "Red hair.")
+    series.save_series(record)
+    return record
+
+
+# How to open each window, given a book and the settings.
+WINDOWS: dict[str, Callable[[Any, dict[str, Any]], Any]] = {
+    "AskDialog": lambda book, settings: ask_dialog.AskDialog(None, book, settings, 1),
+    "AudioOptionsDialog": lambda book, settings: audio_dialog.AudioOptionsDialog(
+        None, book, settings
+    ),
+    "PicturesDialog": lambda book, settings: character_bank.PicturesDialog(None, bank(), "Ann"),
+    "CharactersDialog": lambda book, settings: character_bank.CharactersDialog(None, SERIES),
+    "ChooseSeriesDialog": lambda book, settings: character_bank.ChooseSeriesDialog(None, SERIES),
+    "BooksDialog": lambda book, settings: character_bank.BooksDialog(None, SERIES),
+    "HtmlViewFrame": lambda book, settings: html_view.HtmlViewFrame(
+        None, "A Book", "<p>Text</p>", "book.html"
+    ),
+    "MainFrame": lambda book, settings: main_frame.MainFrame(),
+    "ContactDialog": lambda book, settings: main_frame.ContactDialog(None),
+    "UpdateDownloadWindow": lambda book, settings: main_frame.UpdateDownloadWindow(
+        None, UPDATE, ASSET, "folder"
+    ),
+    "UpdateDialog": lambda book, settings: main_frame.UpdateDialog(None, UPDATE),
+    "ProcessingWindow": lambda book, settings: processing_dialog.ProcessingWindow(
+        None, book, settings
+    ),
+    "ReaderFrame": lambda book, settings: reader_frame.ReaderFrame(None, book, settings),
+    "ReadingOptionsDialog": lambda book, settings: reading_options.ReadingOptionsDialog(None, book),
+    "ReprocessDialog": lambda book, settings: reprocess_dialog.ReprocessDialog(None, book),
+    "SettingsDialog": lambda book, settings: settings_dialog.SettingsDialog(None, settings),
+    "AudioExportWindow": lambda book, settings: speech_window.AudioExportWindow(
+        None, book, settings, "book.mp3"
+    ),
+}
+
+
+def classes_in_the_app() -> dict[str, type]:
+    found = {}
+    for path in (Path(__file__).parent.parent / "gui").glob("*.py"):
+        module = importlib.import_module(f"gui.{path.stem}")
+        for name, value in vars(module).items():
+            if (
+                inspect.isclass(value)
+                and issubclass(value, wx.TopLevelWindow)
+                and value.__module__ == module.__name__
+            ):
+                found[name] = value
+    return found
+
+
+def inside(window: Any) -> Iterator[Any]:
+    for child in window.GetChildren():
+        yield child
+        yield from inside(child)
+
+
+def open_window(name: str, keep: Keep, make_book: MakeBook) -> Any:
+    book = make_book("A Book", pages=2, read=2)
+    return keep(WINDOWS[name](book, config.load_settings()))
+
+
+@pytest.fixture(params=sorted(WINDOWS))
+def window(request: pytest.FixtureRequest, keep: Keep, make_book: MakeBook) -> Any:
+    return open_window(request.param, keep, make_book)
+
+
+@pytest.fixture(params=sorted(name for name in WINDOWS if name.endswith("Dialog")))
+def dialog(request: pytest.FixtureRequest, keep: Keep, make_book: MakeBook) -> Any:
+    return open_window(request.param, keep, make_book)
+
+
+def test_every_window_of_the_app_is_opened_here() -> None:
+    assert set(classes_in_the_app()) == set(WINDOWS)
+
+
+def test_it_has_a_title(window: Any) -> None:
+    assert window.GetTitle().strip()
+
+
+# Windows names a field, list or choice after the text placed just before it.
+NAMED_BY_THE_TEXT_BEFORE = (wx.TextCtrl, wx.ComboBox, wx.Choice, wx.ListBox, wx.SpinCtrl)
+NAMED_BY_THEMSELVES = (wx.Button, wx.CheckBox, wx.RadioBox)
+
+# Defect 20 in CLAUDE.md. A window leaves this list when its field gets a name.
+NAMELESS_SO_FAR = {"ContactDialog": ["TextCtrl"], "ReaderFrame": ["TextCtrl"]}
+
+
+def test_every_control_has_a_name_to_read_out(window: Any) -> None:
+    nameless = []
+    for parent in [window, *inside(window)]:
+        before: Any = None
+        for control in parent.GetChildren():
+            if isinstance(control, NAMED_BY_THEMSELVES):
+                named = bool(control.GetLabel().strip())
+            elif isinstance(control, NAMED_BY_THE_TEXT_BEFORE):
+                named = isinstance(before, wx.StaticText) and bool(before.GetLabel().strip())
+            else:
+                named = True
+            if not named:
+                nameless.append(type(control).__name__)
+            before = control
+    assert nameless == NAMELESS_SO_FAR.get(type(window).__name__, [])
+
+
+def test_every_button_belongs_to_the_window_that_lays_it_out(window: Any) -> None:
+    """A button whose sizer belongs to another window draws correctly and never gets a key."""
+    strays = [
+        control.GetLabel()
+        for control in inside(window)
+        if isinstance(control, wx.Button) and control.GetParent().GetSizer() is None
+    ]
+    assert strays == []
+
+
+def test_enter_and_space_press_the_button_the_reader_is_on(
+    dialog: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    parent = next(c for c in inside(dialog) if isinstance(c, wx.Button)).GetParent()
+    button = wx.Button(parent, label="Probe")
+    pressed: list[Any] = []
+    button.Bind(wx.EVT_BUTTON, pressed.append)
+    monkeypatch.setattr(wx.Window, "FindFocus", lambda: button)
+    for key in (wx.WXK_RETURN, wx.WXK_SPACE):
+        event = wx.KeyEvent(wx.wxEVT_CHAR_HOOK)
+        event.SetKeyCode(key)
+        dialog.ProcessEvent(event)
+    assert len(pressed) == 2
+
+
+def test_enter_and_escape_each_have_a_button(dialog: Any) -> None:
+    accepts = dialog.FindWindow(dialog.GetAffirmativeId()) or dialog.GetDefaultItem()
+    assert isinstance(accepts, wx.Button)
+    assert isinstance(dialog.FindWindow(dialog.GetEscapeId()), wx.Button)

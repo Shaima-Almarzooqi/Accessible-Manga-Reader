@@ -2,11 +2,19 @@
 
 import os
 import tempfile
+import threading
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
 
 import pytest
 import wx
+from PIL import Image
 
-# Set before any test module imports the app, which reads it at call time.
+from core import config, library
+
+# Set before a test starts; the app reads both at call time.
 _HOME = tempfile.TemporaryDirectory(prefix="amr-tests-", ignore_cleanup_errors=True)
 os.environ["APPDATA"] = _HOME.name
 os.environ["LOCALAPPDATA"] = _HOME.name
@@ -15,8 +23,105 @@ os.environ["LOCALAPPDATA"] = _HOME.name
 for _name in [name for name in os.environ if name.endswith("_API_KEY")]:
     del os.environ[_name]
 
+MakeBook = Callable[..., Any]
+Keep = Callable[[Any], Any]
+
+
+@pytest.fixture(autouse=True)
+def nothing_on_screen(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A test that would really open a window fails at once.
+
+    It would wait for an answer nobody gives, and take the focus from whoever is
+    at the keyboard. A test that expects a question uses `questions` or replaces
+    the ShowModal of the dialog it expects.
+    """
+
+    def refuse(*args: Any, **_named: Any) -> None:
+        pytest.fail(f"this test opens a real window: {args[0]!r}")
+
+    monkeypatch.setattr(wx, "MessageBox", refuse)
+    monkeypatch.setattr(wx, "ProgressDialog", refuse)
+    monkeypatch.setattr(wx.Dialog, "ShowModal", refuse)
+    monkeypatch.setattr(wx.TopLevelWindow, "Show", refuse)
+
+
+@pytest.fixture
+def app_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """An empty library of its own, with settings that start nothing by themselves."""
+    monkeypatch.setenv("APPDATA", str(tmp_path))
+    config.save_settings(
+        {**config.DEFAULT_SETTINGS, "gemini_api_keys": ["key"], "check_updates_on_start": False}
+    )
+    return tmp_path
+
+
+@pytest.fixture
+def make_book(app_data: Path) -> MakeBook:
+    """Puts a book in the library: so many pages, of which so many are read."""
+
+    def make(title: str, pages: int = 2, read: int = 0, **attributes: Any) -> Any:
+        book = library.create_book(title.lower().replace(" ", "-"), title, f"C:/comics/{title}.cbz")
+        folder = Path(book.workspace) / "pages"
+        folder.mkdir()
+        for number in range(1, pages + 1):
+            Image.new("RGB", (60, 90), "white").save(folder / f"{number:04d}.jpg")
+        book.detect_page_count()
+        book.scripts = {n: f'Panel 1 (top): A door.\nAnn: "Page {n}."' for n in range(1, read + 1)}
+        for name, value in attributes.items():
+            setattr(book, name, value)
+        book.save()
+        return book
+
+    return make
+
+
+@dataclass
+class Questions:
+    """What the app said in message boxes, and what the reader answers to them."""
+
+    asked: list[str] = field(default_factory=list)
+    answers: list[int] = field(default_factory=list)
+
+    def show(self, message: str, *_rest: Any, **_named: Any) -> int:
+        self.asked.append(message)
+        return self.answers.pop(0) if self.answers else wx.OK
+
+
+@pytest.fixture
+def questions(monkeypatch: pytest.MonkeyPatch) -> Questions:
+    recorder = Questions()
+    monkeypatch.setattr(wx, "MessageBox", recorder.show)
+    return recorder
+
 
 @pytest.fixture(scope="session")
 def app() -> wx.App:
     """What every window needs to exist. One serves all tests; none shows a window."""
     return wx.App()
+
+
+@pytest.fixture
+def keep(app: wx.App, app_data: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Keep]:
+    """Holds the windows a test opens and destroys them after it.
+
+    Nothing they would do in the background starts: no processing, no download.
+    """
+    monkeypatch.setattr(threading.Thread, "start", lambda self: None)
+    opened: list[Any] = []
+
+    def hold(window: Any) -> Any:
+        opened.append(window)
+        return window
+
+    yield hold
+    for window in opened:
+        if window:
+            window.Destroy()
+
+
+@pytest.fixture
+def ended(monkeypatch: pytest.MonkeyPatch) -> list[int]:
+    """The answers dialogs closed with. They were never shown, so they cannot really close."""
+    codes: list[int] = []
+    monkeypatch.setattr(wx.Dialog, "EndModal", lambda self, code: codes.append(code))
+    return codes
