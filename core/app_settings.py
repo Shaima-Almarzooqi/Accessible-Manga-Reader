@@ -1,4 +1,4 @@
-"""What the reader chose, kept in settings.json between runs.
+"""What the reader chose, kept in settings.json between runs. The API keys go to key_store.
 
 A plain dictionary with typed keys: it goes to and from the file as it is, and a
 misspelt key is an error for the type checker instead of a silent default.
@@ -6,11 +6,10 @@ misspelt key is an error for the type checker instead of a silent default.
 
 import copy
 import json
-import os
 from pathlib import Path
 from typing import Any, TypedDict, cast
 
-from . import config
+from . import config, diagnostics, key_store
 from .services import catalog
 
 
@@ -113,15 +112,41 @@ def load() -> Settings:
     if isinstance(saved, dict):
         _migrate(saved)
         settings.update({key: saved[key] for key in DEFAULTS if key in saved})
+    # Versions up to 1.1.0 kept the keys in the file. Those move out of it at once.
+    keys_in_file = any(settings[_keys(service)] for service in catalog.SERVICES)
+    for service in catalog.SERVICES:
+        settings[_keys(service)] = settings[_keys(service)] or _stored_keys(service)
+    if keys_in_file:
+        save(cast(Settings, settings))
     return cast(Settings, settings)
 
 
 def save(settings: Settings) -> None:
     """Write beside the file and swap, so a crash never leaves half a file."""
+    content: dict[str, Any] = dict(settings)
+    for service in catalog.SERVICES:
+        try:
+            key_store.save(service, content[_keys(service)])
+            del content[_keys(service)]
+        except key_store.KeyStoreError as error:
+            # They stay in the file: readable there is better than lost.
+            diagnostics.failure("settings", "Windows did not keep the keys", error)
     target = path()
     temporary = target.with_name(target.name + ".tmp")
-    temporary.write_text(json.dumps(settings, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.replace(temporary, target)
+    temporary.write_text(json.dumps(content, indent=2, ensure_ascii=False), encoding="utf-8")
+    temporary.replace(target)
+
+
+def _keys(service: str) -> str:
+    return f"{service}_api_keys"
+
+
+def _stored_keys(service: str) -> list[str]:
+    try:
+        return key_store.load(service)
+    except key_store.KeyStoreError as error:
+        diagnostics.failure("settings", "Windows did not give the keys", error)
+        return []
 
 
 def _migrate(saved: dict[str, Any]) -> None:

@@ -167,7 +167,7 @@ def write(area: str, event: str, **fields: object) -> None:
         pass
 
 
-def failure(area, event, error, **fields):
+def failure(area: str, event: str, error: BaseException, **fields: object) -> None:
     """Record an exception with its traceback."""
     if not _enabled:
         return

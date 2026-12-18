@@ -15,7 +15,7 @@ Use `x64` for most Windows computers. Use `arm64` for Windows on ARM devices, in
 
 Windows SmartScreen may warn that the app is unrecognised because it is not code-signed. Select **More info**, then **Run anyway**, if you downloaded it from this repository.
 
-Books, settings, API keys, and downloaded voices are stored separately from the program files. Updating or uninstalling the app does not remove them.
+Books, settings, API keys, and downloaded voices are stored separately from the program files. Updating or uninstalling the app does not remove them; to remove a key, select it in Settings and choose **Remove the selected key**.
 
 ## Get an API key
 
@@ -168,7 +168,7 @@ When a command asks for a page range, the first page starts at the page you are 
 
 - Speaker attribution uses speech-bubble tails and the conventions of the selected comic type. Crowded or unclear pages may still be misattributed.
 - If a model does not follow the required script format, select another model and reprocess the affected pages.
-- API keys entered in Settings are kept in the local settings file, as plain text. Keys are sent only to the selected provider.
+- API keys entered in Settings are kept in the Windows Credential Manager, encrypted for your Windows account. They stay on this computer, so a copy of your settings folder does not hold them. Keys are sent only to the selected provider. If Windows refuses to keep a key, it stays in the settings file, as in versions up to 1.1.0.
 - The interface is in English. The output-language setting applies to processed comic text.
 - CBR/RAR archives are not supported. Convert them to CBZ first.
 - **Free up space** removes stored page images after a book is fully processed. Reading still works, but reprocessing and page questions require the images.

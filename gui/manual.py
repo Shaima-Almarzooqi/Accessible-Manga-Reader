@@ -96,8 +96,8 @@ add more keys.</li>
 Edit the selected key or Remove the selected key to change the list. A new
 key is added at the end. The app does not limit how many keys a service can
 hold. When one key reaches a limit, the app tries the next key. Keys are
-stored in the local settings file and are sent only to the selected
-provider.</p>
+kept in the Windows Credential Manager, encrypted for your Windows account,
+and are sent only to the selected provider.</p>
 
 <h3>Or keep your keys in environment variables</h3>
 <p>If no key is saved for a service, the app uses the environment variable

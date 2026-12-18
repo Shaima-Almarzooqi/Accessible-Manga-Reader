@@ -14,7 +14,7 @@ import requests
 import wx
 from PIL import Image
 
-from core import app_settings, library
+from core import app_settings, key_store, library
 from tests.internet import Internet
 
 # Set before a test starts; the app reads both at call time.
@@ -46,6 +46,20 @@ def nothing_on_screen(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(wx, "ProgressDialog", refuse)
     monkeypatch.setattr(wx.Dialog, "ShowModal", refuse)
     monkeypatch.setattr(wx.TopLevelWindow, "Show", refuse)
+
+
+@pytest.fixture(autouse=True)
+def windows_keys(monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
+    """Stands in for the Credential Manager, where the keys of whoever works here may be."""
+    entries: dict[str, str] = {}
+
+    def write(entry: str, _service: str, key: str) -> None:
+        entries[entry] = key
+
+    monkeypatch.setattr(key_store, "_read", lambda entry: entries.get(entry, ""))
+    monkeypatch.setattr(key_store, "_write", write)
+    monkeypatch.setattr(key_store, "_delete", entries.pop)
+    return entries
 
 
 @pytest.fixture

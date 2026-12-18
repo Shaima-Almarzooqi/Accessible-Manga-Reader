@@ -16,7 +16,8 @@ below, and offers the result to the original project (`upstream`). Licence: GPL-
     .venv\Scripts\python check.py                every check: layout, lint, types, tests
 
 The app keeps its data in `%APPDATA%\<APP_NAME>`. `tests/conftest.py` points the tests elsewhere; do the
-same by hand for an experiment. Building with PyInstaller happens in `.github/workflows`; `data/`
+same by hand for an experiment. API keys are not in that folder but in the Credential Manager, under
+`APP_NAME`: change that as well before an experiment that saves settings. Building with PyInstaller happens in `.github/workflows`; `data/`
 goes along whole; a new folder must be added there with `--add-data`, or the packaged app misses it. The build
 lets the packaged app test itself (`self_test.py`): a library that PyInstaller can overlook is loaded there.
 
@@ -52,6 +53,7 @@ Target, one package per capability:
 
     core/config.py         who the app is, where its files are          done
     core/app_settings.py   what the reader chose, typed                 done
+    core/key_store.py      API keys, in the Windows Credential Manager  done
     core/data.py           reads data/                                  done
     core/languages.py      language tags and reading direction          done
     core/services/    catalog (services and models), api_keys, errors   done
@@ -167,9 +169,6 @@ The app itself:
 
 15. An update is checked by size only, then installed with administrator rights. GitHub publishes a SHA-256
     for every asset: check that. `install.download`, `updates`.
-16. API keys entered in Settings are stored as plain text in `settings.json`. A desktop app should hand them
-    to the Windows Credential Manager (`keyring` does that). Keys in environment variables already work, see
-    `core/services/api_keys.py`, the one place that decides which keys a service can use.
 17. The updater's address is upstream's, so a build of this fork would "update" itself to upstream.
 18. Dependencies have lower bounds only, so two builds of one commit can differ.
 19. The text field in the reader and in the contact window has no name; NVDA says only that it is a field.

@@ -9,7 +9,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 # package is refactored, and never returns. New files get no exceptions. Named
 # one by one, because a pattern such as core/*.py also covers subfolders.
 [tool.ruff.lint.per-file-ignores]
-"core/app_settings.py" = ["PTH"]
 "core/ask.py" = ["E402", "UP031"]
 "core/capture.py" = ["BLE001", "PTH", "UP031"]
 "core/diagnostics.py" = ["BLE001", "PTH", "UP031"]
@@ -120,6 +119,11 @@ ignore_errors = true
 [[tool.mypy.overrides]]
 module = ["tests.*", "self_test"]
 disallow_untyped_calls = false
+
+# Comes without types.
+[[tool.mypy.overrides]]
+module = "win32ctypes.*"
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

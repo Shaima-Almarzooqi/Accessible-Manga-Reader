@@ -12,6 +12,12 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   the variable when no key is saved for the service, and the key list in Settings says so.
 - Together is one of the endpoint presets.
 
+### Changed
+
+- API keys entered in Settings are kept in the Windows Credential Manager instead of readable in the settings
+  file. Keys that are in the file move there the first time this version starts. After that an older version
+  no longer finds them.
+
 ### Fixed
 
 - Closing Settings with an empty library no longer says to select a book first. Every new reader met this,
