@@ -36,7 +36,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
         return book
 
     def test_full_run_saves_scripts_and_notes(self):
-        from core import api_client
+        from core.services import connect
 
         class FakeClient:
             def request_scripts(self, system_prompt, content, cancel_check=None):
@@ -52,8 +52,8 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
                 parts.append("=== CHARACTER NOTES ===\nHero: brave.")
                 return "\n\n".join(parts)
 
-        original = api_client.create_client
-        api_client.create_client = lambda settings: FakeClient()
+        original = connect.create_client
+        connect.create_client = lambda settings: FakeClient()
         try:
             book = self._book_with_pages(5)
             settings = dict(app_settings.DEFAULTS)
@@ -62,7 +62,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
             )
             result = processor.process_book(book, settings)
         finally:
-            api_client.create_client = original
+            connect.create_client = original
 
         self.assertEqual(result.pages_done, 5)
         self.assertEqual(result.pages_failed, [])
@@ -73,7 +73,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
         self.assertIn(3, loaded.scripts)
 
     def test_story_style_reaches_the_prompt_and_the_saved_book(self):
-        from core import api_client
+        from core.services import connect
 
         seen_prompts = []
 
@@ -87,8 +87,8 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
                     "Figure: a person in a plain coat."
                 )
 
-        original = api_client.create_client
-        api_client.create_client = lambda settings: FakeClient()
+        original = connect.create_client
+        connect.create_client = lambda settings: FakeClient()
         try:
             book = self._book_with_pages(1)
             # The style is the book's own, settled before the run.
@@ -98,7 +98,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
             settings.update({"gemini_api_keys": ["test"], "request_delay_seconds": 0})
             result = processor.process_book(book, settings)
         finally:
-            api_client.create_client = original
+            connect.create_client = original
 
         self.assertEqual(result.pages_done, 1)
         self.assertEqual(book.script_style, "story")
@@ -108,7 +108,7 @@ class TestProcessorWithFakeClient(WorkspaceTestCase):
 
 class TestProgressPercent(WorkspaceTestCase):
     def test_progress_messages_include_percent(self):
-        from core import api_client
+        from core.services import connect
 
         class FakeClient:
             def request_scripts(self, system_prompt, content, cancel_check=None):
@@ -129,8 +129,8 @@ class TestProgressPercent(WorkspaceTestCase):
         book.detect_page_count()
 
         messages = []
-        original = api_client.create_client
-        api_client.create_client = lambda settings: FakeClient()
+        original = connect.create_client
+        connect.create_client = lambda settings: FakeClient()
         try:
             settings = dict(app_settings.DEFAULTS)
             settings.update(
@@ -138,7 +138,7 @@ class TestProgressPercent(WorkspaceTestCase):
             )
             processor.process_book(book, settings, on_progress=lambda m, d, t: messages.append(m))
         finally:
-            api_client.create_client = original
+            connect.create_client = original
 
         joined = "\n".join(messages)
         self.assertIn("Starting: 4 pages to process in 2 batches", joined)
@@ -187,7 +187,7 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
         return book
 
     def test_extensive_verbosity_boosts_max_tokens(self):
-        from core import api_client
+        from core.services import connect
 
         captured = {}
 
@@ -199,8 +199,8 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
             captured.update(settings)
             return FakeClient()
 
-        original = api_client.create_client
-        api_client.create_client = fake_factory
+        original = connect.create_client
+        connect.create_client = fake_factory
         try:
             book = self._book(1)
             settings = dict(app_settings.DEFAULTS)
@@ -214,12 +214,12 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
             )
             processor.process_book(book, settings)
         finally:
-            api_client.create_client = original
+            connect.create_client = original
         # 3200 per page * 4 pages + 1000 headroom > default 8000.
         self.assertGreaterEqual(captured["max_tokens"], 13800)
 
     def test_concise_keeps_configured_budget(self):
-        from core import api_client
+        from core.services import connect
 
         captured = {}
 
@@ -231,8 +231,8 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
             captured.update(settings)
             return FakeClient()
 
-        original = api_client.create_client
-        api_client.create_client = fake_factory
+        original = connect.create_client
+        connect.create_client = fake_factory
         try:
             book = self._book(1)
             settings = dict(app_settings.DEFAULTS)
@@ -246,7 +246,7 @@ class TestProcessorTokenBudget(WorkspaceTestCase):
             )
             processor.process_book(book, settings)
         finally:
-            api_client.create_client = original
+            connect.create_client = original
         self.assertEqual(captured["max_tokens"], 8000)
 
 
@@ -270,16 +270,16 @@ class TestAnAnswerThatArrivesAfterACancel(WorkspaceTestCase):
         return book
 
     def _run(self, client):
-        from core import api_client
+        from core.services import connect
 
-        original = api_client.create_client
-        api_client.create_client = lambda settings: client
+        original = connect.create_client
+        connect.create_client = lambda settings: client
         try:
             settings = dict(app_settings.DEFAULTS)
             settings.update({"gemini_api_keys": ["k"], "request_delay_seconds": 0})
             return processor.process_book(self.book, settings, cancel_check=self.cancel.is_set)
         finally:
-            api_client.create_client = original
+            connect.create_client = original
 
     def setUp(self):
         super().setUp()
@@ -337,21 +337,21 @@ class TestProcessorRobustness(WorkspaceTestCase):
         return book
 
     def test_unexpected_error_is_reported_not_raised(self):
-        from core import api_client
+        from core.services import connect
 
         class ExplodingClient:
             def request_scripts(self, system_prompt, content, cancel_check=None):
                 raise RuntimeError("something unforeseen")
 
-        original = api_client.create_client
-        api_client.create_client = lambda settings: ExplodingClient()
+        original = connect.create_client
+        connect.create_client = lambda settings: ExplodingClient()
         try:
             book = self._book()
             settings = dict(app_settings.DEFAULTS)
             settings.update({"gemini_api_keys": ["k"], "request_delay_seconds": 0})
             result = processor.process_book(book, settings)
         finally:
-            api_client.create_client = original
+            connect.create_client = original
 
         # Reported cleanly rather than escaping and killing the worker.
         self.assertIn("something unforeseen", result.error)
@@ -386,8 +386,8 @@ class TestMergedBatchRecovery(unittest.TestCase):
 
     def _run_with(self, responses):
         """Run process_book against a client returning canned responses."""
-        from core import api_client
         from core import processor as proc
+        from core.services import connect
 
         calls = []
 
@@ -396,12 +396,12 @@ class TestMergedBatchRecovery(unittest.TestCase):
                 calls.append(content)
                 return responses[len(calls) - 1]
 
-        original = api_client.create_client
-        api_client.create_client = lambda s: StubClient()
+        original = connect.create_client
+        connect.create_client = lambda s: StubClient()
         try:
             result = proc.process_book(self.book, self.settings)
         finally:
-            api_client.create_client = original
+            connect.create_client = original
         return result, calls
 
     def test_merged_second_page_is_recovered(self):
@@ -561,7 +561,7 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
         return book
 
     def _run(self, book, capture):
-        from core import api_client
+        from core.services import connect
 
         class FakeClient:
             def request_scripts(self, system_prompt, content, cancel_check=None):
@@ -575,8 +575,8 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
                 parts.append("=== CHARACTER NOTES ===\n- Vale: seen here.")
                 return "\n\n".join(parts)
 
-        original = api_client.create_client
-        api_client.create_client = lambda settings: FakeClient()
+        original = connect.create_client
+        connect.create_client = lambda settings: FakeClient()
         try:
             settings = dict(app_settings.DEFAULTS)
             settings.update(
@@ -584,7 +584,7 @@ class TestProcessingWithASeriesBank(WorkspaceTestCase):
             )
             return processor.process_book(book, settings)
         finally:
-            api_client.create_client = original
+            connect.create_client = original
 
     def _bank_with_a_picture(self):
         record = self.series.blank_series("Riverside Diary")

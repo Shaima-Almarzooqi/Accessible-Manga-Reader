@@ -5,8 +5,8 @@ A model is added, moved or retired in the file alone; these hold whatever is in 
 
 import pytest
 
-from core import api_client, app_settings, tts
-from core.services import catalog
+from core import app_settings, tts
+from core.services import catalog, connect
 
 SERVICES = list(catalog.SERVICES)
 MODELS = {name: service.models for name, service in catalog.SERVICES.items()}
@@ -16,7 +16,7 @@ MODELS = {name: service.models for name, service in catalog.SERVICES.items()}
 def test_a_service_can_be_chosen_saved_and_used(service: str) -> None:
     assert f"{service}_api_keys" in app_settings.DEFAULTS
     assert f"{service}_model" in app_settings.DEFAULTS
-    assert service in api_client.service_clients()
+    assert catalog.SERVICES[service].protocol in connect.PROTOCOLS
 
 
 @pytest.mark.parametrize("service", SERVICES)
@@ -42,6 +42,18 @@ def test_a_retired_model_is_gone_and_leads_to_one_that_is_offered(
 ) -> None:
     assert not set(retired) & set(offered)
     assert set(retired.values()) <= set(offered)
+
+
+@pytest.mark.parametrize(
+    ("address", "name"),
+    [
+        ("https://api.together.xyz/v1", "Together"),
+        ("http://localhost:11434/v1/", "Local Ollama"),
+        ("http://localhost:8080/v1", "localhost:8080"),
+    ],
+)
+def test_a_service_of_your_own_is_called_by_its_address(address: str, name: str) -> None:
+    assert catalog.name("custom", address) == name
 
 
 def test_the_voice_model_of_a_new_reader_is_one_that_is_offered() -> None:

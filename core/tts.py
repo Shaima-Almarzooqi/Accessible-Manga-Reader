@@ -32,8 +32,9 @@ import urllib.error
 import urllib.request
 import wave
 
-from . import api_client, diagnostics, export
+from . import diagnostics, export
 from .services import api_keys
+from .services.gemini import read_limit
 
 # Gemini's prebuilt voices. The names are the API's own; the
 # descriptions are Google's short characterisations, kept so the
@@ -458,15 +459,9 @@ def rate_limit_details(error):
         data = json.loads(error.read().decode("utf-8", "replace"))
     except Exception:
         return None, None, False, False
-    message, retry_seconds, daily = api_client.parse_gemini_429(data)
-    delay = min(300, max(1, int(retry_seconds))) if retry_seconds else None
-    quota = None
-    for detail in (data.get("error") or {}).get("details") or []:
-        for violation in detail.get("violations") or []:
-            identifier = violation.get("quotaId") or violation.get("quotaMetric") or ""
-            if identifier:
-                quota = identifier
-    return delay, quota, daily, api_client.gemini_allowance_is_zero(data)
+    limit = read_limit(data)
+    delay = min(300, max(1, int(limit.wait))) if limit.wait else None
+    return delay, limit.quota, limit.daily, limit.no_access
 
 
 def retry_delay_from(error):

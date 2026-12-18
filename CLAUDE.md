@@ -43,9 +43,8 @@ goes along whole; a new folder must be added there with `--add-data`, or the pac
 
 ## Architecture
 
-Now: `core` (7,700 lines) and `gui` (6,100) are cleanly separated, but inside them the largest units
-do too much: `process_book` is 402 lines, `main_frame.py` 1,340, and three service clients repeat
-about half of one another's request loop. About 760 sentences of text sit in 30 files, settings are read
+Now: `core` and `gui` are cleanly separated, but inside them the largest units
+do too much: `process_book` is about 400 lines and `main_frame.py` 1,340. About 760 sentences of text sit in 30 files, settings are read
 by string key in about 100 places, and almost nothing has type hints.
 
 Target, one package per capability:
@@ -54,9 +53,10 @@ Target, one package per capability:
     core/app_settings.py   what the reader chose, typed                 done
     core/data.py           reads data/                                  done
     core/languages.py      language tags and reading direction          done
-    core/services/    catalog (services and models), api_keys           done
-                      ServiceClient with the one request loop; subclasses Gemini, Anthropic,
-                      OpenAICompatible only build a payload and read an answer; key rotation
+    core/services/    catalog (services and models), api_keys, errors   done
+                      client: ServiceClient, the one request loop; gemini, anthropic and
+                      openai each write a request and read an answer in their protocol
+                      rotation: several keys as one; connect: from settings to a client
     core/prompts/     build a request, read an answer, repair labels    done
     core/reading/     the run over a book: batches, page images, character bank, reference pictures
     core/library/     books and their order
@@ -69,6 +69,8 @@ Target, one package per capability:
     quality/          measures reading quality, not shipped
 
 Data files are TOML, read with `tomllib`; the rules an entry has to keep are in `tests/test_catalog.py`.
+A new service that speaks a known protocol is an entry in `services.toml` and one in `models.toml`, plus its
+two settings in `app_settings.py`.
 Settings are a `TypedDict`: the same dictionary as in the file, but a misspelt key is a type error instead
 of a silent default. Their default values stay in `app_settings.py`, one place for name, type and value.
 
@@ -88,7 +90,8 @@ every language; Project Fluent (`.ftl`) is the candidate, to be settled in its s
   exact request body per service. They are written before the first refactor and may change only in a
   commit that means to change them.
 - A defect gets a failing test first.
-- Tests call no network. Reading quality is measured separately, in `quality/`: it costs money and varies.
+- Tests call no network. `tests/internet.py` and the `internet` fixture stand in for it: a test goes through
+  the whole client and sees what was asked, how long was waited and what the reader is told. Reading quality is measured separately, in `quality/`: it costs money and varies.
 - `ruff` and strict `mypy` must pass. Modules from before the refactor are listed as debt in
   `pyproject.toml`; a module leaves that list when its package is refactored and never returns.
 - Tests call the code, they do not read it as text.
@@ -116,7 +119,7 @@ the app for what a reader can do, this file for architecture, rules and what is 
 9. Speech, export and update.
 10. The defects that remain, then the improvements, one commit each.
 
-Done: 1 to 4.
+Done: 1 to 5.
 
 ## Defects
 
@@ -127,8 +130,8 @@ been fixed; `CHANGELOG.md` says how.
 Who is who:
 
 1. Reference pictures are PNG but sent as `image/jpeg`. Claude answers 400 (confirmed against the API), so
-   a run with a character bank stops at the first saved picture. `capture.crop_from_page`, the three
-   `_build_payload`s.
+   a run with a character bank stops at the first saved picture. `capture.crop_from_page`, and `_part` in
+   each protocol of `core/services`.
 2. With more than 12 characters the pictures sent are the first 12 in the bank, not the people on these
    pages (30 characters: 0 of the 12 present were sent). `series.pictures_for_prompt`.
 3. "The man" and "The old man" become one person: a name whose words are a subset counts as the same.

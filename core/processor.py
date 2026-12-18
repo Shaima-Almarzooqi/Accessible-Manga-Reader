@@ -11,7 +11,10 @@ a worker thread and marshals callbacks with wx.CallAfter).
 
 import time
 
-from . import api_client, capture, diagnostics, library, prompts, series
+from . import capture, diagnostics, library, prompts, series
+from .services import connect
+from .services.content import build_content
+from .services.errors import ApiError
 
 
 class ProcessResult:
@@ -152,8 +155,8 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
     client_settings["max_tokens"] = max(int(settings.get("max_tokens", 8000)), needed_tokens)
 
     try:
-        client = api_client.create_client(client_settings)
-    except api_client.ApiError as error:
+        client = connect.create_client(client_settings)
+    except ApiError as error:
         result.error = str(error)
         return result
     except Exception as error:  # misconfiguration, unexpected failure
@@ -227,7 +230,7 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
                 total,
             )
         text = "%s\n\nCHARACTER NOTES:\n%s" % (prompts.PICTURES, notes_to_send())
-        content = api_client.build_content(batch, image_paths, text)
+        content = build_content(batch, image_paths, text)
         try:
             answer = client.request_scripts(
                 "You look at comic pages and answer with JSON only.",
@@ -377,7 +380,7 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
             script_style=script_style,
             previous_ending=previous_ending(number),
         )
-        content = api_client.build_content([number], paths, text, references=references_now())
+        content = build_content([number], paths, text, references=references_now())
         response = client.request_scripts(system_prompt, content, cancel_check=cancel_check)
         got, _ = prompts.parse_response(response, previous_notes=book.character_notes)
         return align_to_batch(got, [number]).get(number)
@@ -416,9 +419,7 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
             script_style=script_style,
             previous_ending=previous_ending(batch[0]),
         )
-        content = api_client.build_content(
-            batch, image_paths, user_text, references=references_now()
-        )
+        content = build_content(batch, image_paths, user_text, references=references_now())
 
         try:
             response_text = client.request_scripts(
@@ -436,7 +437,7 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
                 pages_returned=len(scripts),
                 characters=len(response_text),
             )
-        except api_client.ApiError as error:
+        except ApiError as error:
             if "Cancelled" in str(error):
                 result.cancelled = True
                 return result

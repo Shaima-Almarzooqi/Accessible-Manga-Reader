@@ -6,14 +6,16 @@ The script for those pages and the book's character notes are supplied
 as context so names and prior events resolve correctly.
 """
 
-from . import api_client, prompts
+from . import prompts
+from .services import connect
+from .services.client import Patience
+from .services.content import build_content
 
 # At most this many pages can be attached to one question: every page is
 # an image, and an unbounded range would exhaust tokens and quota.
 MAX_ASK_PAGES = 10
 
-ASK_MAX_ATTEMPTS = 2
-ASK_INITIAL_BACKOFF = 4.0
+PATIENCE = Patience(attempts=2, first_wait=4.0)
 
 
 def build_ask_content(book, page_numbers, question, history=None):
@@ -41,18 +43,16 @@ def build_ask_content(book, page_numbers, question, history=None):
         % ("s" if len(page_numbers) != 1 else "", ", ".join(str(n) for n in page_numbers), question)
     )
     image_paths = [book.page_image_path(n) for n in page_numbers]
-    return api_client.build_content(page_numbers, image_paths, "\n\n".join(parts))
+    return build_content(page_numbers, image_paths, "\n\n".join(parts))
 
 
 def ask_question(book, settings, question, page_numbers, history=None, cancel_check=None):
     """Send one question and return the answer text.
 
-    Raises api_client.ApiError with a readable message on failure.
+    Raises ApiError with a readable message on failure.
     """
     page_numbers = sorted(set(page_numbers))[:MAX_ASK_PAGES]
-    client = api_client.set_retry_limits(
-        api_client.create_client(settings), ASK_MAX_ATTEMPTS, ASK_INITIAL_BACKOFF
-    )
+    client = connect.create_client(settings, patience=PATIENCE)
     system_prompt = prompts.build_ask_system_prompt(
         settings["comic_type"], settings["output_language"]
     )

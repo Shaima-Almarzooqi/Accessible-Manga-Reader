@@ -11,7 +11,8 @@ import threading
 
 import wx
 
-from core import api_client, ask
+from core import ask
+from core.services.errors import ApiError
 
 from . import keys as keyhelp
 from .html_view import make_web_view
@@ -197,7 +198,7 @@ class AskDialog(wx.Dialog):
                     history=history,
                     cancel_check=cancel.is_set,
                 )
-            except api_client.ApiError as error:
+            except ApiError as error:
                 wx.CallAfter(self._show_result, request_id, question, None, str(error))
             except Exception as error:
                 wx.CallAfter(

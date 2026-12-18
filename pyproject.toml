@@ -9,7 +9,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 # package is refactored, and never returns. New files get no exceptions. Named
 # one by one, because a pattern such as core/*.py also covers subfolders.
 [tool.ruff.lint.per-file-ignores]
-"core/api_client.py" = ["B904", "B905", "BLE001", "PTH", "RUF012", "SIM105", "UP031"]
 "core/app_settings.py" = ["PTH"]
 "core/ask.py" = ["E402", "UP031"]
 "core/capture.py" = ["BLE001", "PTH", "UP031"]
@@ -41,7 +40,6 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 "gui/speech_window.py" = ["BLE001", "RUF046", "SIM105", "UP031"]
 "main.py" = ["BLE001", "PTH", "RUF012", "UP031"]
 "tests/helpers.py" = ["PTH"]
-"tests/test_api_client.py" = ["PTH", "RUF012", "SIM115", "UP031"]
 "tests/test_appicon.py" = ["PTH"]
 "tests/test_ask.py" = ["PTH", "UP031"]
 "tests/test_capture.py" = ["PTH"]
@@ -65,7 +63,6 @@ files = ["core", "gui", "quality", "main.py", "check.py", "tests"]
 # Debt, as above: untyped modules from before the refactor.
 [[tool.mypy.overrides]]
 module = [
-    "core.api_client",
     "core.ask",
     "core.capture",
     "core.diagnostics",
@@ -97,7 +94,6 @@ module = [
     "gui.speech_window",
     "main",
     "tests.helpers",
-    "tests.test_api_client",
     "tests.test_appicon",
     "tests.test_ask",
     "tests.test_capture",

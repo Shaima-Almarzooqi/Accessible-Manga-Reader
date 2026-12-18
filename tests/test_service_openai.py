@@ -1,0 +1,88 @@
+"""What is particular to OpenAI and the services that copied its protocol."""
+
+import pytest
+
+from core.services.errors import ApiError
+from tests.internet import Internet, answer, client, refusal, reply
+
+TOO_MUCH = "Request too large: Limit 30,000, Requested 45,120."
+
+
+def failure(service: str, keys: int = 1) -> ApiError:
+    with pytest.raises(ApiError) as caught:
+        client(service, keys=keys).request_scripts("Be exact.", [])
+    return caught.value
+
+
+def test_an_account_without_credit_is_told_where_to_buy_it(internet: Internet) -> None:
+    internet.answers = [refusal(429, "You exceeded your quota.", code="insufficient_quota")]
+    error = failure("openai")
+    assert "no API credit" in str(error)
+    assert "ChatGPT Plus subscription does NOT include" in str(error)
+    assert error.key_exhausted
+    assert len(internet.asked) == 1
+
+
+def test_another_service_without_credit_is_not_given_openais_advice(internet: Internet) -> None:
+    internet.answers = [refusal(429, "Out of funds.", type="insufficient_quota")]
+    error = str(failure("custom"))
+    assert "Your Together account has no API credit" in error
+    assert "Together's explanation: Out of funds." in error
+    assert "ChatGPT" not in error
+    assert "openai" not in error.lower()
+
+
+def test_a_request_over_the_limit_of_a_whole_minute_is_not_repeated(internet: Internet) -> None:
+    internet.answers = [refusal(429, TOO_MUCH)]
+    error = failure("openai", keys=2)
+    assert "Lower Pages per request" in str(error)
+    assert "some-model" in str(error)
+    assert len(internet.asked) == 1
+
+
+def test_a_limit_with_room_for_this_request_is_waited_out(internet: Internet) -> None:
+    internet.answers = [
+        refusal(429, "Limit 30,000, Used 29,000, Requested 4,120."),
+        answer("openai", "A door."),
+    ]
+    assert client("openai").request_scripts("Be exact.", []) == "A door."
+    assert internet.waits == [0, 10]
+
+
+@pytest.mark.parametrize("message", ["tokens per day (TPD)", "Limit reached (RPD)", "50 per day"])
+def test_a_daily_limit_is_not_waited_out(internet: Internet, message: str) -> None:
+    internet.answers = [refusal(429, message)]
+    error = failure("openai")
+    assert str(error).startswith("OpenAI's daily limit for model some-model")
+    assert error.key_exhausted
+    assert len(internet.asked) == 1
+
+
+@pytest.mark.parametrize("body", ["not JSON", {}, ["a list"], {"error": "just a string"}])
+def test_a_limit_without_an_explanation_gets_one(internet: Internet, body: object) -> None:
+    internet.answers = [reply(429, body)]
+    assert "rate limit: Rate limit exceeded." in str(failure("openrouter"))
+
+
+def test_pages_its_filter_stops_are_not_sent_again(internet: Internet) -> None:
+    internet.answers = [reply(body={"choices": [{"finish_reason": "content_filter"}]})]
+    assert str(failure("custom")).startswith("Together's content filter stopped this batch")
+    assert len(internet.asked) == 1
+
+
+@pytest.mark.parametrize(
+    ("service", "url"),
+    [
+        ("openai", "https://api.openai.com/v1/chat/completions"),
+        ("openrouter", "https://openrouter.ai/api/v1/chat/completions"),
+        ("custom", "https://api.together.xyz/v1/chat/completions"),
+    ],
+)
+def test_a_request_goes_to_the_service_that_was_chosen(
+    internet: Internet, service: str, url: str
+) -> None:
+    internet.answers = [answer("openai", "A door.")]
+    client(service).request_scripts("Be exact.", [])
+    asked, headers, _ = internet.asked[0]
+    assert asked == url
+    assert headers == {"Authorization": "Bearer key-1"}

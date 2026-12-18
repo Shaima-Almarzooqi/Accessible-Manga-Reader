@@ -3,26 +3,38 @@
 # name:          what messages call it.
 # label:         how Settings lists it.
 # key_variable:  the environment variable read when no key is saved.
+# protocol:      how to talk to it: gemini, anthropic or openai, which most others copied.
+# address:       where its API starts.
+#
+# A service that speaks one of these protocols needs an entry here and one in models.toml.
 
 [gemini]
 name = "Gemini"
 label = "Gemini by Google (free tier available)"
 key_variable = "GEMINI_API_KEY"
+protocol = "gemini"
+address = "https://generativelanguage.googleapis.com/v1beta"
 
 [openrouter]
 name = "OpenRouter"
 label = "OpenRouter"
 key_variable = "OPENROUTER_API_KEY"
+protocol = "openai"
+address = "https://openrouter.ai/api/v1"
 
 [anthropic]
 name = "Claude"
 label = "Claude by Anthropic"
 key_variable = "ANTHROPIC_API_KEY"
+protocol = "anthropic"
+address = "https://api.anthropic.com/v1"
 
 [openai]
 name = "OpenAI"
 label = "ChatGPT by OpenAI"
 key_variable = "OPENAI_API_KEY"
+protocol = "openai"
+address = "https://api.openai.com/v1"
 
 # Any other service that speaks OpenAI's protocol, at an address the reader gives.
 # Messages call it by the name of that address below, or by the address itself.
@@ -30,7 +42,8 @@ key_variable = "OPENAI_API_KEY"
 name = ""
 label = "Other OpenAI-compatible service"
 key_variable = "CUSTOM_API_KEY"
-needs_address = true
+protocol = "openai"
+address = ""
 
 # Addresses offered next to that field. One with a key_variable of its own uses
 # that instead of CUSTOM_API_KEY; a server on this computer needs no key.

@@ -139,7 +139,7 @@ def _tidy():
         pass
 
 
-def write(area, event, **fields):
+def write(area: str, event: str, **fields: object) -> None:
     """Record one thing that happened.
 
     `area` is the part of the app -- processing, audio, export,

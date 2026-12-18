@@ -25,8 +25,9 @@ import os
 
 import wx
 
-from core import api_client, diagnostics, languages, series
-from core.services import api_keys, catalog
+from core import diagnostics, languages, series
+from core.services import api_keys, catalog, connect
+from core.services.errors import ApiError
 
 from . import character_bank
 from . import keys as keyhelp
@@ -684,12 +685,10 @@ class SettingsDialog(wx.Dialog):
         service = self.current_service
         state = self.service_state[service]
         busy = wx.BusyCursor()
-        results = api_client.check_keys(
-            service, self._usable_keys(service), base_url=state.get("base_url", "")
-        )
+        results = connect.check_keys(service, self._usable_keys(service), address=state["base_url"])
         del busy
         wx.MessageBox(
-            api_client.describe_key_check(results),
+            connect.describe_key_check(results),
             "Test these keys",
             wx.OK | wx.ICON_INFORMATION,
             self,
@@ -704,8 +703,8 @@ class SettingsDialog(wx.Dialog):
         key = service_keys[0] if service_keys else ""
         busy = wx.BusyCursor()
         try:
-            models = api_client.fetch_models(service, key, base_url=state.get("base_url", ""))
-        except api_client.ApiError as error:
+            models = connect.fetch_models(service, key, address=state["base_url"])
+        except ApiError as error:
             del busy
             wx.MessageBox(str(error), "Refresh model list", wx.OK | wx.ICON_ERROR, self)
             return

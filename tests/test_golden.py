@@ -15,7 +15,9 @@ from typing import Any
 
 import pytest
 
-from core import api_client, prompts
+from core import prompts
+from core.services.content import build_content
+from tests.internet import client
 
 GOLDEN = Path(__file__).parent / "golden"
 COMIC_TYPES = ("manga", "manhwa", "webtoon", "western")
@@ -76,12 +78,12 @@ def requests_per_service(folder: Path) -> str:
     page, picture = folder / "0001.jpg", folder / "ann.png"
     page.write_bytes(b"page")
     picture.write_bytes(PNG)
-    content = api_client.build_content(
+    content = build_content(
         [1], [str(page)], "Read this.", references=[(str(picture), "Ann", "red hair")]
     )
     bodies = {
-        name: client("key", "some-model")._build_payload("Be exact.", content)
-        for name, client in api_client.service_clients().items()
+        service: client(service).clients[0].payload("Be exact.", content)
+        for service in ("gemini", "anthropic", "openai", "openrouter", "custom")
     }
     return json.dumps(bodies, indent=1)
 

@@ -20,9 +20,3 @@ class WorkspaceTestCase(unittest.TestCase):
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
-
-
-def api_client_module():
-    from core import api_client
-
-    return api_client

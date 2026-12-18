@@ -6,6 +6,10 @@
 #               model releases. Leave it out when there is no clear choice.
 # retired:      old name = what a saved choice becomes. Without this the next
 #               book would stop with a message about a model nobody chose.
+# families:     how the names begin of the models that read pages, for a service that
+#               lists a lot more. Leave it out to take all that the service lists.
+# unfit:        words in the names of family members that cannot. Only what is certain:
+#               a model left out wrongly is one a reader cannot find.
 
 [gemini]
 # 3.6 Flash leads, ahead of the newer 3.8. Read against real pages it found the
@@ -21,6 +25,8 @@ suggested = [
     # Google shuts this one down on 7 May 2027.
     "gemini-3.1-flash-lite",
 ]
+families = ["gemini"]
+unfit = ["embedding", "tts", "image-generation", "audio", "moderation"]
 
 [gemini.retired]
 "gemini-2.5-flash" = "gemini-3.6-flash"
@@ -43,6 +49,7 @@ suggested = [
     "claude-fable-5-1",
     "claude-haiku-5-5",
 ]
+families = ["claude"]
 
 [anthropic.retired]
 "claude-haiku-4-5-20251001" = "claude-haiku-5-5"
@@ -64,6 +71,22 @@ suggested = [
     "gpt-5.6-luna",
     "gpt-5.5",
     "gpt-5.4-mini",
+]
+families = ["gpt", "o1", "o3", "o4", "chatgpt"]
+unfit = [
+    "embedding",
+    "whisper",
+    "tts",
+    "dall-e",
+    "audio",
+    "realtime",
+    "moderation",
+    "image",
+    "transcribe",
+    "davinci",
+    "babbage",
+    "codex",
+    "search",
 ]
 
 [openrouter]

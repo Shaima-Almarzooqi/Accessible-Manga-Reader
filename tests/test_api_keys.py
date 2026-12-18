@@ -1,7 +1,7 @@
 import pytest
 
-from core import api_client
-from core.services import api_keys, catalog
+from core import app_settings
+from core.services import api_keys, catalog, connect
 
 TOGETHER = "https://api.together.xyz/v1"
 
@@ -49,10 +49,5 @@ def test_a_model_on_this_computer_needs_no_key() -> None:
 def test_the_client_uses_the_key_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TOGETHER_API_KEY", "from-environment")
     settings = {"provider": "custom", "custom_base_url": TOGETHER, "custom_model": "some-model"}
-    client = api_client.create_client(settings)
-    assert client.api_keys == ["from-environment"]
-
-
-def test_a_missing_key_says_which_variable_would_do() -> None:
-    with pytest.raises(api_client.ApiError, match="ANTHROPIC_API_KEY"):
-        api_client.create_client({"provider": "anthropic"})
+    reader = connect.create_client(app_settings.DEFAULTS | settings)
+    assert [client.key for client in reader.clients] == ["from-environment"]

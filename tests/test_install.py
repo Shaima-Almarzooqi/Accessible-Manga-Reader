@@ -1,11 +1,10 @@
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
-import types
 import unittest
 import zipfile
+from unittest import mock
 
 
 class TestInstallKind(unittest.TestCase):
@@ -162,9 +161,9 @@ class TestUpdateDownload(unittest.TestCase):
             def __exit__(self, *args):
                 return False
 
-        fake = types.ModuleType("requests")
-        fake.get = lambda url, **kw: FakeResponse()
-        sys.modules["requests"] = fake
+        replaced = mock.patch("requests.get", lambda url, **kw: FakeResponse())
+        replaced.start()
+        self.addCleanup(replaced.stop)
         return module
 
     def test_a_complete_download_is_kept(self):

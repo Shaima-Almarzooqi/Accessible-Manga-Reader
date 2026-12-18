@@ -1,5 +1,6 @@
 """The AI services and models the app knows: data/services.toml and data/models.toml."""
 
+import re
 from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
@@ -16,6 +17,25 @@ class Models:
     suggested: list[str]
     recommended: str = ""
     retired: dict[str, str] = field(default_factory=dict)
+    families: list[str] = field(default_factory=list)
+    unfit: list[str] = field(default_factory=list)
+
+    def usable(self, listed: list[str]) -> list[str]:
+        """The models in a service's own list that can read a page, newest first."""
+        if not self.families:
+            return listed
+        kept = {
+            name
+            for name in listed
+            if name.lower().startswith(tuple(self.families))
+            and not any(word in name.lower() for word in self.unfit)
+        }
+        return sorted(kept, key=_by_version, reverse=True)
+
+
+def _by_version(name: str) -> list[str | int]:
+    """Compares the numbers in a name as numbers, so that 3.10 is newer than 3.9."""
+    return [int(part) if part.isdigit() else part for part in re.split(r"(\d+)", name)]
 
 
 @dataclass(frozen=True)
@@ -32,9 +52,15 @@ class Service:
     name: str
     label: str
     key_variable: str
+    protocol: str
+    address: str
     models: Models
-    needs_address: bool = False
     addresses: tuple[Address, ...] = ()
+
+    @property
+    def needs_address(self) -> bool:
+        """Whether the reader has to say where it is."""
+        return not self.address
 
 
 _MODELS = {name: Models(**entry) for name, entry in data.load("models").items()}

@@ -3,16 +3,19 @@
 import os
 import tempfile
 import threading
+import time
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 import pytest
+import requests
 import wx
 from PIL import Image
 
 from core import app_settings, library
+from tests.internet import Internet
 
 # Set before a test starts; the app reads both at call time.
 _HOME = tempfile.TemporaryDirectory(prefix="amr-tests-", ignore_cleanup_errors=True)
@@ -85,6 +88,16 @@ class Questions:
     def show(self, message: str, *_rest: Any, **_named: Any) -> int:
         self.asked.append(message)
         return self.answers.pop(0) if self.answers else wx.OK
+
+
+@pytest.fixture
+def internet(monkeypatch: pytest.MonkeyPatch) -> Internet:
+    """Answers what the test tells it to, and lets the waiting pass at once."""
+    replaced = Internet()
+    monkeypatch.setattr(requests, "post", replaced.post)
+    monkeypatch.setattr(requests, "get", replaced.get)
+    monkeypatch.setattr(time, "sleep", replaced.sleep)
+    return replaced
 
 
 @pytest.fixture
