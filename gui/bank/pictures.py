@@ -35,7 +35,7 @@ class PicturesDialog(Dialog):
         sizer.Add(self.list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         for text, press in (
             (tr("bank-add-picture"), self.add),
-            (tr("bank-move-up"), self.put_in_front),
+            (tr("bank-put-in-front"), self.put_in_front),
             (tr("bank-remove-selected-picture"), self.remove),
         ):
             sizer.Add(button(panel, text, press), 0, wx.LEFT | wx.TOP, 8)
@@ -85,7 +85,7 @@ class PicturesDialog(Dialog):
         except OSError as error:
             complain(self, tr("bank-could-not-copy-picture", error=error), tr("bank-picture-files"))
             return
-        source = tr("bank-added-by-hand")
+        source = tr("bank-own-pictures")
         series.add_picture(self.record, self.character_name, target.name, description, source)
         self._show(len(self.pictures) - 1)
 

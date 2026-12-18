@@ -59,11 +59,18 @@ class CharactersDialog(Dialog):
         new_description = ask_text(self, question, title, description)
         return None if new_description is None else (new_name, new_description)
 
+    def _is_somebody_else(self, name: str, than: Character | None = None) -> bool:
+        """True, after saying so, when the series has this person. Of two with one name, the
+        pictures of the one would open for the other."""
+        found = series.find_character(self.record, name)
+        if found is None or found is than:
+            return False
+        tell(self, tr("bank-already-series", name=name), tr("common-character-bank"))
+        return True
+
     def add(self) -> None:
         typed = self._ask(tr("bank-add-character-title"))
-        if typed and series.find_character(self.record, typed[0]):
-            tell(self, tr("bank-already-series", name=typed[0]), tr("common-character-bank"))
-        elif typed:
+        if typed and not self._is_somebody_else(typed[0]):
             series.set_character(self.record, *typed, chosen_by_reader=True)
             self._show(len(self.record["characters"]) - 1)
         self.list.SetFocus()
@@ -73,7 +80,7 @@ class CharactersDialog(Dialog):
             return
         place, character = selected
         typed = self._ask(tr("bank-edit-character"), character["name"], character["description"])
-        if typed:
+        if typed and not self._is_somebody_else(typed[0], than=character):
             character["name"], character["description"] = typed
             # How every later volume will read. A fuller name in one of those must not undo it.
             character["chosen_by_reader"] = True

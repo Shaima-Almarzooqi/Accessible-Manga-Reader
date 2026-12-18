@@ -124,7 +124,8 @@ def test_the_oldest_picture_goes_when_there_are_too_many() -> None:
     record = bank("Vale")
     for number in range(MAX_PICTURES_PER_CHARACTER + 2):
         series.add_picture(record, "Vale", f"{number}.png")
-    assert files(record, "Vale") == [f"{n}.png" for n in range(2, MAX_PICTURES_PER_CHARACTER + 2)]
+    kept = [0, *range(3, MAX_PICTURES_PER_CHARACTER + 2)]
+    assert files(record, "Vale") == [f"{n}.png" for n in kept]
 
 
 def test_a_file_is_kept_once_with_what_was_said_last() -> None:
@@ -200,3 +201,12 @@ def test_a_big_cast_does_not_make_a_request_without_end(app_data: Path) -> None:
         name for _path, name, _about in series.pictures_for_prompt(pictured(*people), ["PersonT"])
     ]
     assert sent == ["PersonT", *people[: PICTURES_SENT - 1]]
+
+
+def test_the_picture_that_is_sent_never_makes_way_for_another() -> None:
+    record = bank("Ann")
+    for number in range(MAX_PICTURES_PER_CHARACTER):
+        series.add_picture(record, "Ann", f"{number}.jpg")
+    series.promote_picture(record, "Ann", "3.jpg")
+    series.add_picture(record, "Ann", "new.jpg")
+    assert files(record, "Ann") == ["3.jpg", "1.jpg", "2.jpg", "4.jpg", "5.jpg", "new.jpg"]

@@ -99,13 +99,14 @@ def remove_character(record: Series, name: str) -> None:
 def add_picture(
     record: Series, name: str, filename: str, description: str = "", source: str = ""
 ) -> None:
-    """Keep a picture of somebody. Beyond the limit the oldest goes."""
+    """Keep a picture of somebody. Beyond the limit the oldest goes, but not the first: that
+    is the one that is sent, and the reader may have chosen it."""
     pictures = set_character(record, name)["pictures"]
     pictures[:] = [picture for picture in pictures if picture["file"] != filename]
     pictures.append(
         {"file": filename, "description": description.strip(), "source": source.strip()}
     )
-    del pictures[:-MAX_PICTURES_PER_CHARACTER]
+    del pictures[1 : 1 - MAX_PICTURES_PER_CHARACTER]
 
 
 def remove_picture(record: Series, name: str, filename: str) -> None:

@@ -112,6 +112,18 @@ def test_editing_a_character_starts_from_what_it_is(
     assert series.load_series(DIARY)["characters"][0].get("chosen_by_reader") is True
 
 
+def test_a_character_does_not_get_the_name_of_another(
+    characters: Any, ended: list[int], questions: Questions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """With two of one name, the pictures of the one open for the other."""
+    find(characters, CHARACTERS).SetSelection(1)
+    typing(monkeypatch, "Ann Vale", "Somebody else.")
+    click(characters, "Edit the selected character")
+    assert questions.asked == ["Ann Vale is already in this series."]
+    click(characters, "OK")
+    assert people() == [("Ann Vale", "Red hair."), ("Bob", "")]
+
+
 def test_removing_a_character_asks_first(
     characters: Any, ended: list[int], questions: Questions
 ) -> None:
@@ -180,7 +192,7 @@ def test_the_pictures_open_from_the_characters(
 def test_a_picture_can_be_put_in_front(pictures: Any) -> None:
     assert listed(pictures) == ["Picture one, from page 1", "Picture two, from page 1"]
     find(pictures, "Pictures of Ann Vale.").SetSelection(1)
-    click(pictures, "Move up")
+    click(pictures, "Make it the first one")
     assert listed(pictures) == ["Picture two, from page 1", "Picture one, from page 1"]
     assert find(pictures, "Pictures of Ann Vale.").GetSelection() == 0
 
@@ -208,7 +220,7 @@ def test_a_picture_is_copied_to_the_bank_under_a_name_of_its_own(
     answers_with(monkeypatch, "FileDialog", wx.ID_OK, GetPath=photo("one.jpg"))
     typing(monkeypatch, "With a hat")
     click(pictures, "Add a picture")
-    assert listed(pictures)[-1] == "With a hat, from added by hand"
+    assert listed(pictures)[-1] == "With a hat, from your own pictures"
     assert find(pictures, "Pictures of Ann Vale.").GetSelection() == 2
     added = pictures.record["characters"][0]["pictures"][-1]["file"]
     assert added != "one.jpg"
@@ -240,7 +252,7 @@ def test_a_picture_that_cannot_be_copied_is_not_listed(
     assert len(listed(pictures)) == 2
 
 
-@pytest.mark.parametrize("label", ["Move up", "Remove the selected picture"])
+@pytest.mark.parametrize("label", ["Make it the first one", "Remove the selected picture"])
 def test_without_a_picture_it_says_so(
     keep: Keep, bank: series.Series, questions: Questions, label: str
 ) -> None:

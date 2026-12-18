@@ -15,14 +15,14 @@ bank-pictures = Pictures of { $character_name }
 bank-pictures-first-sent-ai =
     &Pictures of { $character_name }. The first one is the one sent to the AI:
 bank-add-picture = &Add a picture...
-bank-move-up = Move &up
+bank-put-in-front = Make it the &first one
 bank-remove-selected-picture = &Remove the selected picture
 bank-choose-picture-from-list = Choose a picture from the list first.
 bank-choose-picture = Choose a picture
 bank-describe-picture-few-words = Describe this picture in a few words:
 bank-add-picture-title = Add a picture
 bank-could-not-copy-picture = Could not copy that picture: { $error }
-bank-added-by-hand = added by hand
+bank-own-pictures = your own pictures
 bank-remove = Remove { $describe_picture }?
 bank-remove-picture = Remove a picture
 bank-character-bank = Character bank: { $series_name }
