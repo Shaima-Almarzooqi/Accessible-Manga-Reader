@@ -12,10 +12,14 @@ from typing import Any
 import pytest
 import requests
 import wx
+import wx.html2
 from PIL import Image
 
 from core import app_settings, key_store, library
 from tests.internet import Internet
+from tests.own_desktop import move_there
+
+move_there()
 
 # Set before a test starts; the app reads both at call time.
 _HOME = tempfile.TemporaryDirectory(prefix="amr-tests-", ignore_cleanup_errors=True)
@@ -28,6 +32,13 @@ for _name in [name for name in os.environ if name.endswith("_API_KEY")]:
 
 MakeBook = Callable[..., Any]
 Keep = Callable[[Any], Any]
+
+
+class WebViewStandIn(wx.Panel):
+    """Takes the place of a view of HTML."""
+
+    def SetPage(self, html: str, _address: str) -> None:
+        self.html = html
 
 
 @pytest.fixture(autouse=True)
@@ -46,6 +57,8 @@ def nothing_on_screen(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(wx, "ProgressDialog", refuse)
     monkeypatch.setattr(wx.Dialog, "ShowModal", refuse)
     monkeypatch.setattr(wx.TopLevelWindow, "Show", refuse)
+    # Each would start Edge behind the scenes, on the normal desktop.
+    monkeypatch.setattr(wx.html2.WebView, "New", WebViewStandIn)
 
 
 @pytest.fixture(autouse=True)

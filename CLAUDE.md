@@ -65,7 +65,9 @@ mypy; a module leaves that list when it is done, and a new one never joins it.
 - One file per module; a name states the behaviour. Try a new test once against broken code.
 - A defect gets a failing test first.
 - Golden files hold what is sent to a model, word for word. They change only in a commit that means it.
-- No network: use the `internet` fixture. No window on the screen: use `questions` for message boxes.
+- No network: use the `internet` fixture. Use `questions` for message boxes.
+- Tests open their windows on a Windows desktop of their own (`tests/own_desktop.py`). On the normal one they
+  take the focus and slow a screen reader down, even unseen. A script that opens a window goes there too.
 - `test_windows.py` opens every window unseen: names, Alt letters, Enter and Escape.
 - `test_texts.py` finds sentences that are missing, unused or lack a value, in every language.
 

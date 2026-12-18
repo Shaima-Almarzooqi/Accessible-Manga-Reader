@@ -25,6 +25,7 @@ from gui import (
     speech_window,
 )
 
+from . import own_desktop
 from .conftest import Keep, MakeBook
 
 SERIES = "Riverside Diary"
@@ -74,6 +75,8 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
 def classes_in_the_app() -> dict[str, type]:
     found = {}
     for path in (Path(__file__).parent.parent / "gui").glob("*.py"):
+        if path.stem == "bases":  # what the windows are made of
+            continue
         module = importlib.import_module(f"gui.{path.stem}")
         for name, value in vars(module).items():
             if (
@@ -104,6 +107,11 @@ def window(request: pytest.FixtureRequest, keep: Keep, make_book: MakeBook) -> A
 @pytest.fixture(params=sorted(name for name in WINDOWS if name.endswith("Dialog")))
 def dialog(request: pytest.FixtureRequest, keep: Keep, make_book: MakeBook) -> Any:
     return open_window(request.param, keep, make_book)
+
+
+def test_no_window_can_reach_whoever_is_working() -> None:
+    """On the normal desktop the focus jumps to every window here, and NVDA with it."""
+    assert own_desktop.where_am_i() == own_desktop.NAME
 
 
 def test_every_window_of_the_app_is_opened_here() -> None:
