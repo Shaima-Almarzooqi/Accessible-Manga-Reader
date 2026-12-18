@@ -146,6 +146,13 @@ def keep(app: wx.App, app_data: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
             window.Destroy()
 
 
+def let_closed_windows_go() -> None:
+    """wxWidgets destroys a closed window only when it has nothing else to do."""
+    loop = wx.GUIEventLoop()
+    with wx.EventLoopActivator(loop):
+        loop.ProcessIdle()
+
+
 @pytest.fixture
 def ended(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     """The answers dialogs closed with. They were never shown, so they cannot really close."""
