@@ -117,13 +117,13 @@ the app for what a reader can do, this file for architecture, rules and what is 
 3. Settings and data files.
 4. Prompts to data files.
 5. Services: one request loop.
-6. Reading: split `process_book`.
+6. Reading: split `process_book`, then `series.py` (676 lines: names of series, saving, people, notes).
 7. Interface text.
 8. Windows: split `main_frame.py` and `settings_dialog.py`.
 9. Speech, export and update.
 10. The defects that remain, then the improvements, one commit each.
 
-Done: 1 to 5.
+Done: 1 to 5, and of 6 `process_book`.
 
 ## Defects
 
