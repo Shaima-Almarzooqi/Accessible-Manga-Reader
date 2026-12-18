@@ -1,14 +1,14 @@
 processing-progress-log = Progress &log:
-processing-converted-pages = Converted &pages:
+processing-converted-pages = Con&verted pages:
 processing-previous-page = &Previous page
 processing-next-page = &Next page
 processing-read-now = &Read now
 processing-page =
     Page { $number } of { $page_count }
     { $script }
-processing-converted-pages-none-yet = Converted &pages: none yet
+processing-converted-pages-none-yet = Con&verted pages: none yet
 processing-converted-pages-showing-page =
-    Converted &pages: showing page { $showing }, { $position } of { $order } converted
+    Con&verted pages: showing page { $showing }, { $position } of { $order } converted
 processing-processing-percent = Processing { $title } - { $percent } percent
 processing-not-converted-yet-choose =
     Not converted yet: { $missing ->
@@ -19,10 +19,20 @@ processing-not-converted-yet-choose =
        *[other] them
     }.
 processing-cancelled-pages-were-saved =
-    Cancelled. { $pages_done } pages were saved and processing can be resumed at any time.
-processing-finished-pages-processed = Finished. { $pages_done } pages processed.
+    Cancelled. { $pages_done ->
+        [one] { $pages_done } page was
+       *[other] { $pages_done } pages were
+    } saved and processing can be resumed at any time.
+processing-finished-pages-processed =
+    Finished. { $pages_done ->
+        [one] { $pages_done } page
+       *[other] { $pages_done } pages
+    } processed.
 processing-pages-failed-will-retried =
-    { $pages_failed } pages failed and will be retried if you choose Process again.
+    { $pages_failed ->
+        [one] { $pages_failed } page
+       *[other] { $pages_failed } pages
+    } failed and will be retried if you choose Process again.
 processing-select-read-now-start =
     Select Read now to start reading, or Close to return to your library.
 processing-cancelling-progress-so-far =

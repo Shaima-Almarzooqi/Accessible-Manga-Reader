@@ -14,7 +14,13 @@ reading-character-bank-using-with =
        *[other] pictures
     } available for this run.
 reading-starting-pages-process-batches =
-    Starting: { $total } pages to process in { $batches } batches. Each batch is one AI request and typically takes 20 to 90 seconds, so quiet gaps between announcements are normal.
+    Starting: { $total ->
+        [one] { $total } page
+       *[other] { $total } pages
+    } to process in { $batches ->
+        [one] { $batches } batch
+       *[other] { $batches } batches
+    }. Each batch is one AI request and typically takes 20 to 90 seconds, so quiet gaps between announcements are normal.
 reading-processing-pages-batch =
     Processing pages { $first } to { $last } (batch { $index } of { $batches })...
 reading-pages-did-not-come =

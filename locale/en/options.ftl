@@ -14,8 +14,8 @@ options-has-saved-reference =
         [one] picture
        *[other] pictures
     }.
-options-script-style = &Script style
-options-series = &Series:
+options-script-style = Scrip&t style
+options-series = S&eries:
 options-choose-from-saved-series = Choose from sa&ved series...
 options-use-update-character-bank = &Use and update the character bank
 options-instructions-ai-optional = &Instructions for the AI (optional):

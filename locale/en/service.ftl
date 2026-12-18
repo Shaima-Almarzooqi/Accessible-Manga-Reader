@@ -45,7 +45,11 @@ service-enter-api-key-service =
     Enter the API key for this service first, then refresh the model list.
 service-enter-endpoint-url-service =
     Enter the endpoint URL for this service first, then refresh the model list.
-service-models = { $models } models
+service-models =
+    { $models ->
+        [one] { $models } model
+       *[other] { $models } models
+    }
 service-no-api-keys-saved = No API keys are saved for this service.
 service-keys-accepted-does-not =
     { $accepted } of { $results } keys accepted. This does not check how much quota a key has left.

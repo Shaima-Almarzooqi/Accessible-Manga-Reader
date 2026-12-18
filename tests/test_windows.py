@@ -3,7 +3,7 @@ and for a screen reader. A new window is found by itself and has to be added her
 
 import importlib
 import inspect
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
@@ -137,6 +137,37 @@ def test_every_control_has_a_name_to_read_out(window: Any) -> None:
                 nameless.append(type(control).__name__)
             before = control
     assert nameless == NAMELESS_SO_FAR.get(type(window).__name__, [])
+
+
+def alt_letters(labels: Iterable[str]) -> list[str]:
+    """The letters that work with Alt, without "&&", which is an ordinary &."""
+    parts = (label.replace("&&", "").partition("&")[2] for label in labels)
+    return [after[0].lower() for after in parts if after]
+
+
+def twice(letters: list[str]) -> list[str]:
+    return sorted({letter for letter in letters if letters.count(letter) > 1})
+
+
+def labels_at_once(window: Any) -> list[list[str]]:
+    """The labels that can be on the screen together: of a tab, only one page is."""
+    everything = list(inside(window))
+    tabs = [page for book in everything if isinstance(book, wx.Notebook) for page in inside(book)]
+    always = [control.GetLabel() for control in everything if control not in tabs]
+    bar = window.GetMenuBar() if isinstance(window, wx.Frame) else None
+    always += [title for _menu, title in bar.GetMenus()] if bar else []
+    pages = [page for book in everything if isinstance(book, wx.Notebook) for page in book.Children]
+    per_page = [always + [control.GetLabel() for control in inside(page)] for page in pages]
+    # An open menu has letters of its own.
+    menus = [menu.GetMenuItems() for menu, _title in bar.GetMenus()] if bar else []
+    return [*(per_page or [always]), *([item.GetItemLabel() for item in menu] for menu in menus)]
+
+
+def test_every_alt_letter_is_for_one_thing(window: Any) -> None:
+    """With two, Alt only moves between them and presses neither. A translation picks its own."""
+    assert [twice(alt_letters(labels)) for labels in labels_at_once(window)] == [
+        [] for _ in labels_at_once(window)
+    ]
 
 
 def test_every_button_belongs_to_the_window_that_lays_it_out(window: Any) -> None:

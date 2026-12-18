@@ -82,7 +82,10 @@ settings-keys-saved-title = Keys saved
 settings-test-these-keys-title = Test these keys
 settings-refresh-model-list = Refresh model list
 settings-found-models-service-model =
-    Found { $models } models for this service. The model box now lists them.
+    Found { $models ->
+        [one] { $models } model
+       *[other] { $models } models
+    } for this service. The model box now lists them.
 settings-must-number-between = { $name } must be a number between { $minimum } and { $maximum }.
 settings-pages-per-request-title = Pages per request
 settings-delay-between-requests = Delay between requests

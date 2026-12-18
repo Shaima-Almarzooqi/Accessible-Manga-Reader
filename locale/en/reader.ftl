@@ -8,15 +8,15 @@ reader-ask = &Ask...
 reader-html-view = &HTML view
 reader-first-page = &First page
 reader-last-page = &Last page
-reader-find = &Find...
-reader-navigate = &Navigate
+reader-find = F&ind...
+reader-navigate = Nav&igate
 reader-entire-book = Entire &book
 reader-page-at-time = One &page at a time
 reader-panel-at-time = One pa&nel at a time
 reader-show-panel-labels = Show panel &labels
 reader-show-panel-n-position =
     Show Panel N and position markers in the text; off reads as a continuous narrative
-reader-ask-about-page = Ask about this &page...
+reader-ask-about-page = &Ask about this page...
 reader-ask-ai-question-about =
     Ask the AI a question about the current page; it looks at the page image again to answer
 reader-open-html-view = Open &HTML view
@@ -50,7 +50,10 @@ reader-import-more-image-files =
 reader-those-images-could-not = Those images could not be added: { $error }
 reader-import-more-pages-title = Import more pages
 reader-pages-added =
-    { $added } page(s) added, now { $first_new } to { $page_count }. Process them now?
+    { $added ->
+        [one] { $added } page added, now { $first_new }. Process it now?
+       *[other] { $added } pages added, now { $first_new } to { $page_count }. Process them now?
+    }
 reader-reprocessing-needs-original-page =
     Reprocessing needs the original page images, and this book's images were removed to free space. Delete the book and import the original file to reprocess it.
 reader-those-pages-have-not =

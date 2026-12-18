@@ -84,7 +84,10 @@ library-importing-button = Importing { $title }...
 library-importing-page = Importing page { $done } of { $total }...
 library-import-failed = Import failed: { $error }
 library-imported-pages-process-book =
-    Imported { $count } pages. Process the book now? You can give the AI optional instructions first, such as content to include or leave out. Character names and descriptions are kept in the character bank. Processing may take a while; you can cancel and resume at any point.
+    Imported { $count ->
+        [one] { $count } page
+       *[other] { $count } pages
+    }. Process the book now? You can give the AI optional instructions first, such as content to include or leave out. Character names and descriptions are kept in the character bank. Processing may take a while; you can cancel and resume at any point.
 library-import-complete = Import complete
 library-enter-api-key-settings =
     Enter an API key in Settings first (File menu, then Settings, or Alt+S). Gemini keys are free at aistudio.google.com.
@@ -110,7 +113,10 @@ library-has-not-been-processed =
     '{ $title }' has not been processed yet, so there is nothing to read. Process it now?
 library-not-processed-yet = Not processed yet
 library-has-pages-processed-what =
-    '{ $title }' has { $done } of { $page_count } pages processed. What would you like to do?
+    '{ $title }' has { $done } of { $page_count ->
+        [one] { $page_count } page
+       *[other] { $page_count } pages
+    } processed. What would you like to do?
 library-partially-processed = Partially processed
 library-read-now = &Read now
 library-resume-processing = Resume &processing
@@ -180,9 +186,21 @@ library-still-being-processed-only =
     '{ $title }' is still being processed. Only one book is processed at a time, so wait for it to finish or cancel it first.
 library-page = Page { $n } of { $page_count }
 library-no-pages = no pages
-library-pages = { $page_count } pages
-library-ready-read-pages = ready to read, { $page_count } pages
-library-pages-processed = { $processed_count } of { $page_count } pages processed
+library-pages =
+    { $page_count ->
+        [one] { $page_count } page
+       *[other] { $page_count } pages
+    }
+library-ready-read-pages =
+    ready to read, { $page_count ->
+        [one] { $page_count } page
+       *[other] { $page_count } pages
+    }
+library-pages-processed =
+    { $processed_count } of { $page_count ->
+        [one] { $page_count } page
+       *[other] { $page_count } pages
+    } processed
 library-status-busy = being processed now, { $status }
 library-status-finished = finished, { $status }
 library-a-book = A book

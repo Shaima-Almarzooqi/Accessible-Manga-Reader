@@ -43,7 +43,6 @@ class ReprocessDialog(wx.Dialog):
             label=tr(
                 "reprocess-choose-which-pages-send",
                 title=book.title or "book",
-                title2=book.title or "This book",
                 page_count=book.page_count,
             ),
         )
