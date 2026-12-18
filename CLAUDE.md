@@ -48,12 +48,11 @@ there, and `self_test.py` checks the packaged app from the inside.
     core/series/      the character bank: titles, store, people, notes
     data/             services, models and languages in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
-    gui/              one window per module
+    gui/              one window per module; bases, messages, keys and file_types are what they share
     quality/          measures how well a model reads; not shipped
 
-Not refactored yet: `core/library.py`, `core/tts.py`, `core/kokoro.py`, `core/export.py`, `core/install.py`,
-`core/updates.py`, `core/extract.py` and the windows. `pyproject.toml` lists their exceptions to ruff and
-mypy; a module leaves that list when it is done, and a new one never joins it.
+Not refactored yet is what `pyproject.toml` lists as an exception to ruff and mypy. A module leaves that list
+when it is done, and a new one never joins it.
 
 - **A model or service** is an entry in `data/models.toml` and `data/services.toml`; a service also has two
   settings in `app_settings.py`.
@@ -75,7 +74,7 @@ mypy; a module leaves that list when it is done, and a new one never joins it.
 
 Steps, each with its checks green, documents true and a push:
 
-8. Windows: split `main_frame.py` and `settings_dialog.py`.
+8. Windows: split `main_frame.py` and `settings_dialog.py`. What windows share is done.
 9. Speech, export, import, library and update, a package each.
 10. The defects and improvements below.
 
@@ -90,6 +89,7 @@ Each in the step that touches its part, or in step 10.
 - The rules for balloons name a `<THINKING>` form that the story prompt and the question prompt do not
   explain. Expected failure in `tests/test_prompt_build.py`.
 - The western prompt says such comics are mostly in colour.
+- A folder without images is imported as a book without pages.
 - Pages are shrunk to 1568 px and saved as JPEG again. A webtoon strip of 800 x 12000 becomes unreadable.
 - A transparent page turns black, its lettering too.
 - Only Gemini has a cap on reasoning; elsewhere a model can spend everything on it and answer nothing.
