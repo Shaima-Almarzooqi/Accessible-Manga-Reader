@@ -11,7 +11,7 @@ from core import app_settings, diagnostics, library, series
 from gui import character_bank
 from gui.settings import SettingsDialog
 
-from .conftest import Keep, MakeBook, Questions, answers_with, inside
+from .conftest import Keep, MakeBook, Questions, answers_with, click, find
 from .internet import TOGETHER, Internet, refusal, reply
 
 OpenSettings = Callable[..., Any]
@@ -42,25 +42,6 @@ def open_settings(keep: Keep) -> OpenSettings:
         return keep(SettingsDialog(None, chosen))
 
     return start
-
-
-def find(dialog: Any, label: str) -> Any:
-    """The control a screen reader calls this: by its own label, or the text before it."""
-    before = ""
-    for control in inside(dialog):
-        own = wx.Control.RemoveMnemonics(control.GetLabel())
-        if isinstance(control, wx.StaticText):
-            before = own
-            continue
-        if (own if isinstance(control, wx.Button | wx.CheckBox) else before).startswith(label):
-            return control
-        before = ""
-    raise AssertionError(f"nothing is called {label!r}")
-
-
-def press(dialog: Any, label: str) -> None:
-    button = find(dialog, label)
-    button.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, button.GetId()))
 
 
 def pick(dialog: Any, label: str, choice: str) -> None:
@@ -104,7 +85,7 @@ def test_ok_without_changing_anything_changes_nothing(
 ) -> None:
     dialog = open_settings(**settings)
     before = dict(dialog.settings)
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert dialog.settings == before
 
 
@@ -129,7 +110,7 @@ def test_what_is_chosen_is_in_the_settings(open_settings: OpenSettings) -> None:
     for label in boxes:
         box = find(dialog, label)
         box.SetValue(not box.GetValue())
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert {
         "gemini_model": "my-own-model",
         "pages_per_request": 7,
@@ -153,7 +134,7 @@ def test_the_settings_in_use_are_left_alone(keep: Keep) -> None:
     in_use = app_settings.load()
     dialog = keep(SettingsDialog(None, in_use))
     find(dialog, PAGES).SetValue("7")
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert (in_use["pages_per_request"], dialog.settings["pages_per_request"]) == (4, 7)
 
 
@@ -166,7 +147,7 @@ def test_every_comic_type_keeps_its_own_instructions(open_settings: OpenSettings
     pick(dialog, COMIC, MANGA)
     assert find(dialog, INSTRUCTIONS).GetValue() == "Keep the honorifics."
     pick(dialog, COMIC, WEBTOON)
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert dialog.settings["comic_type"] == "webtoon"
     assert dialog.settings["custom_prompts"] == {
         "manga": "Keep the honorifics.",
@@ -185,7 +166,7 @@ def test_every_service_keeps_its_own_model_and_keys(open_settings: OpenSettings)
     pick(dialog, SERVICE, GEMINI)
     assert (find(dialog, MODEL).GetValue(), keys(dialog)) == ("my-own-gemini", ["Key 1"])
     pick(dialog, SERVICE, CLAUDE)
-    press(dialog, "OK")
+    click(dialog, "OK")
     saved = dialog.settings
     assert (saved["provider"], saved["gemini_model"]) == ("anthropic", "my-own-gemini")
     assert saved["anthropic_model"] == "my-own-claude"
@@ -198,7 +179,7 @@ def test_an_address_is_only_for_a_service_that_has_none(open_settings: OpenSetti
     pick(dialog, SERVICE, CUSTOM)
     assert [field.IsEnabled() for field in fields] == [True, True]
     pick(dialog, "Endpoint preset:", "Together")
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert dialog.settings["custom_base_url"] == TOGETHER
 
 
@@ -217,7 +198,7 @@ def test_a_number_that_cannot_be_is_refused(
     dialog = open_settings()
     before = dict(dialog.settings)
     find(dialog, label).SetValue(typed)
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert (questions.asked, dialog.settings) == ([said], before)
 
 
@@ -225,10 +206,10 @@ def test_a_key_without_an_address_is_refused(
     open_settings: OpenSettings, questions: Questions
 ) -> None:
     dialog = open_settings(provider="custom", custom_api_keys=["some-key-1234"])
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert "needs an endpoint URL" in questions.asked[0]
     find(dialog, ADDRESS).SetValue(TOGETHER)
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert len(questions.asked) == 1
     assert dialog.settings["custom_base_url"] == TOGETHER
 
@@ -283,7 +264,7 @@ def test_adding_a_key(
 ) -> None:
     dialog = open_settings(gemini_api_keys=["one-key-1111", "two-key-2222"])
     answers_with(monkeypatch, "TextEntryDialog", result, GetValue=typed)
-    press(dialog, "Add a key")
+    click(dialog, "Add a key")
     assert keys(dialog) == [f"Key {n}, ending {end}" for n, end in enumerate(kept, 1)]
     assert len(questions.asked) == len(said)
     assert all(words in asked for words, asked in zip(said, questions.asked, strict=True))
@@ -311,7 +292,7 @@ def test_editing_a_key(
     dialog = open_settings(gemini_api_keys=["one-key-1111", "two-key-2222"])
     find(dialog, KEYS).SetSelection(1)
     answers_with(monkeypatch, "TextEntryDialog", result, GetValue=typed)
-    press(dialog, "Edit the selected key")
+    click(dialog, "Edit the selected key")
     assert keys(dialog) == [f"Key {n}, ending {end}" for n, end in enumerate(kept, 1)]
     assert len(questions.asked) == len(said)
     assert all(words in asked for words, asked in zip(said, questions.asked, strict=True))
@@ -323,12 +304,12 @@ def test_removing_a_key_asks_first_and_lands_on_the_next(
     dialog = open_settings(gemini_api_keys=["one-key-1111", "two-key-2222", "new-key-3333"])
     find(dialog, KEYS).SetSelection(1)
     questions.answers = [wx.NO, wx.YES]
-    press(dialog, "Remove the selected key")
+    click(dialog, "Remove the selected key")
     assert len(keys(dialog)) == 3
-    press(dialog, "Remove the selected key")
+    click(dialog, "Remove the selected key")
     assert questions.asked == ["Remove Key 2, ending 2222?"] * 2
     assert find(dialog, KEYS).GetStringSelection() == "Key 2, ending 3333"
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert dialog.settings["gemini_api_keys"] == ["one-key-1111", "new-key-3333"]
 
 
@@ -336,17 +317,17 @@ def test_removing_a_key_asks_first_and_lands_on_the_next(
 def test_without_a_selected_key_it_says_so(
     open_settings: OpenSettings, questions: Questions, label: str
 ) -> None:
-    press(open_settings(gemini_api_keys=[]), label)
+    click(open_settings(gemini_api_keys=[]), label)
     assert questions.asked == ["Choose a key from the list first."]
 
 
 def test_the_number_of_keys_names_every_service_and_the_environment(
     open_settings: OpenSettings, questions: Questions, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    press(open_settings(gemini_api_keys=[]), "How many keys are saved")
+    click(open_settings(gemini_api_keys=[]), "How many keys are saved")
     monkeypatch.setenv("OPENAI_API_KEY", "secret-1234")
     dialog = open_settings(gemini_api_keys=["a", "b"], anthropic_api_keys=["c"])
-    press(dialog, "How many keys are saved")
+    click(dialog, "How many keys are saved")
     assert questions.asked == [
         "Keys saved: none",
         "Keys saved: Gemini 2, Claude 1. Found in the environment: OPENAI_API_KEY",
@@ -357,7 +338,7 @@ def test_the_keys_can_be_tried(
     open_settings: OpenSettings, questions: Questions, internet: Internet
 ) -> None:
     internet.answers = [reply(body={"models": []}), refusal(403)]
-    press(open_settings(gemini_api_keys=["one-key-1111", "two-key-2222"]), "Test these keys")
+    click(open_settings(gemini_api_keys=["one-key-1111", "two-key-2222"]), "Test these keys")
     assert len(internet.asked) >= 2
     assert "Key 1" in questions.asked[0]
     assert "Key 2" in questions.asked[0]
@@ -370,7 +351,7 @@ def test_the_models_come_from_the_service(
     dialog = open_settings(
         provider="custom", custom_api_keys=["some-key-1234"], custom_base_url=TOGETHER
     )
-    press(dialog, "Refresh model list")
+    click(dialog, "Refresh model list")
     assert internet.asked[0][0].startswith(TOGETHER)
     assert list(find(dialog, MODEL).GetStrings()) == ["new/model", "other/model"]
     assert find(dialog, MODEL).GetValue() == "new/model"
@@ -382,7 +363,7 @@ def test_without_a_key_there_are_no_models_to_ask_for(
 ) -> None:
     dialog = open_settings(gemini_api_keys=[])
     model = find(dialog, MODEL).GetValue()
-    press(dialog, "Refresh model list")
+    click(dialog, "Refresh model list")
     assert (len(questions.asked), internet.asked) == (1, [])
     assert find(dialog, MODEL).GetValue() == model
 
@@ -420,7 +401,7 @@ def test_renaming_a_series(
     dialog = open_settings()
     find(dialog, SERIES).SetSelection(1)
     answers_with(monkeypatch, "TextEntryDialog", wx.ID_OK, GetValue=typed)
-    press(dialog, "Rename the selected series")
+    click(dialog, "Rename the selected series")
     assert (saved_series(), questions.asked) == (names, said)
 
 
@@ -444,7 +425,7 @@ def test_adding_a_series(
 ) -> None:
     dialog = open_settings()
     answers_with(monkeypatch, "TextEntryDialog", result, GetValue=typed)
-    press(dialog, "Add a series")
+    click(dialog, "Add a series")
     assert (saved_series(), questions.asked) == (names, said)
     if len(names) == 3:
         selected = find(dialog, SERIES).GetStringSelection()
@@ -456,9 +437,9 @@ def test_removing_a_series_asks_first(open_settings: OpenSettings, questions: Qu
     dialog = open_settings()
     find(dialog, SERIES).SetSelection(1)
     questions.answers = [wx.NO, wx.YES]
-    press(dialog, "Remove the selected series")
+    click(dialog, "Remove the selected series")
     assert saved_series() == ["Other", "Walking Deed"]
-    press(dialog, "Remove the selected series")
+    click(dialog, "Remove the selected series")
     assert saved_series() == ["Other"]
     assert "Remove the character bank for Walking Deed?" in questions.asked[0]
 
@@ -484,9 +465,9 @@ def test_the_characters_and_books_of_a_series_open(
     monkeypatch.setattr(character_bank.BooksDialog, "ShowModal", books)
     dialog = open_settings()
     find(dialog, SERIES).SetSelection(0)
-    press(dialog, "Characters in the selected series")
+    click(dialog, "Characters in the selected series")
     assert find(dialog, SERIES).GetStringSelection() == "Other, 1 character, 0 pictures"
-    press(dialog, "Books in the selected series")
+    click(dialog, "Books in the selected series")
     assert opened == [("characters", "Other"), ("books", "Other")]
 
 
@@ -497,7 +478,7 @@ def test_the_characters_and_books_of_a_series_open(
 def test_without_a_selected_series_it_says_so(
     open_settings: OpenSettings, questions: Questions, label: str
 ) -> None:
-    press(open_settings(), label)
+    click(open_settings(), label)
     assert questions.asked == ["Choose a series from the list first."]
 
 
@@ -509,7 +490,7 @@ def test_renaming_a_series_takes_its_books_along(
     dialog = open_settings()
     find(dialog, SERIES).SetSelection(0)
     answers_with(monkeypatch, "TextEntryDialog", wx.ID_OK, GetValue="New")
-    press(dialog, "Rename the selected series")
+    click(dialog, "Rename the selected series")
     assert [book.series for book in library.list_books()] == ["New"]
 
 
@@ -521,14 +502,14 @@ def test_the_folder_with_the_logs_opens_or_is_named(
 ) -> None:
     opened: list[str] = []
     monkeypatch.setattr(os, "startfile", lambda folder: opened.append(str(folder)))
-    press(open_settings(), "Open the log folder")
+    click(open_settings(), "Open the log folder")
     assert (opened, questions.asked) == ([str(diagnostics.logs_dir())], [])
 
     def refuse(_folder: str) -> None:
         raise OSError("no Explorer")
 
     monkeypatch.setattr(os, "startfile", refuse)
-    press(open_settings(), "Open the log folder")
+    click(open_settings(), "Open the log folder")
     assert questions.asked == [f"The logs are in {diagnostics.logs_dir()}"]
 
 
@@ -540,5 +521,5 @@ def test_what_has_to_change_comes_to_the_front(
     tabs = find(dialog, PAGES).GetParent().GetParent()
     tabs.SetSelection(1)
     find(dialog, PAGES).SetValue("0")
-    press(dialog, "OK")
+    click(dialog, "OK")
     assert tabs.GetSelection() == 0

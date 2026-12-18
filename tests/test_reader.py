@@ -22,6 +22,7 @@ from .conftest import (
     Questions,
     answers_with,
     choose,
+    click,
     command,
     inside,
     items_in_the_bar,
@@ -82,16 +83,6 @@ def press(frame: Any, key: int, control: bool = False) -> bool:
     return bool(event.GetSkipped())
 
 
-def button(frame: Any, label: str) -> None:
-    (found,) = [
-        control
-        for control in inside(frame)
-        if isinstance(control, wx.Button)
-        and wx.Control.RemoveMnemonics(control.GetLabel()) == label
-    ]
-    found.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, found.GetId()))
-
-
 @pytest.fixture
 def bells(monkeypatch: pytest.MonkeyPatch) -> list[int]:
     rung: list[int] = []
@@ -115,7 +106,7 @@ def test_a_page_at_a_time(open_reader: OpenReader, bells: list[int]) -> None:
     choose(frame, PREVIOUS)
     assert (line(frame), bells) == ("Page 1 of 4", [1])
     choose(frame, NEXT)
-    button(frame, NEXT)
+    click(frame, NEXT)
     press(frame, wx.WXK_PAGEDOWN)
     assert shown(frame) == ["Page 4 of 4", "", "(This page has not been processed yet.)"]
     press(frame, wx.WXK_PAGEDOWN)
@@ -139,7 +130,7 @@ def test_a_panel_at_a_time(open_reader: OpenReader, bells: list[int]) -> None:
         ["Page 3 of 4, panel 1 of 3, top", "", "Panel 1 (top): A street."],
     ]
     choose(frame, PREVIOUS)
-    button(frame, PREVIOUS)
+    click(frame, PREVIOUS)
     assert line(frame) == "Page 1 of 4, panel 2 of 2, bottom left"
     choose(frame, "Last page")
     press(frame, wx.WXK_PAGEDOWN)
@@ -155,7 +146,7 @@ def test_the_whole_book_moves_by_page(open_reader: OpenReader, bells: list[int])
         "Harbour Lights - Accessible Manga Reader",
     )
     choose(frame, NEXT)
-    button(frame, NEXT)
+    click(frame, NEXT)
     assert line(frame) == "Page 3 of 4"
     text = field(frame)
     text.SetInsertionPoint(text.GetInsertionPoint() + 30)
@@ -163,10 +154,10 @@ def test_the_whole_book_moves_by_page(open_reader: OpenReader, bells: list[int])
     assert line(frame) == "Page 3 of 4"  # first back to the start of the page
     choose(frame, PREVIOUS)
     assert line(frame) == "Page 2 of 4"
-    button(frame, "Last")
+    click(frame, "Last")
     choose(frame, NEXT)
     assert (line(frame), bells) == ("Page 4 of 4", [1])
-    button(frame, "First")
+    click(frame, "First")
     assert line(frame) == "Page 1 of 4"
 
 
@@ -257,7 +248,7 @@ def test_after_every_move_the_focus_is_in_the_text(
     focused: list[Any] = []
     monkeypatch.setattr(wx.TextCtrl, "SetFocus", lambda text: focused.append(text))
     for label in (NEXT, PREVIOUS, "Last", "First"):
-        button(frame, label)
+        click(frame, label)
     assert focused == [field(frame)] * 4
 
 
@@ -308,7 +299,7 @@ def test_closing_keeps_the_place(open_reader: OpenReader) -> None:
     (kept,) = library.list_books()
     assert (kept.last_position, kept.last_page) == (place, 2)
     choose(frame := open_reader("panel"), NEXT)
-    button(frame, "Close")
+    click(frame, "Close")
     (kept,) = library.list_books()
     assert (kept.last_position, kept.last_page, kept.last_panel) == (place, 3, 0)
 
@@ -474,7 +465,7 @@ def test_a_question_is_about_the_page_that_is_open(
     frame = open_reader()
     choose(frame, NEXT)
     choose(frame, "Ask about this page...")
-    button(open_reader("page"), "Ask...")
+    click(open_reader("page"), "Ask...")
     assert asked == [2, 1]
     book.delete_page_images()
     choose(frame, "Ask about this page...")
@@ -496,7 +487,7 @@ def test_the_book_opens_as_a_web_page(
 
     monkeypatch.setattr(html_view, "HtmlViewFrame", view)
     choose(open_reader(), "Open HTML view")
-    button(open_reader(), "HTML view")
+    click(open_reader(), "HTML view")
     assert opened == [("Harbour Lights - HTML view", "Harbour Lights.html")] * 2
 
     monkeypatch.setattr(html_view, "HtmlViewFrame", MagicMock(side_effect=RuntimeError))
@@ -518,7 +509,7 @@ def test_the_export_button_offers_what_the_menu_does(
         lambda _frame, menu: offered.extend(i.GetItemLabelText() for i in menu.GetMenuItems()),
     )
     frame = open_reader()
-    button(frame, "Export...")
+    click(frame, "Export...")
     submenu = command(frame, "Export").GetSubMenu()
     assert offered == [item.GetItemLabelText() for item in submenu.GetMenuItems()]
 
@@ -527,7 +518,7 @@ def test_it_opens_at_the_panel_where_it_was_closed(open_reader: OpenReader, book
     frame = open_reader("panel")
     choose(frame, "First page")
     choose(frame, NEXT)
-    button(frame, "Close")
+    click(frame, "Close")
     assert line(open_reader("panel")) == "Page 1 of 4, panel 2 of 2, bottom left"
 
 

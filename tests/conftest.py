@@ -224,3 +224,23 @@ def command(frame: Any, label: str) -> Any:
 def choose(frame: Any, label: str) -> None:
     """Choose a command in the menu bar."""
     frame.ProcessEvent(wx.CommandEvent(wx.wxEVT_MENU, command(frame, label).GetId()))
+
+
+def find(window: Any, label: str) -> Any:
+    """The control a screen reader calls this: by its own label, or the text before it."""
+    before = ""
+    for control in inside(window):
+        own = wx.Control.RemoveMnemonics(control.GetLabel())
+        if isinstance(control, wx.StaticText):
+            before = own
+            continue
+        if (own if isinstance(control, wx.Button | wx.CheckBox) else before).startswith(label):
+            return control
+        before = ""
+    raise AssertionError(f"nothing is called {label!r}")
+
+
+def click(window: Any, label: str) -> None:
+    """Press the button with this label."""
+    button = find(window, label)
+    button.ProcessEvent(wx.CommandEvent(wx.wxEVT_BUTTON, button.GetId()))
