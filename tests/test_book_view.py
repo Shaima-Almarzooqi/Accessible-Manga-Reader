@@ -96,3 +96,11 @@ def test_finding_counts_as_a_window_does(book: Any) -> None:
     assert view.find("door?", after=0) == (last, last + 5)
     assert view.find("door", after=last) == (first, first + 4)
     assert view.find("window", after=0) is None
+
+
+def test_a_page_is_only_the_same_when_it_reads_the_same(book: Any) -> None:
+    before = WholeBook(book, labels=True)
+    book.scripts[3] = "Panel 1: Snow."
+    after = WholeBook(book, labels=True)
+    assert (after.same_page(before, 1), after.same_page(before, 3)) == (True, False)
+    assert not WholeBook(book, labels=False).same_page(before, 1)

@@ -6,9 +6,9 @@ import pytest
 import wx
 
 from core import jobs
-from gui import character_bank, reading_options
+from gui import character_bank, processing_dialog, reading_options
 from gui.library import reading
-from gui.reprocess_dialog import SCOPE_WHOLE_BOOK
+from gui.reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
 from tests.conftest import MakeBook, Questions, answers_with, choose
 
 from .conftest import OpenApp, only_book
@@ -298,3 +298,24 @@ def test_changing_the_options_of_an_unread_book_does_not_start_reading_it(
     monkeypatch.setattr(reading_options, "show", to_a_story)
     choose(open_app("A"), "Reading options for this book...")
     assert runs == []
+
+
+def test_the_library_shows_that_the_reader_has_pages_read_again(
+    open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def all_pages(dialog: Any) -> int:
+        dialog._scope = SCOPE_WHOLE_BOOK
+        return int(wx.ID_OK)
+
+    monkeypatch.setattr(wx.TopLevelWindow, "Show", lambda _window: True)
+    monkeypatch.setattr(processing_dialog, "ProcessingWindow", MagicMock())
+    monkeypatch.setattr(ReprocessDialog, "ShowModal", all_pages)
+    make_book("A", pages=3, read=3)
+    frame = open_app("A")
+    choose(frame, "Read")
+    (reader,) = [child for child in frame.GetChildren() if isinstance(child, wx.Frame)]
+    try:
+        choose(reader, "Reprocess pages...")
+        assert "being processed now" in frame.book_list.GetString(0)
+    finally:
+        jobs.registry.finish()

@@ -248,6 +248,19 @@ def test_finding_needs_the_whole_book(open_reader: OpenReader, questions: Questi
     assert "switch the View menu to Entire book first" in questions.asked[0]
 
 
+@pytest.mark.parametrize("view", ["book", "page", "panel"])
+def test_after_every_move_the_focus_is_in_the_text(
+    open_reader: OpenReader, monkeypatch: pytest.MonkeyPatch, view: str
+) -> None:
+    """Whoever pressed the button wants to read the page, not to stay on the button."""
+    frame = open_reader(view)
+    focused: list[Any] = []
+    monkeypatch.setattr(wx.TextCtrl, "SetFocus", lambda text: focused.append(text))
+    for label in (NEXT, PREVIOUS, "Last", "First"):
+        button(frame, label)
+    assert focused == [field(frame)] * 4
+
+
 # How it is shown.
 
 
@@ -304,8 +317,9 @@ def test_it_opens_where_it_was_closed(open_reader: OpenReader, book: Any) -> Non
     book.last_page, book.last_position = 3, 20
     assert line(open_reader("page")) == "Page 3 of 4"
     assert field(open_reader()).GetInsertionPoint() == 20
-    book.last_page, book.last_position = 99, 99999
+    book.last_page, book.last_panel, book.last_position = 99, 99, 99999
     assert line(open_reader("page")) == "Page 4 of 4"
+    assert line(open_reader("panel")) == "Page 4 of 4, panel 1 of 1"
     frame = open_reader()
     assert field(frame).GetInsertionPoint() == field(frame).GetLastPosition()
 
@@ -557,3 +571,30 @@ def test_a_story_stays_a_story_when_it_is_read_again(
 def test_the_view_that_was_chosen_is_kept(open_reader: OpenReader) -> None:
     choose(open_reader(), PANELS)
     assert app_settings.load()["reader_view"] == "panel"
+
+
+def test_a_page_that_was_read_again_starts_at_its_first_line(
+    open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
+) -> None:
+    frame = open_reader()
+    reprocess(SCOPE_RANGE, [1])
+    choose(frame, AGAIN)
+    field(frame).SetInsertionPoint(len("Harbour Lights\n\nPage 1 of 4\n") + 3)
+    book.scripts[1] = "Panel 1 (top): Another door."
+    runs.finish()
+    assert line(frame) == "Page 1 of 4"
+
+
+def test_a_story_read_again_by_panel_gets_its_labels_back(
+    open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
+) -> None:
+    """Ctrl+L has to work at once, not only after the menu was opened."""
+    book.script_style = "story"
+    frame = open_reader()
+    item = command(frame, LABELS)
+    reprocess(SCOPE_WHOLE_BOOK, [])
+    choose(frame, AGAIN)
+    book.script_style = "panel"
+    assert not item.IsEnabled()
+    runs.finish()
+    assert item.IsEnabled()

@@ -52,6 +52,22 @@ def test_the_context_menu_fits_what_is_selected(
     assert context_menu(open_app(), monkeypatch) == []
 
 
+def test_the_menu_of_a_book_shows_no_shortcuts(
+    open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Read out after every item there, they would only be in the way."""
+    make_book("A")
+    labels: list[str] = []
+    monkeypatch.setattr(
+        wx.ListBox,
+        "PopupMenu",
+        lambda _list, menu: labels.extend(item.GetItemLabel() for item in menu.GetMenuItems()),
+    )
+    open_app("A").book_list.ProcessEvent(wx.ContextMenuEvent(wx.wxEVT_CONTEXT_MENU))
+    assert "Re&name..." in labels
+    assert not any("\t" in label for label in labels)
+
+
 def test_windows_understands_every_shortcut(open_app: OpenApp) -> None:
     """One it does not know is shown in the menu and does nothing."""
     shortcuts = [item for item in items_in_the_bar(open_app()) if "\t" in item.GetItemLabel()]
