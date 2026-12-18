@@ -17,6 +17,7 @@ import time
 import wx
 
 from core import tts
+from core.texts import tr
 
 from . import appicon
 from . import keys as keyhelp
@@ -25,12 +26,12 @@ from . import keys as keyhelp
 def _describe(seconds):
     """A rough duration a person can act on, not a stopwatch."""
     if seconds < 90:
-        return "a minute"
+        return tr("speech-minute")
     minutes = int(round(seconds / 60.0))
     if minutes < 60:
-        return "%d minutes" % minutes
+        return tr("speech-minutes", minutes=minutes)
     hours = minutes / 60.0
-    return "%.1f hours" % hours
+    return tr("speech-hours", hours="%.1f" % hours)
 
 
 def start_audio_export(parent, book, settings, path, pages=None):
@@ -47,7 +48,7 @@ class AudioExportWindow(wx.Frame):
     def __init__(self, parent, book, settings, path, pages=None):
         super().__init__(
             parent,
-            title="Saving %s as audio" % (book.title or "book"),
+            title=tr("speech-saving-as-audio", title=book.title or "book"),
             size=(560, 380),
             style=wx.DEFAULT_FRAME_STYLE,
         )
@@ -65,24 +66,14 @@ class AudioExportWindow(wx.Frame):
         sizer = wx.BoxSizer(wx.VERTICAL)
 
         if settings.get("tts_engine") == tts.ENGINE_KOKORO:
-            intro_text = (
-                "Kokoro is generating the audio on this computer. You can "
-                "carry on using the app while it works, and stop it at any "
-                "point. When you stop, you can save the parts completed in "
-                "order."
-            )
+            intro_text = tr("speech-kokoro-generating-audio-on")
         else:
-            intro_text = (
-                "Gemini is generating the audio through the API. You can "
-                "carry on using the app while it works, and stop it at any "
-                "point. When you stop, you can save the parts completed in "
-                "order."
-            )
+            intro_text = tr("speech-gemini-generating-audio-through")
         intro = wx.StaticText(panel, label=intro_text)
         intro.Wrap(510)
         sizer.Add(intro, 0, wx.ALL, 8)
 
-        log_label = wx.StaticText(panel, label="&Progress:")
+        log_label = wx.StaticText(panel, label=tr("speech-progress"))
         sizer.Add(log_label, 0, wx.LEFT, 8)
         self.log = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(510, 180))
         sizer.Add(self.log, 1, wx.EXPAND | wx.ALL, 8)
@@ -90,7 +81,7 @@ class AudioExportWindow(wx.Frame):
         self.gauge = wx.Gauge(panel, range=100)
         sizer.Add(self.gauge, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
-        self.cancel_button = wx.Button(panel, wx.ID_CANCEL, "&Stop")
+        self.cancel_button = wx.Button(panel, wx.ID_CANCEL, tr("speech-stop"))
         self.cancel_button.Bind(wx.EVT_BUTTON, self.on_cancel)
         sizer.Add(self.cancel_button, 0, wx.ALL | wx.ALIGN_RIGHT, 8)
 
@@ -151,30 +142,43 @@ class AudioExportWindow(wx.Frame):
         # nothing is a guess.
         if total and 0 < done < total:
             elapsed = time.time() - self._started
-            message += "  About %s left." % _describe(elapsed / done * (total - done))
+            message += "  " + tr(
+                "speech-about-left", describe=_describe(elapsed / done * (total - done))
+            )
         self.log.AppendText(message + "\n")
         if not total:
             return
         percent = int(done * 100 / total)
         self.gauge.SetValue(percent)
-        self.SetTitle("Saving %s as audio - %d percent" % (self.book.title or "book", percent))
+        self.SetTitle(
+            tr("speech-saving-as-audio-percent", title=self.book.title or "book", percent=percent)
+        )
 
     def _done(self, seconds, error):
         self._finished = True
         if error:
-            self.log.AppendText("Stopped: %s\n" % error)
+            self.log.AppendText(tr("common-stopped", error=error) + "\n")
         elif seconds is None:
-            self.log.AppendText("Stopped. No completed audio was saved.\n")
+            self.log.AppendText(tr("speech-stopped-no-completed-audio") + "\n")
         elif self._cancel.is_set():
             self.log.AppendText(
-                "Stopped. Saved %s of completed audio to %s\n"
-                % (self._duration_label(seconds), self.path)
+                tr(
+                    "speech-stopped-saved-completed-audio",
+                    duration_label=self._duration_label(seconds),
+                    path=self.path,
+                )
+                + "\n"
             )
         else:
             self.log.AppendText(
-                "Finished. Saved %s of audio to %s\n" % (self._duration_label(seconds), self.path)
+                tr(
+                    "speech-finished-saved-audio",
+                    duration_label=self._duration_label(seconds),
+                    path=self.path,
+                )
+                + "\n"
             )
-        self.cancel_button.SetLabel("&Close")
+        self.cancel_button.SetLabel(tr("common-close-button"))
         self.cancel_button.Enable(True)
         self.cancel_button.SetDefault()
         self.cancel_button.SetFocus()
@@ -183,9 +187,9 @@ class AudioExportWindow(wx.Frame):
     def _duration_label(seconds):
         if seconds < 60:
             rounded = max(1, int(round(seconds)))
-            return "about %d second%s" % (rounded, "" if rounded == 1 else "s")
+            return tr("speech-about-seconds", rounded=rounded)
         minutes = max(1, int(round(seconds / 60.0)))
-        return "about %d minute%s" % (minutes, "" if minutes == 1 else "s")
+        return tr("speech-about-minutes", minutes=minutes)
 
     # ----- closing --------------------------------------------------------
 
@@ -200,27 +204,28 @@ class AudioExportWindow(wx.Frame):
     def _ask_to_stop(self):
         dialog = wx.MessageDialog(
             self,
-            "Save the audio parts that have finished in their original "
-            "order?\n\nSaving keeps the completed beginning of the chosen "
-            "book or page range. Stopping without saving leaves the "
-            "destination unchanged.",
-            "Stop saving audio",
+            tr("speech-save-audio-parts-have"),
+            tr("speech-stop-saving-audio"),
             wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION,
         )
         set_labels = getattr(dialog, "SetYesNoCancelLabels", None)
         if set_labels:
-            set_labels("&Save completed audio", "Stop &without saving", "&Keep generating")
+            set_labels(
+                tr("speech-save-completed-audio"),
+                tr("speech-stop-without-saving"),
+                tr("speech-keep-generating"),
+            )
         answer = dialog.ShowModal()
         dialog.Destroy()
         if answer == wx.ID_CANCEL:
             return False
         if answer == wx.ID_YES:
             self._save_partial.set()
-            self.log.AppendText("Stopping. Completed audio will be saved.\n")
+            self.log.AppendText(tr("speech-stopping-completed-audio-will") + "\n")
         else:
-            self.log.AppendText("Stopping without saving completed audio.\n")
+            self.log.AppendText(tr("speech-stopping-without-saving-completed") + "\n")
         self._cancel.set()
-        self.cancel_button.SetLabel("Stopping...")
+        self.cancel_button.SetLabel(tr("speech-stopping"))
         self.cancel_button.Enable(False)
         return True
 
@@ -230,8 +235,8 @@ class AudioExportWindow(wx.Frame):
             return
         if self._cancel.is_set():
             answer = wx.MessageBox(
-                "Audio is still being stopped. Close this window while it finishes?",
-                "Close audio progress",
+                tr("speech-audio-still-being-stopped"),
+                tr("speech-close-audio-progress"),
                 wx.YES_NO | wx.ICON_QUESTION,
                 self,
             )

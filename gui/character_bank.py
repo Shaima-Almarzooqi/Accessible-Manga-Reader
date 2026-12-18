@@ -21,27 +21,23 @@ import shutil
 import wx
 
 from core import library, series
+from core.texts import tr
 
 from . import keys as keyhelp
+from .file_types import file_type
 
 
 def _describe_character(character):
     """One list line: the name, and how much is known about them."""
-    name = character.get("name", "").strip() or "Unnamed"
-    pictures = len(character.get("pictures") or [])
-    described = bool((character.get("description") or "").strip())
-    parts = []
-    if described:
-        parts.append("described")
-    parts.append("%d picture%s" % (pictures, "" if pictures == 1 else "s"))
-    return "%s, %s" % (name, ", ".join(parts))
+    key = "bank-character-described" if character["description"].strip() else "bank-character"
+    return tr(key, name=character["name"], pictures=len(character["pictures"]))
 
 
 class PicturesDialog(wx.Dialog):
     """The pictures held for one character."""
 
     def __init__(self, parent, record, character_name):
-        super().__init__(parent, title="Pictures of %s" % character_name)
+        super().__init__(parent, title=tr("bank-pictures", character_name=character_name))
         self.record = record
         self.character_name = character_name
 
@@ -51,7 +47,7 @@ class PicturesDialog(wx.Dialog):
         sizer.Add(
             wx.StaticText(
                 panel,
-                label="&Pictures of %s. The first one is the one sent to the AI:" % character_name,
+                label=tr("bank-pictures-first-sent-ai", character_name=character_name),
             ),
             0,
             wx.ALL,
@@ -61,9 +57,9 @@ class PicturesDialog(wx.Dialog):
         sizer.Add(self.pictures, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
         for label, handler in (
-            ("&Add a picture...", self.on_add),
-            ("Move &up", self.on_up),
-            ("&Remove the selected picture", self.on_remove),
+            (tr("bank-add-picture"), self.on_add),
+            (tr("bank-move-up"), self.on_up),
+            (tr("bank-remove-selected-picture"), self.on_remove),
         ):
             button = wx.Button(panel, label=label)
             button.Bind(wx.EVT_BUTTON, handler)
@@ -100,8 +96,8 @@ class PicturesDialog(wx.Dialog):
         entries = self._entries()
         if index == wx.NOT_FOUND or index >= len(entries):
             wx.MessageBox(
-                "Choose a picture from the list first.",
-                "Pictures",
+                tr("bank-choose-picture-from-list"),
+                tr("bank-picture-files"),
                 wx.OK | wx.ICON_INFORMATION,
                 self,
             )
@@ -112,8 +108,8 @@ class PicturesDialog(wx.Dialog):
     def on_add(self, event):
         dialog = wx.FileDialog(
             self,
-            "Choose a picture",
-            wildcard="Pictures|*.png;*.jpg;*.jpeg",
+            tr("bank-choose-picture"),
+            wildcard=file_type(tr("bank-picture-files"), "png", "jpg", "jpeg"),
             style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST,
         )
         if dialog.ShowModal() != wx.ID_OK:
@@ -124,7 +120,7 @@ class PicturesDialog(wx.Dialog):
         dialog.Destroy()
 
         described = wx.TextEntryDialog(
-            self, "Describe this picture in a few words:", "Add a picture"
+            self, tr("bank-describe-picture-few-words"), tr("bank-add-picture-title")
         )
         pressed = described.ShowModal()
         description = described.GetValue().strip()
@@ -146,10 +142,15 @@ class PicturesDialog(wx.Dialog):
             shutil.copyfile(chosen, target)
         except OSError as error:
             wx.MessageBox(
-                "Could not copy that picture: %s" % error, "Pictures", wx.OK | wx.ICON_ERROR, self
+                tr("bank-could-not-copy-picture", error=error),
+                tr("bank-picture-files"),
+                wx.OK | wx.ICON_ERROR,
+                self,
             )
             return
-        series.add_picture(self.record, self.character_name, name, description, "added by hand")
+        series.add_picture(
+            self.record, self.character_name, name, description, tr("bank-added-by-hand")
+        )
         self._show(len(self._entries()) - 1)
         self.pictures.SetFocus()
 
@@ -170,8 +171,8 @@ class PicturesDialog(wx.Dialog):
         picture = entries[index]
         if (
             wx.MessageBox(
-                "Remove %s?" % series.describe_picture(picture),
-                "Remove a picture",
+                tr("bank-remove", describe_picture=series.describe_picture(picture)),
+                tr("bank-remove-picture"),
                 wx.YES_NO | wx.ICON_QUESTION,
                 self,
             )
@@ -198,7 +199,7 @@ class CharactersDialog(wx.Dialog):
     """The characters one series holds."""
 
     def __init__(self, parent, series_name):
-        super().__init__(parent, title="Character bank: %s" % series_name)
+        super().__init__(parent, title=tr("bank-character-bank", series_name=series_name))
         self.record = series.load_series(series_name)
 
         panel = wx.Panel(self)
@@ -207,8 +208,7 @@ class CharactersDialog(wx.Dialog):
         sizer.Add(
             wx.StaticText(
                 panel,
-                label="&Characters in %s. These are sent to the AI so it "
-                "can tell them apart:" % series_name,
+                label=tr("bank-characters-these-sent-ai", series_name=series_name),
             ),
             0,
             wx.ALL,
@@ -218,10 +218,10 @@ class CharactersDialog(wx.Dialog):
         sizer.Add(self.characters, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
         for label, handler in (
-            ("&Add a character...", self.on_add),
-            ("&Edit the selected character...", self.on_edit),
-            ("&Pictures of the selected character...", self.on_pictures),
-            ("&Remove the selected character", self.on_remove),
+            (tr("bank-add-character"), self.on_add),
+            (tr("bank-edit-selected-character"), self.on_edit),
+            (tr("bank-pictures-selected-character"), self.on_pictures),
+            (tr("bank-remove-selected-character"), self.on_remove),
         ):
             button = wx.Button(panel, label=label)
             button.Bind(wx.EVT_BUTTON, handler)
@@ -255,8 +255,8 @@ class CharactersDialog(wx.Dialog):
         entries = self.record.get("characters", [])
         if index == wx.NOT_FOUND or index >= len(entries):
             wx.MessageBox(
-                "Choose a character from the list first.",
-                "Character bank",
+                tr("bank-choose-character-from-list"),
+                tr("common-character-bank"),
                 wx.OK | wx.ICON_INFORMATION,
                 self,
             )
@@ -266,14 +266,14 @@ class CharactersDialog(wx.Dialog):
 
     def _ask(self, title, name="", description=""):
         """Name and description in one dialog."""
-        dialog = wx.TextEntryDialog(self, "Name:", title, name)
+        dialog = wx.TextEntryDialog(self, tr("bank-name"), title, name)
         pressed = dialog.ShowModal()
         got_name = dialog.GetValue().strip()
         dialog.Destroy()
         if pressed != wx.ID_OK or not got_name:
             return None, None
         dialog = wx.TextEntryDialog(
-            self, "Describe %s in a few words (optional):" % got_name, title, description
+            self, tr("bank-describe-few-words-optional", got_name=got_name), title, description
         )
         pressed = dialog.ShowModal()
         got_description = dialog.GetValue().strip()
@@ -283,14 +283,14 @@ class CharactersDialog(wx.Dialog):
         return got_name, got_description
 
     def on_add(self, event):
-        name, description = self._ask("Add a character")
+        name, description = self._ask(tr("bank-add-character-title"))
         if not name:
             self.characters.SetFocus()
             return
         if series.find_character(self.record, name) is not None:
             wx.MessageBox(
-                "%s is already in this series." % name,
-                "Character bank",
+                tr("bank-already-series", name=name),
+                tr("common-character-bank"),
                 wx.OK | wx.ICON_INFORMATION,
                 self,
             )
@@ -306,7 +306,7 @@ class CharactersDialog(wx.Dialog):
             return
         character = self.record["characters"][index]
         name, description = self._ask(
-            "Edit a character", character.get("name", ""), character.get("description", "")
+            tr("bank-edit-character"), character.get("name", ""), character.get("description", "")
         )
         if not name:
             self.characters.SetFocus()
@@ -338,8 +338,8 @@ class CharactersDialog(wx.Dialog):
         name = character.get("name", "")
         if (
             wx.MessageBox(
-                "Remove %s from this series?" % name,
-                "Remove a character",
+                tr("bank-remove-from-series", name=name),
+                tr("bank-remove-character"),
                 wx.YES_NO | wx.ICON_QUESTION,
                 self,
             )
@@ -356,7 +356,10 @@ class CharactersDialog(wx.Dialog):
             series.save_series(self.record)
         except (OSError, ValueError) as error:
             wx.MessageBox(
-                "Could not save: %s" % error, "Character bank", wx.OK | wx.ICON_ERROR, self
+                tr("common-could-not-save", error=error),
+                tr("common-character-bank"),
+                wx.OK | wx.ICON_ERROR,
+                self,
             )
             return
         self.EndModal(wx.ID_OK)
@@ -381,17 +384,17 @@ class ChooseSeriesDialog(wx.Dialog):
     """
 
     def __init__(self, parent, suggested=""):
-        super().__init__(parent, title="Character bank")
+        super().__init__(parent, title=tr("common-character-bank"))
         self.series_name = ""
         self.names = [item["name"] for item in series.list_series()]
 
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(wx.StaticText(panel, label="&Series this book belongs to:"), 0, wx.ALL, 8)
+        sizer.Add(wx.StaticText(panel, label=tr("bank-series-book-belongs")), 0, wx.ALL, 8)
         self.choices = wx.ListBox(panel, size=(360, 150), style=wx.LB_SINGLE, choices=self.names)
         sizer.Add(self.choices, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
-        sizer.Add(wx.StaticText(panel, label="Or type a &new series name:"), 0, wx.LEFT | wx.TOP, 8)
+        sizer.Add(wx.StaticText(panel, label=tr("bank-or-type-new-series")), 0, wx.LEFT | wx.TOP, 8)
         self.typed = wx.TextCtrl(panel, size=(360, -1))
         sizer.Add(self.typed, 0, wx.EXPAND | wx.ALL, 8)
 
@@ -434,8 +437,8 @@ class ChooseSeriesDialog(wx.Dialog):
             self.series_name = self.names[index]
         else:
             wx.MessageBox(
-                "Choose a series or type a name.",
-                "Character bank",
+                tr("bank-choose-series-or-type"),
+                tr("common-character-bank"),
                 wx.OK | wx.ICON_INFORMATION,
                 self,
             )
@@ -484,13 +487,18 @@ class BooksDialog(wx.Dialog):
     """
 
     def __init__(self, parent, series_name):
-        super().__init__(parent, title="Books in %s" % series_name)
+        super().__init__(parent, title=tr("bank-books", series_name=series_name))
         self.series_name = series_name
         self.books = library.list_books()
 
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(wx.StaticText(panel, label="&Books in %s:" % series_name), 0, wx.ALL, 8)
+        sizer.Add(
+            wx.StaticText(panel, label=tr("bank-books-button", series_name=series_name)),
+            0,
+            wx.ALL,
+            8,
+        )
         self.list = wx.CheckListBox(
             panel, size=(420, 220), choices=[self._entry(book) for book in self.books]
         )
@@ -522,10 +530,10 @@ class BooksDialog(wx.Dialog):
         A book already in another series is said so here, because
         ticking it moves it, and that is worth seeing first.
         """
-        title = book.title or "Untitled"
+        title = book.title or tr("common-untitled")
         current = (getattr(book, "series", "") or "").strip()
         if current and not series.same_series(current, self.series_name):
-            return "%s, in %s" % (title, current)
+            return tr("bank-book-in-series", title=title, current=current)
         return title
 
     def on_ok(self, event):

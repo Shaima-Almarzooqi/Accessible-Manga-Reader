@@ -19,6 +19,7 @@ import json
 import os
 
 from . import config, diagnostics, series
+from .texts import tr
 
 
 class Book:
@@ -236,9 +237,9 @@ class Book:
         for n in range(1, self.page_count + 1):
             # No decoration: a screen reader would read the equals
             # signs aloud on every page turn.
-            lines.append("Page %d of %d" % (n, self.page_count))
+            lines.append(tr("library-page", n=n, page_count=self.page_count))
             script = self.scripts.get(n)
-            lines.append(script if script else "(This page has not been processed yet.)")
+            lines.append(script if script else tr("common-page-not-processed"))
             lines.append("")
         return "\n".join(lines)
 
@@ -377,27 +378,31 @@ def status_text(book, processing=False):
     than assembled in the window where nothing checks it.
     """
     if book.page_count == 0:
-        status = "no pages"
+        status = tr("library-no-pages")
     elif book.is_complete():
         # A finished book is not told it is ready to read: the
         # reader has read it. The count stays, since it still says
         # how long the book is.
         status = (
-            "%d pages" % book.page_count
+            tr("library-pages", page_count=book.page_count)
             if book.finished
-            else "ready to read, %d pages" % book.page_count
+            else tr("library-ready-read-pages", page_count=book.page_count)
         )
     else:
-        status = "%d of %d pages processed" % (book.processed_count(), book.page_count)
+        status = tr(
+            "library-pages-processed",
+            processed_count=book.processed_count(),
+            page_count=book.page_count,
+        )
     # Processing runs in its own window, so the list has to say
     # which book is busy; otherwise this reads as a stalled count
     # with no explanation.
     if processing:
-        status = "being processed now, " + status
+        status = tr("library-status-busy", status=status)
     # First, so a reader arrowing down the library hears it
     # without waiting through the page counts.
     if book.finished:
-        status = "finished, " + status
+        status = tr("library-status-finished", status=status)
     return status
 
 

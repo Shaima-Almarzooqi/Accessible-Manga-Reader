@@ -4,6 +4,7 @@ from collections.abc import Mapping
 
 from core import series
 from core.library import Book
+from core.texts import tr
 
 from . import pictures
 
@@ -76,23 +77,15 @@ class Bank:
     def status(self) -> str:
         """What the reader hears about it at the start of a run."""
         if not self.book.series.strip():
-            return (
-                "Character bank: not used for this run. Assign the book to a series before "
-                "processing to use one."
-            )
+            return tr("reading-character-bank-not-used")
         if not self.in_use:
-            return (
-                f"Character bank: {self.book.series} is assigned, but the bank is switched off "
-                "for this book."
-            )
+            return tr("reading-character-bank-assigned-but", series=self.book.series)
         if not self.record["characters"]:
-            return (
-                f"Character bank: {self.book.series} is assigned, but it has no saved characters "
-                "yet. The characters found on these pages are saved to it as the run goes on."
-            )
+            return tr("reading-character-bank-assigned-but-has", series=self.book.series)
         characters, references = len(self.record["characters"]), len(self.references(page=1))
-        return (
-            f"Character bank: using {self.name} with {characters} saved "
-            f"character{'' if characters == 1 else 's'} and {references} reference "
-            f"picture{'' if references == 1 else 's'} available for this run."
+        return tr(
+            "reading-character-bank-using-with",
+            name=self.name,
+            characters=characters,
+            references=references,
         )

@@ -47,6 +47,7 @@ jobs:
           --icon assets/AccessibleMangaReader.ico
           --add-data "assets/AccessibleMangaReader.ico;assets"
           --add-data "data;data"
+          --add-data "locale;locale"
           --collect-all espeakng_loader
           --collect-all kokoro_onnx
           --collect-data language_tags

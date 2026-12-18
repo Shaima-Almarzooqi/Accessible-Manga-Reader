@@ -2,40 +2,21 @@
 
 from typing import TYPE_CHECKING, Any
 
+from core.texts import tr
+
 if TYPE_CHECKING:
     from requests import Response
 
 _HINTS = {
     # 529 is Anthropic's own code for being overloaded.
-    (500, 502, 503, 504, 529): (
-        "This means the service's servers are temporarily overloaded or having a problem. It is "
-        "not caused by your key or settings. Wait a few minutes and use Process again to resume; "
-        "if it keeps happening, try again later or switch to another model or service in Settings."
-    ),
-    (429,): (
-        "This means the service received more requests than your allowance permits. If it is a "
-        "per-minute limit, increasing the delay between requests in Settings helps; if the daily "
-        "allowance is used up, it resets later (Gemini's at midnight Pacific time) and Process "
-        "will resume where it stopped."
-    ),
-    (401, 403): (
-        "This means the service did not accept the API key. Check the key in Settings for missing "
-        "characters, or create a new key and paste it in."
-    ),
-    (404,): (
-        "This usually means the model name does not exist for your key. Use Refresh model list in "
-        "Settings and pick one from the list."
-    ),
-    (400, 413, 422): (
-        "This usually means the request was too large or not accepted. Lowering Pages per request "
-        "in Settings often fixes it."
-    ),
+    (500, 502, 503, 504, 529): (tr("service-hint-overloaded")),
+    (429,): (tr("service-hint-limit")),
+    (401, 403): (tr("service-hint-key")),
+    (404,): (tr("service-hint-model")),
+    (400, 413, 422): (tr("service-hint-too-large")),
 }
 
-NO_CONNECTION = (
-    "This means the service could not be reached at all. Check your internet connection; if it is "
-    "working, the service may be briefly unreachable, so try again in a few minutes."
-)
+NO_CONNECTION = tr("service-hint-unreachable")
 
 
 def http_hint(status: int) -> str:
@@ -43,7 +24,7 @@ def http_hint(status: int) -> str:
     return next((hint for statuses, hint in _HINTS.items() if status in statuses), "")
 
 
-UNEXPLAINED_LIMIT = "Rate limit exceeded."
+UNEXPLAINED_LIMIT = tr("service-rate-limit-exceeded")
 
 
 def service_error(response: "Response") -> dict[str, Any]:
@@ -105,5 +86,7 @@ class RateLimitError(TryAgainError):
     """
 
     def __init__(self, explanation: str, wait: float = 0.0) -> None:
-        super().__init__(f"rate limit: {explanation}. {http_hint(429)}", wait)
+        super().__init__(
+            tr("service-rate-limit", explanation=explanation, http_hint=http_hint(429)), wait
+        )
         self.explanation = explanation

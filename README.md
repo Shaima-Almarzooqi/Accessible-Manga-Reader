@@ -169,7 +169,7 @@ When a command asks for a page range, the first page starts at the page you are 
 - Speaker attribution uses speech-bubble tails and the conventions of the selected comic type. Crowded or unclear pages may still be misattributed.
 - If a model does not follow the required script format, select another model and reprocess the affected pages.
 - API keys entered in Settings are kept in the Windows Credential Manager, encrypted for your Windows account. They stay on this computer, so a copy of your settings folder does not hold them. Keys are sent only to the selected provider. If Windows refuses to keep a key, it stays in the settings file, as in versions up to 1.1.0.
-- The interface is in English. The output-language setting applies to processed comic text.
+- The interface is in English so far. The output-language setting applies to processed comic text.
 - CBR/RAR archives are not supported. Convert them to CBZ first.
 - **Free up space** removes stored page images after a book is fully processed. Reading still works, but reprocessing and page questions require the images.
 
@@ -178,6 +178,18 @@ When a command asks for a page range, the first page starts at the page you are 
 Models copy the words on a page almost perfectly, but often mistake who says them. We measured fourteen
 models from Anthropic and Together on pages with known answers; [the report](quality/README.md) names each
 one, with its settings, results and cost.
+
+## Translate the app
+
+Every sentence the app shows or says is in `locale/en/`, in text files you can open in any editor. To add a language:
+
+1. Copy the folder `locale/en` and give the copy the code of your language, such as `nl` or `ar`.
+2. Translate what comes after each `=`. Leave the key before it alone, and the names between braces: `{ $title }` becomes the title of a book.
+3. An `&` stands before the letter that works with Alt. Choose letters that are used once in a window.
+4. Where a sentence depends on a number it has a form per plural, such as `[one]` and `*[other]`. Use the forms your language has: Arabic has six. [Project Fluent](https://projectfluent.org/fluent/guide/selectors.html) explains the format.
+5. Translate `manual.html`, or leave it out to keep the English one.
+
+A sentence you leave out is said in English, so you can do it bit by bit. The app uses your language when Windows does. `python check.py` finds mistakes.
 
 ## Run from source
 

@@ -16,6 +16,8 @@ directly.
 
 import threading
 
+from .texts import tr
+
 
 class JobRegistry:
     """Which book, if any, is being processed right now."""
@@ -77,11 +79,7 @@ class JobRegistry:
         the refusal the same way.
         """
         if self.is_processing(book):
-            return (
-                "'%s' is being processed right now. Wait for it to "
-                "finish, or cancel it in the processing window, "
-                "before changing it." % (book.title or "This book")
-            )
+            return tr("library-being-processed-right-now", title=book.title or "This book")
         return None
 
     def busy_reason(self):
@@ -89,11 +87,7 @@ class JobRegistry:
         with self._lock:
             if self._workspace is None:
                 return None
-            return (
-                "'%s' is still being processed. Only one book is "
-                "processed at a time, so wait for it to finish or "
-                "cancel it first." % (self._title or "A book")
-            )
+            return tr("library-still-being-processed-only", title=self._title or "A book")
 
 
 # The app uses one shared registry.

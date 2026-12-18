@@ -17,9 +17,9 @@ below, and offers the result to the original project (`upstream`). Licence: GPL-
 
 The app keeps its data in `%APPDATA%\<APP_NAME>`. `tests/conftest.py` points the tests elsewhere; do the
 same by hand for an experiment. API keys are not in that folder but in the Credential Manager, under
-`APP_NAME`: change that as well before an experiment that saves settings. Building with PyInstaller happens in `.github/workflows`; `data/`
-goes along whole; a new folder must be added there with `--add-data`, or the packaged app misses it. The build
-lets the packaged app test itself (`self_test.py`): a library that PyInstaller can overlook is loaded there.
+`APP_NAME`: change that as well before an experiment that saves settings. Building with PyInstaller happens
+in `.github/workflows`; `data/` and `locale/` go along whole; a new folder must be added there with
+`--add-data`, or the packaged app misses it. The build lets the packaged app test itself (`self_test.py`): a library that PyInstaller can overlook is loaded there.
 
 ## Rules
 
@@ -46,8 +46,8 @@ lets the packaged app test itself (`self_test.py`): a library that PyInstaller c
 ## Architecture
 
 Now: `core` and `gui` are cleanly separated, but inside them the largest units
-do too much: `main_frame.py` has 1,340 lines. About 760 sentences of text sit in 30 files, settings are read
-by string key in about 100 places, and almost nothing has type hints.
+do too much: `main_frame.py` has 1,400 lines. Settings are read by string key in about 100 places, and the
+windows have no type hints.
 
 Target, one package per capability:
 
@@ -55,6 +55,7 @@ Target, one package per capability:
     core/app_settings.py   what the reader chose, typed                 done
     core/key_store.py      API keys, in the Windows Credential Manager  done
     core/data.py           reads data/                                  done
+    core/texts.py          the sentences in locale/                     done
     core/languages.py      language tags and reading direction          done
     core/services/    catalog (services and models), api_keys, errors   done
                       client: ServiceClient, the one request loop; gemini, anthropic and
@@ -71,6 +72,7 @@ Target, one package per capability:
     core/update/      finding and installing a new version
     gui/              one window per module
     data/             services.toml, models.toml, languages.toml, prompts/   done
+    locale/           every sentence of the app, per language           done
     tests/            mirrors core/, one file per module
     quality/          measures reading quality, not shipped
 
@@ -85,9 +87,12 @@ that starts with `#` is not sent: it says which mistake of a model the rule belo
 that down with every rule you add, and read it before you remove one. To change a prompt: edit the file,
 run `python -m tests.test_golden`, and read the difference in `tests/golden/`.
 
-**Interface text** leaves the code: one file per language in `locale/`, English included, looked up by
-key. Not gettext, which keeps the English sentence in the code. The format must handle plurals for
-every language; Project Fluent (`.ftl`) is the candidate, to be settled in its step.
+**Interface text** is in `locale/<language>/`, English included: sentences by key in `.ftl` files, one per
+window or subject, and the manual as a document of its own. In the code it is `tr("key", name=value)`. The
+format is Project Fluent, which knows the plurals of every language; a number chooses the right one. The app
+speaks the language of Windows if there is a folder for it, and English for what is not translated yet.
+`tests/test_texts.py` finds a sentence that is missing, not used, or lacks a value. Texts for a model are not
+interface text: they are in `data/prompts/`.
 
 ## Tests
 
@@ -125,7 +130,7 @@ the app for what a reader can do, this file for architecture, rules and what is 
 9. Speech, export and update.
 10. The defects that remain, then the improvements, one commit each.
 
-Done: 1 to 6.
+Done: 1 to 7.
 
 ## Defects
 
@@ -169,6 +174,12 @@ The app itself:
 20. Reported by a user: NVDA freezes briefly when the app opens or returns with Alt+Tab. Not reproduced. The
     first suspects are loading every book's scripts to fill the library list, and one rich edit control
     holding the whole book.
+
+Texts:
+
+22. The names of voices and their character ("Bright"), the languages of Kokoro and the names of services and
+    output languages are not in `locale/` yet. `core/tts.py`, `core/kokoro.py`, `data/services.toml`; step 9.
+23. Many sentences with a number have one form: "1 pages were saved". The format can do better now.
 
 Prompts:
 

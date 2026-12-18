@@ -5,8 +5,9 @@ from dataclasses import dataclass, field
 from urllib.parse import urlsplit
 
 from core import data
+from core.texts import tr
 
-RECOMMENDED = " (recommended)"
+RECOMMENDED = " " + tr("service-recommended")
 
 
 @dataclass(frozen=True)

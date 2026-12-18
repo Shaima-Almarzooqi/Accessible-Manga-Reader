@@ -13,6 +13,7 @@ from core import diagnostics, library, prompts, series
 from core.services import connect
 from core.services.content import build_content
 from core.services.errors import ApiError, CancelledError
+from core.texts import tr
 
 from .bank import Bank
 from .batches import align_to_batch, make_batches
@@ -93,9 +94,11 @@ class _Run:
             return
         self.client.on_key_switch = self._announce_key
         self._say(
-            f"Starting: {self.total} pages to process in {len(self.batches)} batches. Each batch "
-            "is one AI request and typically takes 20 to 90 seconds, so quiet gaps between "
-            "announcements are normal."
+            tr(
+                "reading-starting-pages-process-batches",
+                total=self.total,
+                batches=len(self.batches),
+            )
         )
         self._say(self.bank.status())
         try:
@@ -104,8 +107,13 @@ class _Run:
                     self._pause()
                 self._stop_if_cancelled()
                 self._say(
-                    f"Processing pages {batch[0]} to {batch[-1]} "
-                    f"(batch {index + 1} of {len(self.batches)})..."
+                    tr(
+                        "reading-processing-pages-batch",
+                        first=batch[0],
+                        last=batch[-1],
+                        index=index + 1,
+                        batches=len(self.batches),
+                    )
                 )
                 self._read_batch(batch)
                 if self.result.error:
@@ -132,8 +140,7 @@ class _Run:
             )
             self.result.pages_failed += batch
             self._say(
-                f"Pages {batch[0]} to {batch[-1]} did not come back as a script. They are tried "
-                f"again the next time you process this book. The model said: {error.start}"
+                tr("reading-pages-did-not-come", first=batch[0], last=batch[-1], start=error.start)
             )
             return
         except Exception as error:  # noqa: BLE001 the result has to say what was read before this
@@ -142,7 +149,9 @@ class _Run:
             self.result.error = (
                 str(error)
                 if isinstance(error, ApiError)
-                else f"Unexpected error on pages {batch[0]} to {batch[-1]}: {error}"
+                else tr(
+                    "reading-unexpected-error-on-pages", first=batch[0], last=batch[-1], error=error
+                )
             )
             return
         if self._cancelled():
@@ -154,8 +163,14 @@ class _Run:
         self._learn_people(batch)
         percent = round(100 * self.result.pages_done / self.total)
         self._say(
-            f"Saved pages {batch[0]} to {batch[-1]}. {self.result.pages_done} of {self.total} "
-            f"pages done, {percent} percent."
+            tr(
+                "reading-saved-pages-pages-done",
+                first=batch[0],
+                last=batch[-1],
+                pages_done=self.result.pages_done,
+                total=self.total,
+                percent=percent,
+            )
         )
 
     def _ask(self, pages: list[int]) -> tuple[dict[int, str], str]:
@@ -211,9 +226,7 @@ class _Run:
             if page in self.book.scripts:
                 continue
             self._stop_if_cancelled()
-            self._say(
-                f"Page {page} came back combined with another page; asking for it on its own."
-            )
+            self._say(tr("reading-page-came-back-combined", page=page))
             try:
                 alone, _notes = self._ask([page])
             except (ApiError, prompts.NoScriptError, OSError) as error:
@@ -255,7 +268,7 @@ class _Run:
         self.result.pages_done += len(late)
         pages = ", ".join(map(str, late))
         diagnostics.write("processing", "late answer kept", pages=pages)
-        self._say(f"Pages {pages} came back as you cancelled and were saved.")
+        self._say(tr("reading-pages-came-back-as", pages=pages))
 
     # The people of the series. A bonus: the reading goes on without it.
 
@@ -269,14 +282,10 @@ class _Run:
             diagnostics.failure("bank", "characters not saved", error)
         else:
             if added:
-                self._say(
-                    f"Character bank: added {len(added)} character{_s(added)} to {self.bank.name}."
-                )
+                self._say(tr("reading-character-bank-added", added=len(added), name=self.bank.name))
         # Asked as long as somebody has none: people also turn up halfway a book.
         if missing := self.bank.without_picture():
-            self._say(
-                f"Character bank: looking for pictures of {len(missing)} character{_s(missing)}."
-            )
+            self._say(tr("reading-character-bank-looking-pictures", missing=len(missing)))
             self._take_pictures(batch)
 
     def _take_pictures(self, batch: list[int]) -> None:
@@ -291,12 +300,12 @@ class _Run:
             added = self.bank.add_pictures(answer, images)
         except (ApiError, OSError) as error:
             diagnostics.failure("bank", "no pictures", error)
-            self._say("Character bank: no new reference pictures were saved. Processing continues.")
+            self._say(tr("reading-character-bank-no-new"))
             return
         if added:
-            self._say(f"Character bank: saved {len(added)} new reference picture{_s(added)}.")
+            self._say(tr("reading-character-bank-saved-new", added=len(added)))
         else:
-            self._say("Character bank: no new reference pictures were saved.")
+            self._say(tr("reading-character-bank-no-new-reference"))
 
     # Talking to the reader, and listening.
 
@@ -305,7 +314,9 @@ class _Run:
             self.on_progress(message, self.result.pages_done, self.total)
 
     def _announce_key(self, number: int, total: int, reason: str) -> None:
-        self._say(f"Switching to API key {number} of {total}. Previous key: {reason}")
+        self._say(
+            tr("reading-switching-api-key-previous", number=number, total=total, reason=reason)
+        )
 
     def _cancelled(self) -> bool:
         return bool(self.cancel_check and self.cancel_check())
@@ -332,7 +343,3 @@ def _describe(book: library.Book, settings: Mapping[str, Any], notes: str) -> No
 
 def _span(pages: Sequence[int]) -> str:
     return f"{pages[0]}-{pages[-1]}"
-
-
-def _s(several: Sequence[object]) -> str:
-    return "" if len(several) == 1 else "s"

@@ -13,6 +13,7 @@ import wx
 
 from core import ask
 from core.services.errors import ApiError
+from core.texts import tr
 
 from . import keys as keyhelp
 from .html_view import make_web_view
@@ -20,7 +21,7 @@ from .html_view import make_web_view
 
 class AskDialog(wx.Dialog):
     def __init__(self, parent, book, settings, current_page):
-        title = "Ask about this page - %s" % (book.title or "Book")
+        title = tr("ask-ask-about-page", title=book.title or "Book")
         super().__init__(
             parent, title=title, size=(640, 560), style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER
         )
@@ -35,17 +36,17 @@ class AskDialog(wx.Dialog):
 
         sizer = wx.BoxSizer(wx.VERTICAL)
 
-        sizer.Add(wx.StaticText(self, label="&Question:"), 0, wx.ALL, 6)
+        sizer.Add(wx.StaticText(self, label=tr("ask-question")), 0, wx.ALL, 6)
         self.question = wx.TextCtrl(self, style=wx.TE_MULTILINE, size=(-1, 70))
         sizer.Add(self.question, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
 
         self.scope = wx.RadioBox(
             self,
-            label="Pages to look at",
+            label=tr("ask-pages-look-at"),
             choices=[
-                "This page (page %d)" % current_page,
-                "This page plus the previous and next",
-                "A page range (at most %d pages)" % ask.MAX_ASK_PAGES,
+                tr("ask-page-page", current_page=current_page),
+                tr("ask-page-plus-previous-next"),
+                tr("ask-page-range-at-most", max_ask_pages=ask.MAX_ASK_PAGES),
             ],
             majorDimension=1,
             style=wx.RA_SPECIFY_COLS,
@@ -55,12 +56,15 @@ class AskDialog(wx.Dialog):
 
         range_row = wx.BoxSizer(wx.HORIZONTAL)
         range_row.Add(
-            wx.StaticText(self, label="&From page:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4
+            wx.StaticText(self, label=tr("common-from-page")),
+            0,
+            wx.ALIGN_CENTER_VERTICAL | wx.RIGHT,
+            4,
         )
         self.range_from = wx.SpinCtrl(self, min=1, max=book.page_count, initial=current_page)
         range_row.Add(self.range_from, 0, wx.RIGHT, 10)
         range_row.Add(
-            wx.StaticText(self, label="&To page:"), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4
+            wx.StaticText(self, label=tr("ask-page")), 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 4
         )
         self.range_to = wx.SpinCtrl(self, min=1, max=book.page_count, initial=current_page)
         range_row.Add(self.range_to, 0)
@@ -68,7 +72,7 @@ class AskDialog(wx.Dialog):
         self.range_from.Enable(False)
         self.range_to.Enable(False)
 
-        self.ask_button = wx.Button(self, label="&Ask")
+        self.ask_button = wx.Button(self, label=tr("ask-ask"))
         self.ask_button.Bind(wx.EVT_BUTTON, self.on_ask_or_stop)
         self.ask_button.SetDefault()
         sizer.Add(self.ask_button, 0, wx.LEFT | wx.BOTTOM, 6)
@@ -78,7 +82,7 @@ class AskDialog(wx.Dialog):
         # the AI's structure reads cleanly instead of as symbols. Falls
         # back to a plain text control if no web view is available.
         self.answers_text = None
-        self.answers_view = make_web_view(self, "Answers")
+        self.answers_view = make_web_view(self, tr("ask-answers"))
         if self.answers_view is not None:
             sizer.Add(self.answers_view, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
         else:
@@ -88,10 +92,10 @@ class AskDialog(wx.Dialog):
             sizer.Add(self.answers_text, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 6)
 
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        copy_button = wx.Button(self, label="&Copy answer")
+        copy_button = wx.Button(self, label=tr("ask-copy-answer"))
         copy_button.Bind(wx.EVT_BUTTON, self.on_copy)
         buttons.Add(copy_button, 0, wx.RIGHT, 6)
-        close_button = wx.Button(self, wx.ID_CANCEL, "Cl&ose")
+        close_button = wx.Button(self, wx.ID_CANCEL, tr("ask-close"))
         close_button.Bind(wx.EVT_BUTTON, self.on_close_button)
         buttons.Add(close_button, 0)
         sizer.Add(buttons, 0, wx.ALL, 6)
@@ -116,7 +120,10 @@ class AskDialog(wx.Dialog):
             return
         if self.answers_view is not None:
             self.answers_view.SetPage(
-                ask.conversation_html(self.book.title or "Book", self.history, self.pending), ""
+                ask.conversation_html(
+                    self.book.title or tr("common-book"), self.history, self.pending
+                ),
+                "",
             )
             return
         exchanges = self._exchanges()
@@ -125,7 +132,9 @@ class AskDialog(wx.Dialog):
             return
         text = ""
         for index, (question, answer) in enumerate(exchanges, start=1):
-            text += "Question %d: %s\nAnswer: %s\n\n" % (index, question, answer)
+            text += (
+                tr("ask-question-answer", index=index, question=question, answer=answer) + "\n\n"
+            )
         self.answers_text.SetValue(text)
 
     # ----- asking ----------------------------------------------------------
@@ -186,7 +195,7 @@ class AskDialog(wx.Dialog):
 
         self.pending = (question, ask.WAITING_TEXT)
         self._render()
-        self.ask_button.SetLabel("&Stop")
+        self.ask_button.SetLabel(tr("ask-stop"))
 
         def worker():
             try:
@@ -202,7 +211,11 @@ class AskDialog(wx.Dialog):
                 wx.CallAfter(self._show_result, request_id, question, None, str(error))
             except Exception as error:
                 wx.CallAfter(
-                    self._show_result, request_id, question, None, "Unexpected error: %s" % error
+                    self._show_result,
+                    request_id,
+                    question,
+                    None,
+                    tr("common-unexpected-error", error=error),
                 )
             else:
                 wx.CallAfter(self._show_result, request_id, question, answer, None)
@@ -213,7 +226,7 @@ class AskDialog(wx.Dialog):
         if not self._busy:
             return
         self._abandon_request()
-        self.ask_button.SetLabel("&Ask")
+        self.ask_button.SetLabel(tr("ask-ask"))
         if self.pending is not None:
             self.pending = (self.pending[0], ask.STOPPED_TEXT)
         self._render()
@@ -225,11 +238,11 @@ class AskDialog(wx.Dialog):
         if request_id != self._request_id:
             return
         self._busy = False
-        self.ask_button.SetLabel("&Ask")
+        self.ask_button.SetLabel(tr("ask-ask"))
         if error:
-            self.pending = (question, "This question could not be answered. %s" % error)
+            self.pending = (question, tr("ask-question-could-not-answered", error=error))
             self._render()
-            wx.MessageBox(error, "Ask about this page", wx.OK | wx.ICON_ERROR, self)
+            wx.MessageBox(error, tr("common-ask-about-page"), wx.OK | wx.ICON_ERROR, self)
             return
         self.history.append((question, answer))
         self.pending = None

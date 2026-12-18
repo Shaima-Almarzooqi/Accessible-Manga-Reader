@@ -15,6 +15,7 @@ user meant anyway.
 import wx
 
 from core import library
+from core.texts import tr
 
 from . import keys as keyhelp
 
@@ -28,7 +29,7 @@ class ReprocessDialog(wx.Dialog):
     def __init__(self, parent, book, current_page=None):
         """current_page: 1-based page to offer as "this page", or None
         when opened somewhere without a current page (the library)."""
-        super().__init__(parent, title="Reprocess pages")
+        super().__init__(parent, title=tr("common-reprocess-pages"))
         self.book = book
         self.current_page = current_page
         self._scope = SCOPE_CANCEL
@@ -39,9 +40,12 @@ class ReprocessDialog(wx.Dialog):
 
         intro = wx.StaticText(
             panel,
-            label="Choose which pages of '%s' to send to the AI again. "
-            "'%s' has %d pages."
-            % (book.title or "book", book.title or "This book", book.page_count),
+            label=tr(
+                "reprocess-choose-which-pages-send",
+                title=book.title or "book",
+                title2=book.title or "This book",
+                page_count=book.page_count,
+            ),
         )
         intro.Wrap(460)
         sizer.Add(intro, 0, wx.ALL, 10)
@@ -49,11 +53,11 @@ class ReprocessDialog(wx.Dialog):
         choices = []
         self._choice_scopes = []
         if current_page:
-            choices.append("&This page (page %d)" % current_page)
+            choices.append(tr("reprocess-page-page", current_page=current_page))
             self._choice_scopes.append("current")
-        choices.append("A page &range")
+        choices.append(tr("common-page-range"))
         self._choice_scopes.append("range")
-        choices.append("The &whole book")
+        choices.append(tr("common-whole-book"))
         self._choice_scopes.append("whole")
 
         self.current_page = current_page
@@ -61,7 +65,7 @@ class ReprocessDialog(wx.Dialog):
 
         self.scope_box = wx.RadioBox(
             panel,
-            label="Pages to reprocess",
+            label=tr("reprocess-pages-reprocess"),
             choices=choices,
             majorDimension=1,
             style=wx.RA_SPECIFY_COLS,
@@ -70,7 +74,7 @@ class ReprocessDialog(wx.Dialog):
         sizer.Add(self.scope_box, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 10)
 
         range_row = wx.BoxSizer(wx.HORIZONTAL)
-        from_label = wx.StaticText(panel, label="&From page:")
+        from_label = wx.StaticText(panel, label=tr("common-from-page"))
         range_row.Add(from_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
         self.from_ctrl = wx.SpinCtrl(
             panel, min=1, max=max(1, book.page_count), initial=current_page or 1
@@ -78,7 +82,7 @@ class ReprocessDialog(wx.Dialog):
         self.from_ctrl.Bind(wx.EVT_TEXT, self.on_range_typed)
         self.from_ctrl.Bind(wx.EVT_SPINCTRL, self.on_range_typed)
         range_row.Add(self.from_ctrl, 0, wx.RIGHT, 16)
-        to_label = wx.StaticText(panel, label="T&o page:")
+        to_label = wx.StaticText(panel, label=tr("common-to-page"))
         range_row.Add(to_label, 0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6)
         self.to_ctrl = wx.SpinCtrl(
             panel, min=1, max=max(1, book.page_count), initial=current_page or book.page_count
@@ -88,17 +92,15 @@ class ReprocessDialog(wx.Dialog):
         range_row.Add(self.to_ctrl, 0)
         sizer.Add(range_row, 0, wx.ALL, 10)
 
-        note = wx.StaticText(
-            panel, label="The pages you choose are replaced; the rest of the book is left alone."
-        )
+        note = wx.StaticText(panel, label=tr("reprocess-pages-you-choose-replaced"))
         note.Wrap(460)
         sizer.Add(note, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
 
         buttons = wx.StdDialogButtonSizer()
-        ok = wx.Button(panel, wx.ID_OK, "&Reprocess")
+        ok = wx.Button(panel, wx.ID_OK, tr("reprocess-reprocess"))
         ok.SetDefault()
         buttons.AddButton(ok)
-        buttons.AddButton(wx.Button(panel, wx.ID_CANCEL, "Cancel"))
+        buttons.AddButton(wx.Button(panel, wx.ID_CANCEL, tr("common-cancel")))
         buttons.Realize()
         self.SetAffirmativeId(wx.ID_OK)
         self.SetEscapeId(wx.ID_CANCEL)
@@ -163,9 +165,11 @@ class ReprocessDialog(wx.Dialog):
             return
         if scope == "whole":
             answer = wx.MessageBox(
-                "Reprocess the whole book? This replaces all %d "
-                "processed pages." % self.book.processed_count(),
-                "Reprocess the whole book",
+                tr(
+                    "reprocess-reprocess-whole-book-replaces",
+                    processed_count=self.book.processed_count(),
+                ),
+                tr("reprocess-reprocess-whole-book"),
                 wx.YES_NO | wx.ICON_WARNING,
                 self,
             )
@@ -183,9 +187,13 @@ class ReprocessDialog(wx.Dialog):
             first, last = last, first
         if first > self.book.page_count:
             wx.MessageBox(
-                "'%s' only has %d pages, so there is no page %d to "
-                "reprocess." % (self.book.title or "This book", self.book.page_count, first),
-                "Page range",
+                tr(
+                    "reprocess-only-has-pages-so",
+                    title=self.book.title or "This book",
+                    page_count=self.book.page_count,
+                    first=first,
+                ),
+                tr("reprocess-page-range"),
                 wx.OK | wx.ICON_INFORMATION,
                 self,
             )

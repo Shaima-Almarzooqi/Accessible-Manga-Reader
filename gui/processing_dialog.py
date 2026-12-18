@@ -28,14 +28,10 @@ import threading
 import wx
 
 from core import diagnostics, jobs, library, prompts, reading
+from core.texts import tr
 
 from . import appicon
 from . import keys as keyhelp
-
-STYLE_NAMES = {
-    "panel": "panel-by-panel description",
-    "story": "continuous story narration",
-}
 
 
 def prepare_script_style(parent, book, settings):
@@ -63,7 +59,7 @@ def start_processing(parent, book, settings, pages=None, on_finished=None):
     """
     reason = jobs.registry.busy_reason()
     if reason:
-        wx.MessageBox(reason, "Already processing", wx.OK | wx.ICON_INFORMATION, parent)
+        wx.MessageBox(reason, tr("common-already-processing"), wx.OK | wx.ICON_INFORMATION, parent)
         return False
     if not jobs.registry.start(book):
         return False
@@ -79,7 +75,7 @@ class ProcessingWindow(wx.Frame):
         range, where the caller has already cleared those pages."""
         super().__init__(
             parent,
-            title="Processing " + (book.title or "book"),
+            title=tr("processing-window", title=book.title or tr("common-book")),
             size=(640, 620),
             style=wx.DEFAULT_FRAME_STYLE,
         )
@@ -104,7 +100,7 @@ class ProcessingWindow(wx.Frame):
         panel = wx.Panel(self)
         sizer = wx.BoxSizer(wx.VERTICAL)
 
-        log_label = wx.StaticText(panel, label="Progress &log:")
+        log_label = wx.StaticText(panel, label=tr("processing-progress-log"))
         sizer.Add(log_label, 0, wx.LEFT | wx.TOP, 8)
         self.log = wx.TextCtrl(
             panel, style=wx.TE_MULTILINE | wx.TE_READONLY | wx.TE_DONTWRAP, size=(560, 140)
@@ -113,7 +109,7 @@ class ProcessingWindow(wx.Frame):
 
         # Pages land here as they are converted, so the book can be read
         # while the rest is still being processed.
-        self.pages_label = wx.StaticText(panel, label="Converted &pages:")
+        self.pages_label = wx.StaticText(panel, label=tr("processing-converted-pages"))
         sizer.Add(self.pages_label, 0, wx.LEFT, 8)
         self.pages_view = wx.TextCtrl(
             panel, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(560, 200)
@@ -124,10 +120,10 @@ class ProcessingWindow(wx.Frame):
             # These also supply the Alt+P and Alt+N shortcuts, and give
             # laptops without Page Up and Page Down a way to move.
             page_nav = wx.BoxSizer(wx.HORIZONTAL)
-            self.prev_page_button = wx.Button(panel, label="&Previous page")
+            self.prev_page_button = wx.Button(panel, label=tr("processing-previous-page"))
             self.prev_page_button.Bind(wx.EVT_BUTTON, self.on_previous_converted)
             page_nav.Add(self.prev_page_button, 0, wx.RIGHT, 6)
-            self.next_page_button = wx.Button(panel, label="&Next page")
+            self.next_page_button = wx.Button(panel, label=tr("processing-next-page"))
             self.next_page_button.Bind(wx.EVT_BUTTON, self.on_next_converted)
             page_nav.Add(self.next_page_button, 0)
             sizer.Add(page_nav, 0, wx.LEFT | wx.BOTTOM, 8)
@@ -139,11 +135,11 @@ class ProcessingWindow(wx.Frame):
         # Offered only once pages have actually been processed, so the
         # button never appears when there is nothing to read. Placed
         # before Close so Tab reaches it first at the moment it matters.
-        self.read_button = wx.Button(panel, wx.ID_ANY, "&Read now")
+        self.read_button = wx.Button(panel, wx.ID_ANY, tr("processing-read-now"))
         self.read_button.Bind(wx.EVT_BUTTON, self.on_read_now)
         self.read_button.Hide()
         buttons.Add(self.read_button, 0, wx.RIGHT, 8)
-        self.cancel_button = wx.Button(panel, wx.ID_CANCEL, "&Cancel")
+        self.cancel_button = wx.Button(panel, wx.ID_CANCEL, tr("common-cancel-button"))
         self.cancel_button.Bind(wx.EVT_BUTTON, self.on_cancel)
         buttons.Add(self.cancel_button, 0)
         sizer.Add(buttons, 0, wx.ALL | wx.ALIGN_RIGHT, 8)
@@ -182,7 +178,7 @@ class ProcessingWindow(wx.Frame):
             # would wait for a worker that is no longer running.
             diagnostics.failure("processing", "run ended", error)
             result = reading.ProcessResult()
-            result.error = "Unexpected error: %s" % error
+            result.error = tr("common-unexpected-error", error=error)
         self._post(self._finished, result)
 
     def _post(self, fn, *args):
@@ -217,7 +213,9 @@ class ProcessingWindow(wx.Frame):
                 self.book, self.settings.get("show_panel_labels", True)
             ):
                 script = prompts.strip_panel_labels(script)
-            self._converted[number] = "Page %d of %d\n%s" % (number, self.book.page_count, script)
+            self._converted[number] = tr(
+                "processing-page", number=number, page_count=self.book.page_count, script=script
+            )
         self._order = sorted(self._converted)
         if not self.one_page:
             self.pages_view.AppendText("\n".join(self._converted[n] for n in numbers) + "\n")
@@ -244,12 +242,16 @@ class ProcessingWindow(wx.Frame):
         if not self.one_page:
             return
         if self._showing is None or not self._order:
-            self.pages_label.SetLabel("Converted &pages: none yet")
+            self.pages_label.SetLabel(tr("processing-converted-pages-none-yet"))
             return
         position = self._order.index(self._showing) + 1
         self.pages_label.SetLabel(
-            "Converted &pages: showing page %d, %d of %d converted"
-            % (self._showing, position, len(self._order))
+            tr(
+                "processing-converted-pages-showing-page",
+                showing=self._showing,
+                position=position,
+                order=len(self._order),
+            )
         )
 
     def _step_converted(self, delta):
@@ -275,7 +277,13 @@ class ProcessingWindow(wx.Frame):
         if total:
             percent = int(done * 100 / total)
             self.gauge.SetValue(percent)
-            self.SetTitle("Processing %s - %d percent" % (self.book.title or "book", percent))
+            self.SetTitle(
+                tr(
+                    "processing-processing-percent",
+                    title=self.book.title or "book",
+                    percent=percent,
+                )
+            )
 
     def _finished(self, result):
         self.result = result
@@ -286,39 +294,40 @@ class ProcessingWindow(wx.Frame):
         missing = [n for n in range(1, self.book.page_count + 1) if n not in self.book.scripts]
         if missing:
             self.log.AppendText(
-                "Not converted yet: page%s %s. Choose Process again "
-                "to retry %s.\n"
-                % (
-                    "" if len(missing) == 1 else "s",
-                    ", ".join(str(n) for n in missing),
-                    "it" if len(missing) == 1 else "them",
+                tr(
+                    "processing-not-converted-yet-choose",
+                    missing=len(missing),
+                    join=", ".join((str(n) for n in missing)),
                 )
+                + "\n"
             )
         # The job slot is freed as soon as the work stops, so another
         # book can be started even if this window is left open to read.
         jobs.registry.finish(self.book)
         if result.error:
-            self.log.AppendText("Stopped: %s\n" % result.error)
+            self.log.AppendText(tr("common-stopped", error=result.error) + "\n")
         elif result.cancelled:
             self.log.AppendText(
-                "Cancelled. %d pages were saved and processing can be "
-                "resumed at any time.\n" % result.pages_done
+                tr("processing-cancelled-pages-were-saved", pages_done=result.pages_done) + "\n"
             )
         else:
-            self.log.AppendText("Finished. %d pages processed.\n" % result.pages_done)
+            self.log.AppendText(
+                tr("processing-finished-pages-processed", pages_done=result.pages_done) + "\n"
+            )
             if result.pages_failed:
                 self.log.AppendText(
-                    "%d pages failed and will be retried if you choose "
-                    "Process again.\n" % len(result.pages_failed)
+                    tr(
+                        "processing-pages-failed-will-retried",
+                        pages_failed=len(result.pages_failed),
+                    )
+                    + "\n"
                 )
-        self.cancel_button.SetLabel("&Close")
+        self.cancel_button.SetLabel(tr("common-close-button"))
         # Anything already saved is readable, including after a cancel or
         # an error partway through, so the offer depends on the book
         # rather than on how the run ended.
         if self.book.processed_count() > 0:
-            self.log.AppendText(
-                "Select Read now to start reading, or Close to return to your library.\n"
-            )
+            self.log.AppendText(tr("processing-select-read-now-start") + "\n")
             self.read_button.Show()
             self.read_button.SetDefault()
             self.Layout()
@@ -357,12 +366,8 @@ class ProcessingWindow(wx.Frame):
             return
         if not self._cancel.is_set():
             self._cancel.set()
-            self.log.AppendText(
-                "Cancelling. Progress so far is saved; the request "
-                "currently in flight will be discarded. You can close "
-                "this window now.\n"
-            )
-            self.cancel_button.SetLabel("&Close now")
+            self.log.AppendText(tr("processing-cancelling-progress-so-far") + "\n")
+            self.cancel_button.SetLabel(tr("processing-close-now"))
             return
         self._close_now()
 
@@ -374,10 +379,8 @@ class ProcessingWindow(wx.Frame):
         # Still running: closing stops the run, so say so rather than
         # abandoning it silently.
         answer = wx.MessageBox(
-            "'%s' is still being processed. Stop it and close this "
-            "window? Pages already converted are saved, and you can "
-            "carry on later with Process again." % (self.book.title or "This book"),
-            "Stop processing",
+            tr("processing-still-being-processed-stop", title=self.book.title or "This book"),
+            tr("processing-stop-processing"),
             wx.YES_NO | wx.ICON_QUESTION,
             self,
         )

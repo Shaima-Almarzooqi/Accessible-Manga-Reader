@@ -18,33 +18,27 @@ questions again.
 import wx
 
 from core import library, series
+from core.texts import tr
 
 from . import character_bank
 from . import keys as keyhelp
 
 STYLES = ["panel", "story"]
-STYLE_LABELS = ["Panel-by-panel description", "Continuous story narration"]
+STYLE_LABELS = [tr("options-panel-by-panel-description"), tr("options-continuous-story-narration")]
 
 
 def describe_series(name):
     """What the reader needs to know about a series' bank, in one line."""
     name = (name or "").strip()
     if not name:
-        return "No series set, so no character bank is used."
+        return tr("options-no-series-set-so")
     record = series.load_series(name)
     characters = record.get("characters") or []
     pictures = sum(len(c.get("pictures") or []) for c in characters)
     if not characters:
-        return (
-            "%s has no saved characters yet. The characters found "
-            "while reading are saved to it." % name
-        )
-    return "%s has %d saved character%s and %d reference picture%s." % (
-        name,
-        len(characters),
-        "" if len(characters) == 1 else "s",
-        pictures,
-        "" if pictures == 1 else "s",
+        return tr("options-has-no-saved-characters", name=name)
+    return tr(
+        "options-has-saved-reference", name=name, characters=len(characters), pictures=pictures
     )
 
 
@@ -52,14 +46,12 @@ class ReadingOptionsDialog(wx.Dialog):
     """Script style, series, character bank and AI instructions."""
 
     def __init__(self, parent, book, before_processing=False):
-        title = (
-            "Reading options before processing %s"
-            if before_processing
-            else "Reading options for %s"
-        )
+        title = book.title or tr("options-this-book")
         super().__init__(
             parent,
-            title=title % (book.title or "this book"),
+            title=tr("options-before-processing", title=title)
+            if before_processing
+            else tr("options-for-book", title=title),
             style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
         )
         self.book = book
@@ -83,7 +75,7 @@ class ReadingOptionsDialog(wx.Dialog):
 
         self.style = wx.RadioBox(
             panel,
-            label="&Script style",
+            label=tr("options-script-style"),
             choices=STYLE_LABELS,
             majorDimension=1,
             style=wx.RA_SPECIFY_COLS,
@@ -91,18 +83,18 @@ class ReadingOptionsDialog(wx.Dialog):
         self.style.SetSelection(STYLES.index(chosen_style) if chosen_style in STYLES else 0)
         sizer.Add(self.style, 0, wx.EXPAND | wx.ALL, 8)
 
-        sizer.Add(wx.StaticText(panel, label="&Series:"), 0, wx.LEFT | wx.TOP, 8)
+        sizer.Add(wx.StaticText(panel, label=tr("options-series")), 0, wx.LEFT | wx.TOP, 8)
         self.series_name = wx.TextCtrl(
             panel, value=series.suggested_series_name(book), size=(360, -1)
         )
         self.series_name.Bind(wx.EVT_KILL_FOCUS, self.on_series_typed)
         sizer.Add(self.series_name, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
 
-        self.choose = wx.Button(panel, label="Choose from sa&ved series...")
+        self.choose = wx.Button(panel, label=tr("options-choose-from-saved-series"))
         self.choose.Bind(wx.EVT_BUTTON, self.on_choose)
         sizer.Add(self.choose, 0, wx.LEFT | wx.TOP, 8)
 
-        self.use_bank = wx.CheckBox(panel, label="&Use and update the character bank")
+        self.use_bank = wx.CheckBox(panel, label=tr("options-use-update-character-bank"))
         self.use_bank.SetValue(bool(use_bank))
         sizer.Add(self.use_bank, 0, wx.LEFT | wx.TOP, 8)
 
@@ -111,7 +103,7 @@ class ReadingOptionsDialog(wx.Dialog):
         sizer.Add(self.bank_state, 0, wx.EXPAND | wx.ALL, 8)
 
         sizer.Add(
-            wx.StaticText(panel, label="&Instructions for the AI (optional):"),
+            wx.StaticText(panel, label=tr("options-instructions-ai-optional")),
             0,
             wx.LEFT | wx.TOP,
             8,
@@ -125,11 +117,13 @@ class ReadingOptionsDialog(wx.Dialog):
         # the dialog instead, they draw correctly but never receive the
         # Enter and Space the reader presses on them.
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        ok_label = "&Process" if before_processing else "&Save"
+        ok_label = tr("options-process") if before_processing else tr("options-save")
         self.ok_button = wx.Button(panel, wx.ID_OK, ok_label)
         self.ok_button.SetDefault()
         self.cancel_button = wx.Button(
-            panel, wx.ID_CANCEL, "Cancel processing" if before_processing else "Cancel"
+            panel,
+            wx.ID_CANCEL,
+            tr("options-cancel-processing") if before_processing else tr("common-cancel"),
         )
         self.ok_button.Bind(wx.EVT_BUTTON, self.on_ok)
         self.cancel_button.Bind(wx.EVT_BUTTON, self.on_cancel)
@@ -187,8 +181,8 @@ class ReadingOptionsDialog(wx.Dialog):
     def on_ok(self, event):
         if self.use_bank.GetValue() and not self.chosen_series:
             wx.MessageBox(
-                "Enter a series name to use a character bank.",
-                "Reading options",
+                tr("options-enter-series-name-use"),
+                tr("options-reading-options"),
                 wx.OK | wx.ICON_INFORMATION,
                 self,
             )
@@ -240,7 +234,7 @@ def apply_choices(dialog, book):
         pass
 
 
-STYLE_NAMES = {"panel": "panel-by-panel description", "story": "continuous story narration"}
+STYLE_NAMES = {"panel": tr("common-style-panel"), "story": tr("common-style-story")}
 
 
 def confirm_conversion(parent, book, chosen):
@@ -255,11 +249,12 @@ def confirm_conversion(parent, book, chosen):
     if chosen == existing or book.processed_count() == 0:
         return True
     answer = wx.MessageBox(
-        "This book's processed pages use %s. Select Yes to replace "
-        "every processed page and read the whole book again in %s. "
-        "Select No to keep %s."
-        % (STYLE_NAMES[existing], STYLE_NAMES[chosen], STYLE_NAMES[existing]),
-        "Change this book's script style?",
+        tr(
+            "options-books-processed-pages-use",
+            value=STYLE_NAMES[existing],
+            value2=STYLE_NAMES[chosen],
+        ),
+        tr("options-change-books-script-style"),
         wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION,
         parent,
     )
@@ -269,10 +264,8 @@ def confirm_conversion(parent, book, chosen):
         return True
     if not book.has_all_page_images():
         wx.MessageBox(
-            "Changing the script style needs the original page images. "
-            "At least one of this book's images is missing, so import "
-            "the original book again before changing the style.",
-            "Page images required",
+            tr("options-changing-script-style-needs"),
+            tr("options-page-images-required"),
             wx.OK | wx.ICON_INFORMATION,
             parent,
         )

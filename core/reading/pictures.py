@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from core import diagnostics, series
+from core.texts import tr
 
 # For one request. The next batch brings another chance for the rest.
 _MOST_AT_ONCE = 6
@@ -111,7 +112,9 @@ def add_pictures(
         filename = f"{series.slug(seen.name)}-{seen.page}.png"
         if not cut_out(pages[seen.page], seen.box, folder / filename):
             continue
-        source = f"{book_title or 'this book'}, page {seen.page}"
+        source = tr(
+            "reading-page", book_title=book_title or tr("reading-this-book"), page=seen.page
+        )
         series.add_picture(record, seen.name, filename, seen.description, source)
         diagnostics.write(
             "bank",

@@ -11,8 +11,11 @@ returns False and the caller falls back to the default browser.
 
 import wx
 
+from core.texts import tr
+
 from . import appicon
 from . import keys as keyhelp
+from .file_types import file_type
 
 try:
     import wx.html2
@@ -67,10 +70,10 @@ class HtmlViewFrame(wx.Frame):
         sizer.Add(self.view, 1, wx.EXPAND)
 
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        save_button = wx.Button(panel, label="&Save as HTML...")
+        save_button = wx.Button(panel, label=tr("document-save-as-html"))
         save_button.Bind(wx.EVT_BUTTON, self.on_save)
         buttons.Add(save_button, 0, wx.RIGHT, 6)
-        close_button = wx.Button(panel, label="&Close")
+        close_button = wx.Button(panel, label=tr("common-close-button"))
         close_button.Bind(wx.EVT_BUTTON, lambda event: self.Close())
         buttons.Add(close_button, 0)
         sizer.Add(buttons, 0, wx.ALL, 6)
@@ -96,9 +99,9 @@ class HtmlViewFrame(wx.Frame):
     def on_save(self, event):
         dialog = wx.FileDialog(
             self,
-            "Save as HTML file",
+            tr("document-save-as-html-file"),
             defaultFile=self.default_filename,
-            wildcard="HTML files (*.html)|*.html",
+            wildcard=file_type(tr("common-html-files"), "html"),
             style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
         )
         if dialog.ShowModal() == wx.ID_OK:
@@ -106,10 +109,16 @@ class HtmlViewFrame(wx.Frame):
                 with open(dialog.GetPath(), "w", encoding="utf-8") as f:
                     f.write(self.html)
                 wx.MessageBox(
-                    "Saved successfully.", "Save as HTML", wx.OK | wx.ICON_INFORMATION, self
+                    tr("document-saved-successfully"),
+                    tr("document-save-as-html-title"),
+                    wx.OK | wx.ICON_INFORMATION,
+                    self,
                 )
             except OSError as error:
                 wx.MessageBox(
-                    "Saving failed: %s" % error, "Save as HTML", wx.OK | wx.ICON_ERROR, self
+                    tr("document-saving-failed", error=error),
+                    tr("document-save-as-html-title"),
+                    wx.OK | wx.ICON_ERROR,
+                    self,
                 )
         dialog.Destroy()

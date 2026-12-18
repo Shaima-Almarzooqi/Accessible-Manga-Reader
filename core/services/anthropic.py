@@ -3,6 +3,8 @@
 from collections.abc import Sequence
 from typing import Any
 
+from core.texts import tr
+
 from .client import ServiceClient
 from .content import Block, read_image
 from .errors import ApiError
@@ -32,7 +34,7 @@ class AnthropicClient(ServiceClient):
     def read_answer(self, data: dict[str, Any]) -> tuple[str, bool]:
         stop = data.get("stop_reason")
         if stop == "refusal":
-            raise ApiError(f"{self.name} declined to process this batch of pages.")
+            raise ApiError(tr("service-declined-process-batch-pages", name=self.name))
         blocks = data.get("content", [])
         text = "".join(block.get("text", "") for block in blocks if block.get("type") == "text")
         return text, stop == "max_tokens"

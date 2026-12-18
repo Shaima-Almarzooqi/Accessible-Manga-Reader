@@ -30,6 +30,7 @@ import zipfile
 
 from . import diagnostics as diag
 from . import html_export, languages, library, prompts
+from .texts import tr
 
 
 @contextlib.contextmanager
@@ -82,20 +83,20 @@ def book_outline(book, show_panel_labels=True, pages=None):
     rather than renumbering from one and losing the reader's place.
     """
     show_panel_labels = library.show_panel_labels_for(book, show_panel_labels)
-    items = [("h1", book.title or "Book")]
+    items = [("h1", book.title or tr("common-book"))]
     wanted = None if pages is None else set(pages)
     for number in range(1, book.page_count + 1):
         if wanted is not None and number not in wanted:
             continue
-        items.append(("h2", "Page %d of %d" % (number, book.page_count)))
+        items.append(("h2", tr("common-page-of", number=number, page_count=book.page_count)))
         script = book.scripts.get(number)
         if not script:
-            items.append(("p", "(This page has not been processed yet.)"))
+            items.append(("p", tr("common-page-not-processed")))
             continue
         if show_panel_labels:
             panels = prompts.split_panels(script)
             for index, panel in enumerate(panels, start=1):
-                heading = "Panel %d of %d" % (index, len(panels))
+                heading = tr("common-panel-of", index=index, panels=len(panels))
                 position = prompts.panel_position(panel)
                 if position:
                     heading += " (%s)" % position
@@ -157,6 +158,7 @@ def _epub_nav(items, language):
     """A navigation document listing every page, so a reading app can
     jump straight to one."""
     direction = "rtl" if languages.is_rtl(language) else "ltr"
+    contents = _escape(tr("export-contents"))
     links = []
     for index, (kind, text) in enumerate(items):
         if kind == "h2":
@@ -166,9 +168,9 @@ def _epub_nav(items, language):
         '<html xmlns="http://www.w3.org/1999/xhtml"\n'
         '      xmlns:epub="http://www.idpf.org/2007/ops" lang="%s"'
         ' xml:lang="%s" dir="%s">\n'
-        "<head><title>Contents</title></head>\n"
+        f"<head><title>{contents}</title></head>\n"
         "<body>\n"
-        '<nav epub:type="toc" id="toc"><h1>Contents</h1>\n'
+        f'<nav epub:type="toc" id="toc"><h1>{contents}</h1>\n'
         "<ol>\n%s\n</ol>\n</nav>\n"
         "</body>\n</html>\n" % (language, language, direction, "\n".join(links))
     )
@@ -184,7 +186,7 @@ def write_epub(book, path, show_panel_labels=True, language="en"):
     language = languages.code(language)
     direction = "rtl" if languages.is_rtl(language) else "ltr"
     items = book_outline(book, show_panel_labels=show_panel_labels)
-    title = book.title or "Book"
+    title = book.title or tr("common-book")
 
     # Page headings get ids so the navigation document can link to them.
     # dir="auto" per block: the book's text and the chosen output
@@ -360,11 +362,7 @@ def write_pdf(book, path, show_panel_labels=True, language="en", diagnostics=Non
     if _write_tagged_pdf(book, path, show_panel_labels, language, diagnostics):
         return
     if _find_browser() is None:
-        raise RuntimeError(
-            "a tagged PDF is created using Microsoft Edge, which comes "
-            "with Windows, and Edge or Chrome could not be found. Try "
-            "saving as EPUB or as a Word document instead."
-        )
+        raise RuntimeError(tr("export-tagged-pdf-created-using"))
     raise RuntimeError(_pdf_failure_message(diagnostics))
 
 
@@ -588,25 +586,19 @@ def _pdf_failure_message(diagnostics):
         name = _browser_display_name(attempt.get("browser"))
         if name and name not in browser_names:
             browser_names.append(name)
-    browser_list = " and ".join(browser_names) or "The browser"
+    browser_list = " and ".join(browser_names) or tr("export-browser")
     validation_errors = [
         attempt.get("validation", {}).get("validator_error")
         for attempt in attempts
         if attempt.get("validation", {}).get("validator_error")
     ]
     if validation_errors:
-        return (
-            "%s created a PDF, but this app build could not verify its "
-            "heading structure (%s). It was not saved. Try saving as EPUB "
-            "or as a Word document instead." % (browser_list, validation_errors[-1])
+        return tr(
+            "export-created-pdf-but-app", browser_list=browser_list, reason=validation_errors[-1]
         )
     produced = [attempt for attempt in attempts if attempt.get("output_exists")]
     if produced:
-        return (
-            "%s created a PDF, but it did not contain the heading "
-            "structure a screen reader needs, so it was not saved. Try "
-            "saving as EPUB or as a Word document instead." % browser_list
-        )
+        return tr("export-created-pdf-but-did", browser_list=browser_list)
     if attempts:
         last = attempts[-1]
         detail = last.get("browser_error")
@@ -614,22 +606,18 @@ def _pdf_failure_message(diagnostics):
             return_code = last.get("return_code")
             last_browser = _browser_display_name(last.get("browser"))
             if return_code == 0:
-                detail = "%s reported success but produced no PDF" % (
-                    last_browser or "the last browser"
+                detail = tr(
+                    "export-reported-success-but-produced",
+                    last_browser=last_browser or "the last browser",
                 )
             else:
-                detail = "%s returned exit code %s" % (
-                    last_browser or "the last browser",
-                    return_code if return_code is not None else "unknown",
+                detail = tr(
+                    "export-returned-exit-code",
+                    last_browser=last_browser or "the last browser",
+                    return_code=return_code if return_code is not None else "unknown",
                 )
-        return (
-            "%s could not create the PDF (%s). Try saving as EPUB or as "
-            "a Word document instead." % (browser_list, detail)
-        )
-    return (
-        "The browser could not create a tagged PDF. Try saving as EPUB "
-        "or as a Word document instead."
-    )
+        return tr("export-could-not-create-pdf", browser_list=browser_list, detail=detail)
+    return tr("export-browser-could-not-create")
 
 
 def _browser_display_name(path):
@@ -644,18 +632,6 @@ def _browser_display_name(path):
     if "chromium" in name:
         return "Chromium"
     return os.path.basename(path)
-
-
-# ----- what the menus offer ------------------------------------------------
-
-# label, extension, wildcard, writer
-FORMATS = [
-    ("Text file", ".txt", "Text files (*.txt)|*.txt", write_text),
-    ("HTML", ".html", "HTML files (*.html)|*.html", write_html),
-    ("EPUB book", ".epub", "EPUB books (*.epub)|*.epub", write_epub),
-    ("Word document", ".docx", "Word documents (*.docx)|*.docx", write_docx),
-    ("PDF", ".pdf", "PDF files (*.pdf)|*.pdf", write_pdf),
-]
 
 
 # Every writer is logged the same way, named once here rather than
@@ -676,3 +652,12 @@ write_html = _logged_writer("html", write_html)
 write_epub = _logged_writer("epub", write_epub)
 write_docx = _logged_writer("word", write_docx)
 write_pdf = _logged_writer("pdf", write_pdf)
+
+# In the order the menus offer them.
+WRITERS = {
+    ".txt": write_text,
+    ".html": write_html,
+    ".epub": write_epub,
+    ".docx": write_docx,
+    ".pdf": write_pdf,
+}

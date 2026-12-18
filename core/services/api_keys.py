@@ -9,6 +9,8 @@ import os
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from core.texts import tr
+
 from . import catalog
 
 
@@ -44,4 +46,8 @@ def describe(position: int, key: str | None) -> str:
     listed by place alone, so the whole key is never read out.
     """
     key = (key or "").strip()
-    return f"Key {position}, ending {key[-4:]}" if len(key) >= 8 else f"Key {position}"
+    return (
+        tr("service-key-ending", position=position, end=key[-4:])
+        if len(key) >= 8
+        else tr("service-key", position=position)
+    )

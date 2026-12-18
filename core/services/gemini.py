@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from core import diagnostics
+from core.texts import tr
 
 from .client import ServiceClient
 from .content import Block, read_image
@@ -84,17 +85,11 @@ class GeminiClient(ServiceClient):
 
     def read_answer(self, data: dict[str, Any]) -> tuple[str, bool]:
         if reason := data.get("promptFeedback", {}).get("blockReason"):
-            raise ApiError(
-                f"{self.name} blocked this batch of pages (reason: {reason}). Try processing "
-                "again; if it persists, these pages may need a different model."
-            )
+            raise ApiError(tr("service-blocked-batch-pages-reason", name=self.name, reason=reason))
         candidate = (data.get("candidates") or [{}])[0]
         finish = candidate.get("finishReason")
         if finish == "SAFETY":
-            raise ApiError(
-                f"{self.name} stopped mid-response on this batch for safety filtering. Try again, "
-                "or switch model in Settings."
-            )
+            raise ApiError(tr("service-stopped-mid-response-on", name=self.name))
         parts = candidate.get("content", {}).get("parts", [])
         return "".join(part.get("text", "") for part in parts), finish == "MAX_TOKENS"
 
@@ -114,15 +109,10 @@ class GeminiClient(ServiceClient):
         )
         if limit.no_access:
             # This is about the kind of account, so another key would hear the same.
-            return ApiError(
-                "This model is not available on your API key. Choose another model in Settings."
-            )
+            return ApiError(tr("service-model-not-available-on"))
         if limit.daily:
             return ApiError(
-                f"{self.name}'s daily free-tier quota for this model is used up. It resets at "
-                "midnight Pacific time; your progress is saved, so use Process again after the "
-                "reset (or switch to a model with a higher daily limit, like a flash-lite model). "
-                f"Google's explanation: {limit.explanation}",
+                tr("service-daily-free-quota", name=self.name, explanation=limit.explanation),
                 key_exhausted=True,
             )
         return RateLimitError(limit.explanation, limit.wait or 0.0)

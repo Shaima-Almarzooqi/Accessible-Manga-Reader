@@ -4,6 +4,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from core.texts import tr
+
 from . import api_keys, catalog
 from .anthropic import AnthropicClient
 from .client import Patience, ServiceClient
@@ -19,16 +21,9 @@ PROTOCOLS: dict[str, type[ServiceClient]] = {
 }
 
 _NO_KEY = {
-    "gemini": (
-        "No Gemini API key is set. Get a free key at aistudio.google.com and enter it in Settings."
-    ),
-    "openrouter": (
-        "No OpenRouter API key is set. Sign up free at openrouter.ai (no credit card needed), "
-        "create a key, and enter it in Settings."
-    ),
-    "custom": (
-        "No API key is set for this service. Enter one in Settings, or switch the AI service."
-    ),
+    "gemini": (tr("service-no-gemini-api-key")),
+    "openrouter": (tr("service-no-openrouter-api-key")),
+    "custom": (tr("service-no-api-key-set")),
 }
 
 
@@ -52,18 +47,13 @@ def create_client(settings: Mapping[str, Any], patience: Patience | None = None)
         )
         variable = catalog.key_variable(service, address)
         raise ApiError(
-            f"{missing} Or put it in the environment variable {variable} and start the app again."
+            tr("service-or-put-environment-variable", missing=missing, variable=variable)
         )
     model = settings[f"{service}_model"]
     if not model:
-        raise ApiError(
-            "No model is set for this service. Enter one in Settings, or use Refresh model list."
-        )
+        raise ApiError(tr("service-no-model-set-service"))
     if chosen.needs_address and not address:
-        raise ApiError(
-            "This service needs an endpoint URL. Enter it in Settings "
-            "(for example https://api.groq.com/openai/v1)."
-        )
+        raise ApiError(tr("service-service-needs-endpoint-url"))
     return RotatingClient(
         [
             _client(
@@ -82,12 +72,10 @@ def create_client(settings: Mapping[str, Any], patience: Patience | None = None)
 def fetch_models(service: str, key: str, address: str = "") -> list[str]:
     """The models the service lists for this key."""
     if not key:
-        raise ApiError("Enter the API key for this service first, then refresh the model list.")
+        raise ApiError(tr("service-enter-api-key-service"))
     chosen = catalog.SERVICES[service]
     if chosen.needs_address and not address.strip():
-        raise ApiError(
-            "Enter the endpoint URL for this service first, then refresh the model list."
-        )
+        raise ApiError(tr("service-enter-endpoint-url-service"))
     return _client(service, address, key).list_models(chosen.models)
 
 
@@ -108,7 +96,7 @@ def check_keys(service: str, keys: Sequence[str], address: str = "") -> list[Key
     for position, key in enumerate(keys, start=1):
         try:
             models = fetch_models(service, key, address)
-            results.append(KeyCheck(position, True, f"{len(models)} models"))
+            results.append(KeyCheck(position, True, tr("service-models", models=len(models))))
         except ApiError as error:
             results.append(KeyCheck(position, False, str(error)))
     return results
@@ -120,13 +108,10 @@ def describe_key_check(results: Sequence[KeyCheck]) -> str:
     "Accepted" and not "working": a key with nothing left for today passes too.
     """
     if not results:
-        return "No API keys are saved for this service."
+        return tr("service-no-api-keys-saved")
     accepted = sum(result.accepted for result in results)
-    lines = [
-        f"{accepted} of {len(results)} keys accepted. This does not check how much quota a key "
-        "has left."
-    ]
+    lines = [tr("service-keys-accepted-does-not", accepted=accepted, results=len(results))]
     for result in results:
-        verdict = "accepted" if result.accepted else "not accepted"
-        lines.append(f"Key {result.position}: {verdict}. {result.detail}")
+        line = "service-key-accepted" if result.accepted else "service-key-not-accepted"
+        lines.append(tr(line, position=result.position, detail=result.detail))
     return "\n".join(lines)

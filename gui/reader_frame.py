@@ -35,10 +35,12 @@ import webbrowser
 import wx
 
 from core import app_settings, config, extract, html_export, jobs, library, prompts
+from core.texts import tr
 
 from . import appicon, export_menu
 from . import keys as keyhelp
 from .ask_dialog import AskDialog
+from .file_types import IMAGES
 from .html_view import show_html_view
 from .processing_dialog import prepare_script_style, start_processing
 from .reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
@@ -53,7 +55,9 @@ VIEW_PANEL = "panel"
 class ReaderFrame(wx.Frame):
     def __init__(self, parent, book, settings):
         super().__init__(
-            parent, title="%s - %s" % (book.title or "Book", config.APP_NAME), size=(900, 700)
+            parent,
+            title="%s - %s" % (book.title or tr("common-book"), config.APP_NAME),
+            size=(900, 700),
         )
         self.book = book
         self.settings = settings
@@ -67,8 +71,7 @@ class ReaderFrame(wx.Frame):
 
         # Panel units per page, computed once.
         self.page_panels = {
-            n: prompts.split_panels(book.scripts.get(n, ""))
-            or ["(This page has not been processed yet.)"]
+            n: prompts.split_panels(book.scripts.get(n, "")) or [tr("common-page-not-processed")]
             for n in range(1, book.page_count + 1)
         }
         self.current_page = min(max(1, book.last_page), max(1, book.page_count))
@@ -81,15 +84,15 @@ class ReaderFrame(wx.Frame):
 
         controls = wx.BoxSizer(wx.HORIZONTAL)
         for label, handler in [
-            ("&First", self.on_first_page),
-            ("&Previous", self.on_previous),
-            ("&Next", self.on_next),
-            ("&Last", self.on_last_page),
-            ("&Go to page...", self.on_go_to_page),
-            ("E&xport...", self.on_export),
-            ("&Ask...", self.on_ask_page),
-            ("&HTML view", self.on_html_view),
-            ("&Close", lambda e: self.Close()),
+            (tr("reader-first"), self.on_first_page),
+            (tr("reader-previous"), self.on_previous),
+            (tr("reader-next"), self.on_next),
+            (tr("reader-last"), self.on_last_page),
+            (tr("reader-go-page"), self.on_go_to_page),
+            (tr("reader-export"), self.on_export),
+            (tr("reader-ask"), self.on_ask_page),
+            (tr("reader-html-view"), self.on_html_view),
+            (tr("common-close-button"), lambda e: self.Close()),
         ]:
             button = wx.Button(panel, label=label)
             button.Bind(wx.EVT_BUTTON, handler)
@@ -114,20 +117,38 @@ class ReaderFrame(wx.Frame):
     def _build_menu(self):
         menubar = wx.MenuBar()
         nav = wx.Menu()
-        self.Bind(wx.EVT_MENU, self.on_next, nav.Append(wx.ID_ANY, "&Next\tCtrl+PageDown"))
-        self.Bind(wx.EVT_MENU, self.on_previous, nav.Append(wx.ID_ANY, "&Previous\tCtrl+PageUp"))
-        self.Bind(wx.EVT_MENU, self.on_first_page, nav.Append(wx.ID_ANY, "&First page\tAlt+F"))
-        self.Bind(wx.EVT_MENU, self.on_last_page, nav.Append(wx.ID_ANY, "&Last page\tAlt+L"))
-        self.Bind(wx.EVT_MENU, self.on_go_to_page, nav.Append(wx.ID_ANY, "&Go to page...\tCtrl+G"))
-        self.Bind(wx.EVT_MENU, self.on_find, nav.Append(wx.ID_ANY, "&Find...\tCtrl+F"))
-        menubar.Append(nav, "&Navigate")
+        self.Bind(
+            wx.EVT_MENU, self.on_next, nav.Append(wx.ID_ANY, tr("reader-next") + "\tCtrl+PageDown")
+        )
+        self.Bind(
+            wx.EVT_MENU,
+            self.on_previous,
+            nav.Append(wx.ID_ANY, tr("reader-previous") + "\tCtrl+PageUp"),
+        )
+        self.Bind(
+            wx.EVT_MENU,
+            self.on_first_page,
+            nav.Append(wx.ID_ANY, tr("reader-first-page") + "\tAlt+F"),
+        )
+        self.Bind(
+            wx.EVT_MENU,
+            self.on_last_page,
+            nav.Append(wx.ID_ANY, tr("reader-last-page") + "\tAlt+L"),
+        )
+        self.Bind(
+            wx.EVT_MENU,
+            self.on_go_to_page,
+            nav.Append(wx.ID_ANY, tr("reader-go-page") + "\tCtrl+G"),
+        )
+        self.Bind(wx.EVT_MENU, self.on_find, nav.Append(wx.ID_ANY, tr("reader-find") + "\tCtrl+F"))
+        menubar.Append(nav, tr("reader-navigate"))
 
         view = wx.Menu()
         self.view_items = {}
         for mode, label in [
-            (VIEW_BOOK, "Entire &book"),
-            (VIEW_PAGE, "One &page at a time"),
-            (VIEW_PANEL, "One pa&nel at a time"),
+            (VIEW_BOOK, tr("reader-entire-book")),
+            (VIEW_PAGE, tr("reader-page-at-time")),
+            (VIEW_PANEL, tr("reader-panel-at-time")),
         ]:
             item = view.AppendRadioItem(wx.ID_ANY, label)
             self.view_items[mode] = item
@@ -136,8 +157,8 @@ class ReaderFrame(wx.Frame):
         view.AppendSeparator()
         self.labels_item = view.AppendCheckItem(
             wx.ID_ANY,
-            "Show panel &labels\tCtrl+L",
-            "Show Panel N and position markers in the text; off reads as a continuous narrative",
+            tr("reader-show-panel-labels") + "\tCtrl+L",
+            tr("reader-show-panel-n-position"),
         )
         self.labels_item.Check(self.show_labels)
         self.labels_item.Enable(library.script_style_of(self.book) != "story")
@@ -147,9 +168,8 @@ class ReaderFrame(wx.Frame):
             self.on_ask_page,
             view.Append(
                 wx.ID_ANY,
-                "Ask about this &page...\tCtrl+Q",
-                "Ask the AI a question about the current page; it looks at "
-                "the page image again to answer",
+                tr("reader-ask-about-page") + "\tCtrl+Q",
+                tr("reader-ask-ai-question-about"),
             ),
         )
         self.Bind(
@@ -157,12 +177,11 @@ class ReaderFrame(wx.Frame):
             self.on_html_view,
             view.Append(
                 wx.ID_ANY,
-                "Open &HTML view\tCtrl+H",
-                "Open the book in an HTML window with pages and panels as "
-                "headings, for browse-mode navigation",
+                tr("reader-open-html-view") + "\tCtrl+H",
+                tr("reader-open-book-html-window"),
             ),
         )
-        menubar.Append(view, "&View")
+        menubar.Append(view, tr("reader-view"))
 
         book_menu = wx.Menu()
         self.Bind(
@@ -170,9 +189,8 @@ class ReaderFrame(wx.Frame):
             self.on_reprocess_pages,
             book_menu.Append(
                 wx.ID_ANY,
-                "&Reprocess pages...\tCtrl+R",
-                "Send this page, a range of pages, or the whole book to the "
-                "AI again to replace the script",
+                tr("reader-reprocess-pages") + "\tCtrl+R",
+                tr("reader-send-page-range-pages"),
             ),
         )
         if self.book.source_kind == "images":
@@ -181,22 +199,22 @@ class ReaderFrame(wx.Frame):
                 self.on_import_pages,
                 book_menu.Append(
                     wx.ID_ANY,
-                    "&Import more pages...\tCtrl+I",
-                    "Add more image files to the end of this book",
+                    tr("reader-import-more-pages") + "\tCtrl+I",
+                    tr("reader-add-more-image-files"),
                 ),
             )
         book_menu.AppendSeparator()
         book_menu.AppendSubMenu(
             export_menu.build_export_menu(self, lambda: self.book, lambda: self.settings),
-            "&Export",
-            "Save this book in another format",
+            tr("reader-export-button"),
+            tr("reader-save-book-another-format"),
         )
         self.Bind(
             wx.EVT_MENU,
             lambda e: self.Close(),
-            book_menu.Append(wx.ID_ANY, "&Close reader\tEscape"),
+            book_menu.Append(wx.ID_ANY, tr("reader-close-reader") + "\tEscape"),
         )
-        menubar.Append(book_menu, "&Book")
+        menubar.Append(book_menu, tr("reader-book"))
         self.SetMenuBar(menubar)
 
     # ----- rendering ---------------------------------------------------------
@@ -236,13 +254,16 @@ class ReaderFrame(wx.Frame):
 
     def _position_header(self):
         if self.view == VIEW_PAGE:
-            return "Page %d of %d" % (self.current_page, self.book.page_count)
+            return tr(
+                "reader-page", current_page=self.current_page, page_count=self.book.page_count
+            )
         panels = self.page_panels[self.current_page]
-        header = "Page %d of %d, panel %d of %d" % (
-            self.current_page,
-            self.book.page_count,
-            self.current_panel + 1,
-            self._panel_count(self.current_page),
+        header = tr(
+            "reader-page-panel",
+            current_page=self.current_page,
+            page_count=self.book.page_count,
+            current_panel=self.current_panel + 1,
+            panel_count=self._panel_count(self.current_page),
         )
         position = prompts.panel_position(panels[self.current_panel])
         if position:
@@ -257,7 +278,7 @@ class ReaderFrame(wx.Frame):
                 offset = min(self.book.last_position, len(self.full_text))
             self.text.SetInsertionPoint(offset)
             self.text.ShowPosition(offset)
-            self.SetTitle("%s - %s" % (self.book.title or "Book", config.APP_NAME))
+            self.SetTitle("%s - %s" % (self.book.title or tr("common-book"), config.APP_NAME))
             return
         panels = self.page_panels[self.current_page]
         self.current_panel = min(self.current_panel, len(panels) - 1)
@@ -268,7 +289,9 @@ class ReaderFrame(wx.Frame):
         header = self._position_header()
         self.text.SetValue(header + "\n\n" + body)
         self.text.SetInsertionPoint(0)
-        self.SetTitle("%s (%s) - %s" % (self.book.title or "Book", header, config.APP_NAME))
+        self.SetTitle(
+            "%s (%s) - %s" % (self.book.title or tr("common-book"), header, config.APP_NAME)
+        )
 
     def set_view(self, mode):
         if mode == self.view:
@@ -384,7 +407,9 @@ class ReaderFrame(wx.Frame):
 
     def on_go_to_page(self, event):
         dialog = wx.TextEntryDialog(
-            self, "Page number (1 to %d):" % self.book.page_count, "Go to page"
+            self,
+            tr("reader-page-number", page_count=self.book.page_count),
+            tr("reader-go-page-title"),
         )
         if dialog.ShowModal() == wx.ID_OK:
             try:
@@ -395,8 +420,8 @@ class ReaderFrame(wx.Frame):
                 self._jump_to_page(number)
             else:
                 wx.MessageBox(
-                    "There is no page %s." % dialog.GetValue(),
-                    "Go to page",
+                    tr("reader-no-such-page", typed=dialog.GetValue()),
+                    tr("reader-go-page-title"),
                     wx.OK | wx.ICON_INFORMATION,
                     self,
                 )
@@ -405,13 +430,13 @@ class ReaderFrame(wx.Frame):
     def on_find(self, event):
         if self.view != VIEW_BOOK:
             wx.MessageBox(
-                "Find searches the whole book, so switch the View menu to Entire book first.",
-                "Find",
+                tr("reader-find-searches-whole-book"),
+                tr("reader-find-title"),
                 wx.OK | wx.ICON_INFORMATION,
                 self,
             )
             return
-        dialog = wx.TextEntryDialog(self, "Find text:", "Find")
+        dialog = wx.TextEntryDialog(self, tr("reader-find-text"), tr("reader-find-title"))
         if dialog.ShowModal() == wx.ID_OK:
             needle = dialog.GetValue()
             if needle:
@@ -425,7 +450,10 @@ class ReaderFrame(wx.Frame):
                     self.text.SetSelection(index, index + len(needle))
                 else:
                     wx.MessageBox(
-                        "'%s' was not found." % needle, "Find", wx.OK | wx.ICON_INFORMATION, self
+                        tr("reader-was-not-found", needle=needle),
+                        tr("reader-find-title"),
+                        wx.OK | wx.ICON_INFORMATION,
+                        self,
                     )
         dialog.Destroy()
 
@@ -440,10 +468,8 @@ class ReaderFrame(wx.Frame):
     def on_ask_page(self, event):
         if not self.book.has_page_images():
             wx.MessageBox(
-                "Asking needs the original page images, and this book's "
-                "images were removed to free space. Delete the book and "
-                "import the original file to use Ask.",
-                "Ask about this page",
+                tr("reader-asking-needs-original-page"),
+                tr("common-ask-about-page"),
                 wx.OK | wx.ICON_INFORMATION,
                 self,
             )
@@ -468,12 +494,8 @@ class ReaderFrame(wx.Frame):
             return
         dialog = wx.FileDialog(
             self,
-            "Import more image files (they are added after the current last page)",
-            wildcard=(
-                "Images (*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif)|"
-                "*.jpg;*.jpeg;*.png;*.webp;*.bmp;*.gif|"
-                "All files (*.*)|*.*"
-            ),
+            tr("reader-import-more-image-files"),
+            wildcard=IMAGES,
             style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST | wx.FD_MULTIPLE,
         )
         if dialog.ShowModal() != wx.ID_OK:
@@ -489,8 +511,8 @@ class ReaderFrame(wx.Frame):
             added = extract.append_image_files(paths, self.book.workspace)
         except Exception as exc:
             wx.MessageBox(
-                "Those images could not be added: %s" % exc,
-                "Import more pages",
+                tr("reader-those-images-could-not", error=exc),
+                tr("reader-import-more-pages-title"),
                 wx.OK | wx.ICON_ERROR,
                 self,
             )
@@ -507,9 +529,13 @@ class ReaderFrame(wx.Frame):
 
         new_pages = list(range(first_new, self.book.page_count + 1))
         answer = wx.MessageBox(
-            "%d page(s) added, now %d to %d. Process them now?"
-            % (added, first_new, self.book.page_count),
-            "Import more pages",
+            tr(
+                "reader-pages-added",
+                added=added,
+                first_new=first_new,
+                page_count=self.book.page_count,
+            ),
+            tr("reader-import-more-pages-title"),
             wx.YES_NO | wx.ICON_QUESTION,
             self,
         )
@@ -518,7 +544,9 @@ class ReaderFrame(wx.Frame):
             # are converted; the refresh happens when that window closes.
             busy = jobs.registry.busy_reason()
             if busy:
-                wx.MessageBox(busy, "Already processing", wx.OK | wx.ICON_INFORMATION, self)
+                wx.MessageBox(
+                    busy, tr("common-already-processing"), wx.OK | wx.ICON_INFORMATION, self
+                )
                 self._after_processing()
                 return
             run_settings, reprocess_all = prepare_script_style(self, self.book, self.settings)
@@ -539,7 +567,9 @@ class ReaderFrame(wx.Frame):
         must not be changed underneath the run."""
         reason = jobs.registry.blocked_reason(self.book)
         if reason:
-            wx.MessageBox(reason, "Processing in progress", wx.OK | wx.ICON_INFORMATION, self)
+            wx.MessageBox(
+                reason, tr("common-processing-in-progress"), wx.OK | wx.ICON_INFORMATION, self
+            )
             return True
         return False
 
@@ -568,10 +598,8 @@ class ReaderFrame(wx.Frame):
         """
         if not self.book.has_page_images():
             wx.MessageBox(
-                "Reprocessing needs the original page images, and this "
-                "book's images were removed to free space. Delete the "
-                "book and import the original file to reprocess it.",
-                "Reprocess pages",
+                tr("reader-reprocessing-needs-original-page"),
+                tr("common-reprocess-pages"),
                 wx.OK | wx.ICON_INFORMATION,
                 self,
             )
@@ -580,7 +608,7 @@ class ReaderFrame(wx.Frame):
             return
         busy = jobs.registry.busy_reason()
         if busy:
-            wx.MessageBox(busy, "Already processing", wx.OK | wx.ICON_INFORMATION, self)
+            wx.MessageBox(busy, tr("common-already-processing"), wx.OK | wx.ICON_INFORMATION, self)
             return
         if self.view == VIEW_BOOK:
             self.current_page = self._page_at_caret()
@@ -601,8 +629,8 @@ class ReaderFrame(wx.Frame):
             cleared = self.book.clear_pages(pages)
             if not cleared:
                 wx.MessageBox(
-                    "Those pages have not been processed yet, so there is nothing to replace.",
-                    "Reprocess pages",
+                    tr("reader-those-pages-have-not"),
+                    tr("common-reprocess-pages"),
                     wx.OK | wx.ICON_INFORMATION,
                     self,
                 )
@@ -637,7 +665,7 @@ class ReaderFrame(wx.Frame):
         self.raw_full_text = self.book.full_text()
         self.page_panels = {
             n: prompts.split_panels(self.book.scripts.get(n, ""))
-            or ["(This page has not been processed yet.)"]
+            or [tr("common-page-not-processed")]
             for n in range(1, self.book.page_count + 1)
         }
         self._rebuild_display_text()
@@ -652,7 +680,7 @@ class ReaderFrame(wx.Frame):
 
     def on_html_view(self, event):
         html = self._build_html()
-        title = "%s - HTML view" % (self.book.title or "Book")
+        title = tr("reader-html-view-of", title=self.book.title or "Book")
         default_name = (self.book.title or "book") + ".html"
         if show_html_view(self, title, html, default_name):
             return
@@ -663,17 +691,16 @@ class ReaderFrame(wx.Frame):
                 f.write(html)
         except OSError as error:
             wx.MessageBox(
-                "Could not create the HTML view: %s" % error,
-                "HTML view",
+                tr("reader-could-not-create-html", error=error),
+                tr("reader-html-view-title"),
                 wx.OK | wx.ICON_ERROR,
                 self,
             )
             return
         webbrowser.open("file:///" + path.replace(os.sep, "/"))
         wx.MessageBox(
-            "The built-in HTML view is not available on this system, so "
-            "the document was opened in your web browser instead.",
-            "HTML view",
+            tr("reader-built-html-view-not"),
+            tr("reader-html-view-title"),
             wx.OK | wx.ICON_INFORMATION,
             self,
         )

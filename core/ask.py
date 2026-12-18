@@ -44,6 +44,8 @@ def ask_question(book, settings, question, page_numbers, history=None, cancel_ch
 import html as _html
 import re as _re
 
+from .texts import tr
+
 
 def _inline_html(text):
     """Escape, then convert the inline markdown that models emit."""
@@ -86,17 +88,11 @@ def answer_to_html(text):
     return "\n".join(blocks)
 
 
-WAITING_TEXT = "Waiting for the answer. This usually takes a few seconds."
+WAITING_TEXT = tr("ask-waiting-answer-usually-takes")
 
-STOPPED_TEXT = (
-    "Stopped before the AI answered. Your question is still in "
-    "the question box, so you can ask it again."
-)
+STOPPED_TEXT = tr("ask-stopped-before-ai-answered")
 
-EMPTY_TEXT = (
-    "No questions yet. Type a question in the box above, choose "
-    "which pages the AI should look at, then select Ask."
-)
+EMPTY_TEXT = tr("ask-no-questions-yet-type")
 
 
 def conversation_html(book_title, history, pending=None):
@@ -110,7 +106,7 @@ def conversation_html(book_title, history, pending=None):
     parts = [
         "<!DOCTYPE html>",
         '<html lang="en"><head><meta charset="utf-8">',
-        "<title>%s</title>" % _html.escape("Ask - %s" % book_title),
+        "<title>%s</title>" % _html.escape(tr("ask-document-title", title=book_title)),
         "<style>body{font-family:sans-serif;max-width:46em;margin:0.5em "
         "auto;padding:0 1em;line-height:1.6}h2{font-size:1.15em;"
         "margin-top:1.2em}h3{font-size:1.05em;margin:0.7em 0 0.2em}"
@@ -123,8 +119,10 @@ def conversation_html(book_title, history, pending=None):
     if not exchanges:
         parts.append("<p>%s</p>" % _html.escape(EMPTY_TEXT))
     for index, (question, answer) in enumerate(exchanges, start=1):
-        parts.append("<h2>Question %d: %s</h2>" % (index, _inline_html(question)))
-        parts.append("<h3>Answer</h3>")
+        parts.append(
+            "<h2>%s</h2>" % tr("ask-question-number", number=index, question=_inline_html(question))
+        )
+        parts.append("<h3>%s</h3>" % tr("ask-answer"))
         parts.append(answer_to_html(answer))
     parts.append("</body></html>")
     return "\n".join(parts)

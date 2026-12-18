@@ -14,6 +14,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 ### Changed
 
+- The app can be translated without touching the code: every sentence is in `locale/en/`. A folder for another
+  language is used when Windows speaks that language. `README.md` says how.
 - API keys entered in Settings are kept in the Windows Credential Manager instead of readable in the settings
   file. Keys that are in the file move there the first time this version starts. After that an older version
   no longer finds them.

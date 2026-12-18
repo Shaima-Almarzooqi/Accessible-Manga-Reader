@@ -35,6 +35,7 @@ import wave
 from . import diagnostics, export
 from .services import api_keys
 from .services.gemini import read_limit
+from .texts import tr
 
 # Gemini's prebuilt voices. The names are the API's own; the
 # descriptions are Google's short characterisations, kept so the
@@ -89,8 +90,8 @@ DEFAULT_ENGINE = ENGINE_KOKORO
 # projects that already used it, so offering either would hand a new
 # reader a voice that never answers.
 TTS_MODELS = [
-    ("gemini-3.8-flash-tts", "Fuller voice"),
-    ("gemini-3.8-flash-lite-tts", "Built for long books"),
+    ("gemini-3.8-flash-tts", tr("speech-fuller-voice")),
+    ("gemini-3.8-flash-lite-tts", tr("speech-built-long-books")),
 ]
 DEFAULT_TTS_MODEL = TTS_MODELS[0][0]
 
@@ -166,7 +167,7 @@ MAX_SPACING = 30.0
 
 # Short line used to preview a voice before committing a whole book to
 # it. Deliberately brief: previewing costs allowance too.
-SAMPLE_TEXT = "This is how I sound. A street at dusk, with two characters facing each other."
+SAMPLE_TEXT = tr("speech-how-i-sound-street")
 
 
 class SpeechError(Exception):
@@ -326,17 +327,14 @@ def extract_audio(data):
     words instead of speech -- is visible only here.
     """
     if not isinstance(data, dict):
-        raise SpeechError("Gemini sent back something unexpected.")
+        raise SpeechError(tr("speech-gemini-sent-back-something"))
     candidates = data.get("candidates") or []
     for candidate in candidates:
         for part in (candidate.get("content") or {}).get("parts") or []:
             inline = part.get("inlineData") or part.get("inline_data")
             if inline and inline.get("data"):
                 return base64.b64decode(inline["data"])
-    raise SpeechError(
-        "Gemini sent words back instead of speech. This happens now "
-        "and then, and trying again usually works."
-    )
+    raise SpeechError(tr("speech-gemini-sent-words-back"))
 
 
 def mp3_encoder(bitrate=64, sample_rate=None, channels=1):
@@ -344,7 +342,7 @@ def mp3_encoder(bitrate=64, sample_rate=None, channels=1):
     try:
         import lameenc
     except ImportError:
-        raise SpeechError("This copy of the app cannot save MP3 files.")
+        raise SpeechError(tr("speech-copy-app-cannot-save"))
     encoder = lameenc.Encoder()
     encoder.set_bit_rate(bitrate)
     encoder.set_in_sample_rate(sample_rate or SAMPLE_RATE)
@@ -383,9 +381,7 @@ def sample_voice(voice, settings, request=None):
     """Speak one short line in `voice`, returned as playable WAV bytes."""
     keys = api_keys.for_service(settings, "gemini")
     if not keys:
-        raise SpeechError(
-            "previewing a voice uses Gemini, so a Gemini API key is needed in Settings."
-        )
+        raise SpeechError(tr("speech-previewing-voice-uses-gemini"))
     model = settings.get("tts_model") or DEFAULT_TTS_MODEL
     speak = request or (lambda text: _request_audio(text, keys[0], model, voice))
     return pcm_to_wav(speak(SAMPLE_TEXT))
@@ -537,27 +533,16 @@ def _speak_with_retry(speak, text, keys, index, notify=None, cancel_check=None, 
                     continue
             if error.code in (400, 401, 403):
                 # A key or model problem: retrying only repeats it.
-                raise SpeechError(
-                    "Gemini would not accept the request. Check that "
-                    "your API key is correct and that it can use the "
-                    "chosen voice model."
-                )
+                raise SpeechError(tr("speech-gemini-would-not-accept"))
             if error.code == 429:
                 asked, quota, daily, unavailable = rate_limit_details(error)
                 if unavailable:
                     # Not an allowance that resets, so no reset time.
-                    raise SpeechError(
-                        "This voice model is not available on your API "
-                        "key. Choose another voice model in Settings."
-                    )
+                    raise SpeechError(tr("speech-voice-model-not-available"))
                 if daily:
                     # A daily allowance does not come back by waiting;
                     # it resets at midnight Pacific time.
-                    raise SpeechError(
-                        "Today's Gemini limit has been used up, so "
-                        "nothing more can be read aloud today. It "
-                        "resets at midnight Pacific time."
-                    )
+                    raise SpeechError(tr("speech-todays-gemini-limit-has"))
                 if len(keys) > 1 and not tried_every_key:
                     # Another project's key is instant relief, so try
                     # the others before sitting out a wait here. Only
@@ -575,26 +560,22 @@ def _speak_with_retry(speak, text, keys, index, notify=None, cancel_check=None, 
                 rate_limited += 1
                 if pacer is not None:
                     pacer.slow_down()
-                last = SpeechError("Gemini is limiting how often it will answer.")
+                last = SpeechError(tr("speech-gemini-limiting-how-often"))
                 if notify:
-                    notify("Gemini is busy. Waiting %d seconds, then carrying on." % wait)
+                    notify(tr("speech-gemini-busy-waiting-seconds", wait=wait))
             else:
-                last = SpeechError("Gemini would not answer just then.")
+                last = SpeechError(tr("speech-gemini-would-not-answer"))
                 wait = 3 * (attempt + 1)
                 attempt += 1
         except Exception as error:
-            last = SpeechError("Part %d could not be read aloud: %s" % (index + 1, error))
+            last = SpeechError(tr("speech-part-could-not-read", index=index + 1, error=error))
             wait = 3 * (attempt + 1)
             attempt += 1
         if not _wait(wait, cancel_check):
             raise SpeechError("Stopped.")
     if rate_limited >= len(RATE_LIMIT_WAITS):
-        raise SpeechError(
-            "Gemini kept refusing, so the audio was not finished. A "
-            "free Gemini account only allows a few requests a minute. "
-            "Waiting a while, or choosing fewer pages, usually works."
-        )
-    raise last or SpeechError("Part %d could not be read aloud." % (index + 1))
+        raise SpeechError(tr("speech-gemini-kept-refusing-so"))
+    raise last or SpeechError(tr("speech-part-could-not-read-aloud", index=index + 1))
 
 
 def _temporary_audio_path(path):
@@ -628,7 +609,7 @@ def _write_mp3_with_kokoro(
         say_page_numbers=bool(settings.get("say_page_numbers", False)),
     )
     if not lines:
-        raise SpeechError("There are no processed pages in that range to read.")
+        raise SpeechError(tr("speech-there-no-processed-pages"))
     chunks = split_for_kokoro(lines, kokoro_chunk_size(lines))
     voice = settings.get("kokoro_voice") or kokoro.default_voice(
         settings.get("kokoro_language", kokoro.DEFAULT_LANGUAGE)
@@ -636,7 +617,7 @@ def _write_mp3_with_kokoro(
     language = settings.get("kokoro_language", kokoro.DEFAULT_LANGUAGE)
 
     if on_progress:
-        on_progress("Getting ready to read.", 0, len(chunks) + 1)
+        on_progress(tr("speech-getting-ready-read"), 0, len(chunks) + 1)
 
     try:
         if request is not None:
@@ -688,7 +669,7 @@ def _write_mp3_with_kokoro(
                     if cancel_check and cancel_check():
                         stopped = True
                         break
-                    raise SpeechError("Kokoro stopped unexpectedly.")
+                    raise SpeechError(tr("speech-kokoro-stopped-unexpectedly"))
                 except kokoro.KokoroError as error:
                     for pending in futures:
                         pending.cancel()
@@ -696,18 +677,18 @@ def _write_mp3_with_kokoro(
                 except Exception as error:
                     for pending in futures:
                         pending.cancel()
-                    raise SpeechError("Kokoro could not generate the audio: %s" % error)
+                    raise SpeechError(tr("speech-kokoro-could-not-generate", error=error))
                 if encoder is None:
                     sample_rate, channels = rate, channel_count
                     encoder = mp3_encoder(sample_rate=sample_rate, channels=channels)
                 elif rate != sample_rate or channel_count != channels:
-                    raise SpeechError("Kokoro returned audio in inconsistent formats.")
+                    raise SpeechError(tr("speech-kokoro-returned-audio-inconsistent"))
                 output.write(bytes(encoder.encode(pcm)))
                 duration += seconds_of(pcm, rate, channel_count)
                 completed = index
                 if on_progress:
                     on_progress(
-                        "%d percent read." % (index * 100 // len(work_items)),
+                        tr("speech-percent-read", index=index * 100 // len(work_items)),
                         index,
                         len(work_items) + 1,
                     )
@@ -724,14 +705,18 @@ def _write_mp3_with_kokoro(
                 keep = bool(save_partial_check and save_partial_check())
                 if keep and encoder is not None and completed:
                     if on_progress:
-                        on_progress("Saving the completed audio.", completed, len(work_items) + 1)
+                        on_progress(
+                            tr("speech-saving-completed-audio"), completed, len(work_items) + 1
+                        )
                     output.write(bytes(encoder.flush()))
                     publish = True
             else:
                 if encoder is None:
-                    raise SpeechError("Kokoro did not generate any audio.")
+                    raise SpeechError(tr("speech-kokoro-did-not-generate"))
                 if on_progress:
-                    on_progress("Saving the audio file.", len(work_items), len(work_items) + 1)
+                    on_progress(
+                        tr("speech-saving-audio-file"), len(work_items), len(work_items) + 1
+                    )
                 output.write(bytes(encoder.flush()))
                 publish = True
         if publish:
@@ -791,11 +776,7 @@ def write_mp3(
         )
     keys = api_keys.for_service(settings, "gemini")
     if not keys:
-        raise SpeechError(
-            "Reading a book aloud uses Gemini, so a Gemini API key is "
-            "needed in Settings, even if you use another service for the "
-            "pages themselves."
-        )
+        raise SpeechError(tr("speech-reading-book-aloud-uses"))
     model = settings.get("tts_model") or DEFAULT_TTS_MODEL
     voice = settings.get("tts_voice") or DEFAULT_VOICE
     if request is not None:
@@ -810,7 +791,7 @@ def write_mp3(
         say_page_numbers=bool(settings.get("say_page_numbers", False)),
     )
     if not lines:
-        raise SpeechError("There are no processed pages in that range to read.")
+        raise SpeechError(tr("speech-there-no-processed-pages"))
     chunks = split_for_speech(lines)
 
     # Allowances are counted per project, not per key, so extra keys
@@ -845,7 +826,7 @@ def write_mp3(
         )
 
     if on_progress:
-        on_progress("Starting to read.", 0, len(chunks) + 1)
+        on_progress(tr("speech-starting-read"), 0, len(chunks) + 1)
 
     temporary = _temporary_audio_path(path)
     pool = concurrent.futures.ThreadPoolExecutor(max_workers=limit)
@@ -873,7 +854,9 @@ def write_mp3(
                     done += 1
                     if on_progress:
                         on_progress(
-                            "%d percent read." % (done * 100 // len(chunks)), done, len(chunks) + 1
+                            tr("speech-percent-done", done=done * 100 // len(chunks)),
+                            done,
+                            len(chunks) + 1,
                         )
                 while next_to_write < len(pieces) and pieces[next_to_write] is not None:
                     pcm = pieces[next_to_write]
@@ -893,17 +876,19 @@ def write_mp3(
                 keep = bool(save_partial_check and save_partial_check())
                 if keep and encoder is not None and next_to_write:
                     if on_progress:
-                        on_progress("Saving the completed audio.", next_to_write, len(chunks) + 1)
+                        on_progress(
+                            tr("speech-saving-completed-audio"), next_to_write, len(chunks) + 1
+                        )
                     output.write(bytes(encoder.flush()))
                     publish = True
             elif failure is None:
                 if next_to_write != len(chunks):
-                    failure = SpeechError("Some parts could not be read aloud.")
+                    failure = SpeechError(tr("speech-some-parts-could-not"))
                 elif encoder is None:
-                    failure = SpeechError("Gemini did not generate any audio.")
+                    failure = SpeechError(tr("speech-gemini-did-not-generate"))
                 else:
                     if on_progress:
-                        on_progress("Saving the audio file.", len(chunks), len(chunks) + 1)
+                        on_progress(tr("speech-saving-audio-file"), len(chunks), len(chunks) + 1)
                     output.write(bytes(encoder.flush()))
                     publish = True
 

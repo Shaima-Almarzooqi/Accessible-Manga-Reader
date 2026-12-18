@@ -8,43 +8,57 @@ is used.
 """
 
 import os
+from typing import NamedTuple
 
 import wx
 
 from core import app_settings, export, tts
 from core.services import api_keys
+from core.texts import tr
 
-# Accelerators kept from when these were separate Book menu items, so
-# they still work for anyone used to them.
-_SHORTCUTS = {".txt": "\tCtrl+E", ".html": "\tCtrl+Shift+E"}
+from .file_types import file_type
 
-# Mnemonics chosen to be unique within the menu.
-_MNEMONICS = {
-    ".txt": "&Text file",
-    ".html": "&HTML",
-    ".epub": "&EPUB book",
-    ".docx": "Word &document",
-    ".pdf": "&PDF",
+
+class Format(NamedTuple):
+    """How the menu and the file window name a format."""
+
+    label: str
+    in_menu: str  # with a letter of its own within the menu
+    files: str
+
+
+FORMATS = {
+    ".txt": Format(tr("export-text-file"), tr("export-text-file-button"), tr("export-text-files")),
+    ".html": Format("HTML", tr("export-html"), tr("common-html-files")),
+    ".epub": Format(tr("export-epub-book"), tr("export-epub-book-button"), tr("export-epub-files")),
+    ".docx": Format(
+        tr("export-word-document"), tr("export-word-document-button"), tr("export-word-files")
+    ),
+    ".pdf": Format("PDF", tr("export-pdf"), tr("export-pdf-files")),
 }
 
+# From when these were in the Book menu, for who is used to them.
+_SHORTCUTS = {".txt": "\tCtrl+E", ".html": "\tCtrl+Shift+E"}
 
-def save_book_as(parent, book, settings, extension, wildcard, writer, label):
+
+def save_book_as(parent, book, settings, extension):
     """Ask where to save, then write the book in one format."""
+    label, _in_menu, files = FORMATS[extension]
     if book is None:
         return
     if book.processed_count() == 0:
         wx.MessageBox(
-            "This book has no processed pages yet, so there is nothing to save. Process it first.",
-            "Export",
+            tr("export-book-has-no-processed"),
+            tr("export-export"),
             wx.OK | wx.ICON_INFORMATION,
             parent,
         )
         return
     dialog = wx.FileDialog(
         parent,
-        "Save as %s" % label.lower(),
+        tr("export-save-as", lower=label.lower()),
         defaultFile=(book.title or "book") + extension,
-        wildcard=wildcard,
+        wildcard=file_type(files, extension[1:]),
         style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
     )
     if dialog.ShowModal() != wx.ID_OK:
@@ -55,7 +69,7 @@ def save_book_as(parent, book, settings, extension, wildcard, writer, label):
     if not path.lower().endswith(extension):
         path += extension
     try:
-        writer(
+        export.WRITERS[extension](
             book,
             path,
             show_panel_labels=bool(settings.get("show_panel_labels", True)),
@@ -67,17 +81,25 @@ def save_book_as(parent, book, settings, extension, wildcard, writer, label):
         )
     except ImportError:
         wx.MessageBox(
-            "Saving as %s is not available in this build." % label,
-            "Export",
+            tr("export-saving-as-not-available", label=label),
+            tr("export-export"),
             wx.OK | wx.ICON_ERROR,
             parent,
         )
         return
     except Exception as error:
-        wx.MessageBox("Could not save: %s" % error, "Export", wx.OK | wx.ICON_ERROR, parent)
+        wx.MessageBox(
+            tr("common-could-not-save", error=error),
+            tr("export-export"),
+            wx.OK | wx.ICON_ERROR,
+            parent,
+        )
         return
     wx.MessageBox(
-        "Saved to %s" % os.path.basename(path), "Export", wx.OK | wx.ICON_INFORMATION, parent
+        tr("export-saved", basename=os.path.basename(path)),
+        tr("export-export"),
+        wx.OK | wx.ICON_INFORMATION,
+        parent,
     )
 
 
@@ -90,20 +112,16 @@ def build_export_menu(frame, get_book, get_settings):
     """
     menu = wx.Menu()
     audio_item = None
-    for label, extension, wildcard, writer in export.FORMATS:
-        text = _MNEMONICS.get(extension, label) + "..."
-        text += _SHORTCUTS.get(extension, "")
-        item = menu.Append(wx.ID_ANY, text, "Save this book as %s" % label)
+    for extension in export.WRITERS:
+        label, in_menu, _files = FORMATS[extension]
+        text = in_menu + "..." + _SHORTCUTS.get(extension, "")
+        item = menu.Append(wx.ID_ANY, text, tr("export-save-book-as", label=label))
         frame.Bind(
             wx.EVT_MENU,
-            lambda event, w=writer, e=extension, wc=wildcard, lb=label: save_book_as(
-                frame, get_book(), get_settings(), e, wc, w, lb
-            ),
+            lambda event, chosen=extension: save_book_as(frame, get_book(), get_settings(), chosen),
             item,
         )
-    audio_item = menu.Append(
-        wx.ID_ANY, "&Audio (MP3)...", "Read this book aloud and save it as an MP3"
-    )
+    audio_item = menu.Append(wx.ID_ANY, tr("export-audio-mp3"), tr("export-read-book-aloud-save"))
     frame.Bind(
         wx.EVT_MENU, lambda event: save_book_as_audio(frame, get_book(), get_settings()), audio_item
     )
@@ -122,9 +140,8 @@ def save_book_as_audio(parent, book, settings):
         return
     if book.processed_count() == 0:
         wx.MessageBox(
-            "This book has no processed pages yet, so there is nothing to "
-            "read aloud. Process it first.",
-            "Save as audio",
+            tr("export-book-has-no-processed-pages"),
+            tr("common-save-as-audio"),
             wx.OK | wx.ICON_INFORMATION,
             parent,
         )
@@ -145,8 +162,8 @@ def save_book_as_audio(parent, book, settings):
         return
     if engine == tts.ENGINE_GEMINI and not api_keys.for_service(settings, "gemini"):
         wx.MessageBox(
-            "Gemini requires a Gemini API key in Settings before it can generate audio.",
-            "Save as audio",
+            tr("export-gemini-requires-gemini-api"),
+            tr("common-save-as-audio"),
             wx.OK | wx.ICON_INFORMATION,
             parent,
         )
@@ -168,9 +185,9 @@ def save_book_as_audio(parent, book, settings):
 
     dialog = wx.FileDialog(
         parent,
-        "Save as audio",
+        tr("common-save-as-audio"),
         defaultFile=(book.title or "book") + suffix + ".mp3",
-        wildcard="MP3 files (*.mp3)|*.mp3",
+        wildcard=file_type(tr("export-mp3-files"), "mp3"),
         style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
     )
     if dialog.ShowModal() != wx.ID_OK:

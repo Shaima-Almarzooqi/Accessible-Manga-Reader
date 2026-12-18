@@ -6,6 +6,8 @@ projects each have their own, keys from one project share it.
 
 from collections.abc import Callable, Sequence
 
+from core.texts import tr
+
 from .client import CancelCheck, ServiceClient
 from .content import Block
 from .errors import ApiError
@@ -36,12 +38,8 @@ class RotatingClient:
             except ApiError as error:
                 if not error.key_exhausted:
                     raise
-                refusals.append(f"key {self.index + 1}: {error}")
+                refusals.append(tr("service-key-error", index=self.index + 1, error=error))
                 self.index = (self.index + 1) % total
                 if len(refusals) < total and self.on_key_switch:
                     self.on_key_switch(self.index + 1, total, str(error))
-        raise ApiError(
-            f"All {total} API keys for this service are unavailable. Keys from the same project "
-            "share one quota; keys from separate projects have their own. Details -- "
-            + " | ".join(refusals)
-        )
+        raise ApiError(tr("service-all-api-keys-service", total=total) + " " + " | ".join(refusals))

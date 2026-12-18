@@ -22,6 +22,7 @@ import zipfile
 from PIL import Image
 
 from . import diagnostics
+from .texts import tr
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".gif", ".tif", ".tiff"}
 ARCHIVE_EXTENSIONS = {".cbz", ".zip"}
@@ -101,12 +102,7 @@ def extract_pdf(pdf_path, workspace, max_dim=1568, quality=85, progress=None):
     try:
         import pypdfium2 as pdfium
     except ImportError:
-        raise RuntimeError(
-            "PDF import needs the pypdfium2 library, which is not "
-            "available. Everything else works normally. To read a PDF, "
-            "convert it to a CBZ or ZIP of page images first, or import "
-            "the pages as image files."
-        )
+        raise RuntimeError(tr("import-pdf-import-needs-pypdfium2"))
 
     pages = _pages_dir(workspace)
     doc = pdfium.PdfDocument(pdf_path)
@@ -204,7 +200,7 @@ def extract_source(source, workspace, max_dim=1568, quality=85, progress=None):
                 kind = "pdf"
                 pages = extract_pdf(source, workspace, max_dim, quality, progress)
             else:
-                raise ValueError("Unsupported source type: %s" % source)
+                raise ValueError(tr("import-unsupported-source-type", source=source))
     except Exception as error:
         diagnostics.failure(
             "library", "pages not read", error, kind=kind, seconds=time.time() - started

@@ -62,17 +62,14 @@ class TestExportFormats(unittest.TestCase):
         self.assertTrue(any("not been processed" in t for t in texts))
 
     def test_every_format_shares_one_signature(self):
-        self.assertEqual(len(self.export.FORMATS), 5)
-        for label, extension, wildcard, writer in self.export.FORMATS:
-            self.assertTrue(extension.startswith("."))
-            self.assertIn("*" + extension, wildcard)
+        for extension, writer in self.export.WRITERS.items():
             path = self._path("book" + extension)
             if extension == ".pdf":
                 # PDF needs a browser to render it, which a test machine
                 # may not have; the renderer is exercised separately.
                 continue
             writer(self.book, path, show_panel_labels=True, language="en")
-            self.assertGreater(os.path.getsize(path), 0, label)
+            self.assertGreater(os.path.getsize(path), 0, extension)
 
     # ----- EPUB ----------------------------------------------------------
 

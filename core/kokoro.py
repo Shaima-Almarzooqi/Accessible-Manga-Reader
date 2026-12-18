@@ -17,6 +17,7 @@ import threading
 import urllib.request
 
 from . import config
+from .texts import tr
 
 MODEL_VERSION = "1.0"
 MODEL_DIRECTORY = "v1.0"
@@ -309,7 +310,7 @@ def download_models(
     try:
         for asset in assets:
             if cancel_check and cancel_check():
-                raise DownloadCancelled("The download was cancelled.")
+                raise DownloadCancelled(tr("speech-download-was-cancelled"))
             target = os.path.join(directory, asset["name"])
             part = target + ".download"
             temporary.append(part)
@@ -320,7 +321,7 @@ def download_models(
                 with response, open(part, "wb") as handle:
                     while True:
                         if cancel_check and cancel_check():
-                            raise DownloadCancelled("The download was cancelled.")
+                            raise DownloadCancelled(tr("speech-download-was-cancelled"))
                         block = response.read(1024 * 1024)
                         if not block:
                             break
@@ -328,21 +329,15 @@ def download_models(
                         digest.update(block)
                         written += len(block)
                         if on_progress:
-                            on_progress(
-                                "Downloading Kokoro model and voice files.", done + written, total
-                            )
+                            on_progress(tr("common-kokoro-downloading"), done + written, total)
             except DownloadCancelled:
                 raise
             except Exception as error:
-                raise KokoroError(
-                    "The Kokoro model and voice files could not be downloaded: %s" % error
-                )
+                raise KokoroError(tr("speech-kokoro-model-voice-files", error=error))
             if written != asset["size"]:
-                raise KokoroError("A Kokoro model file was incomplete. Try the download again.")
+                raise KokoroError(tr("speech-kokoro-model-file-was"))
             if digest.hexdigest().lower() != asset["sha256"].lower():
-                raise KokoroError(
-                    "A Kokoro model file did not pass verification. Try the download again."
-                )
+                raise KokoroError(tr("speech-kokoro-model-file-did"))
             done += written
 
         # Nothing is made available until every download has passed both
@@ -357,7 +352,7 @@ def download_models(
             json.dump(_expected_manifest(assets), handle, indent=2, sort_keys=True)
         os.replace(pending_manifest, manifest)
         if on_progress:
-            on_progress("Kokoro model and voice files are ready.", total, total)
+            on_progress(tr("common-kokoro-ready"), total, total)
         return tuple(os.path.join(directory, asset["name"]) for asset in assets)
     finally:
         for path in temporary:
@@ -379,7 +374,7 @@ def load_engine(directory=None):
     global _ENGINE, _ENGINE_PATHS
     paths = model_paths(directory)
     if not models_ready(directory):
-        raise KokoroError("Kokoro's model files have not been downloaded yet.")
+        raise KokoroError(tr("speech-kokoros-model-files-have"))
     with _ENGINE_LOCK:
         if _ENGINE is not None and paths == _ENGINE_PATHS:
             return _ENGINE
@@ -404,7 +399,7 @@ def load_engine(directory=None):
         except KokoroError:
             raise
         except Exception as error:
-            raise KokoroError("Kokoro could not load its speech model: %s" % error)
+            raise KokoroError(tr("speech-kokoro-could-not-load", error=error))
 
 
 def phonemize(text, language, engine=None):
@@ -428,7 +423,7 @@ def phonemize(text, language, engine=None):
                     pass
             return engine.tokenizer.phonemize(text, _ESPEAK_LANGUAGES.get(language, language))
         except Exception as error:
-            raise KokoroError("Kokoro could not prepare the selected text: %s" % error)
+            raise KokoroError(tr("speech-kokoro-could-not-prepare", error=error))
 
 
 MAX_PHONEME_CHARACTERS = 500
@@ -480,10 +475,10 @@ def synthesize_phonemes(phonemes, voice, engine=None, cancel_check=None):
             if sample_rate is None:
                 sample_rate = piece_rate
             elif piece_rate != sample_rate:
-                raise KokoroError("Kokoro returned audio at inconsistent sample rates.")
+                raise KokoroError(tr("speech-kokoro-returned-audio-at"))
             audio.append(samples)
         if not audio:
-            raise KokoroError("Kokoro did not generate any audio.")
+            raise KokoroError(tr("speech-kokoro-did-not-generate"))
         samples = np.concatenate(audio)
         pcm = (np.clip(samples, -1.0, 1.0) * 32767).astype("<i2")
         return pcm.tobytes(), int(sample_rate), 1
@@ -492,7 +487,7 @@ def synthesize_phonemes(phonemes, voice, engine=None, cancel_check=None):
     except KokoroError:
         raise
     except Exception as error:
-        raise KokoroError("Kokoro could not generate the selected audio: %s" % error)
+        raise KokoroError(tr("speech-kokoro-could-not-generate-selected", error=error))
 
 
 def speak(text, voice, language, engine=None):
@@ -513,7 +508,7 @@ def runtime_self_test():
     tokenizer = Tokenizer()
     phonemes = tokenizer.phonemize("Packaged speech test.", "en-us")
     if not phonemes:
-        raise KokoroError("The packaged speech frontend returned no output.")
+        raise KokoroError(tr("speech-packaged-speech-frontend-returned"))
     result = {
         "onnxruntime": onnxruntime.__version__,
         "providers": onnxruntime.get_available_providers(),

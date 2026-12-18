@@ -11,6 +11,8 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from core.texts import tr
+
 from .catalog import Models
 from .content import Block
 from .errors import (
@@ -124,8 +126,11 @@ class ServiceClient(ABC):
             except TryAgainError as error:
                 if isinstance(error, RateLimitError) and not sit_out_limit:
                     raise ApiError(
-                        f"{self.name} is limiting how often this key may be used right now. "
-                        f"{error.explanation}",
+                        tr(
+                            "service-limiting-how-often-key",
+                            name=self.name,
+                            explanation=error.explanation,
+                        ),
                         key_exhausted=True,
                     ) from error
                 problem = error
@@ -133,8 +138,11 @@ class ServiceClient(ABC):
                 _sleep(min(max(wait, problem.wait), _LONGEST_WAIT), cancel_check)
                 wait *= 2
         raise ApiError(
-            f"Request failed after {self.patience.attempts} attempts. Last error: {problem}. "
-            "Your progress is saved; use Process again to resume.",
+            tr(
+                "service-request-failed-after-attempts",
+                attempts=self.patience.attempts,
+                problem=problem,
+            ),
             key_exhausted=True,
         ) from problem
 
@@ -146,55 +154,53 @@ class ServiceClient(ABC):
                 self.url, headers=self.headers, json=payload, timeout=_ANSWER_TIMEOUT
             )
         except requests.RequestException as error:
-            raise TryAgainError(f"network error: {error}. {NO_CONNECTION}") from error
+            raise TryAgainError(
+                tr("service-network-error", error=error, no_connection=NO_CONNECTION)
+            ) from error
         if response.status_code != 200:
             raise self._refusal(response)
         try:
             text, cut_off = self.read_answer(response.json())
         except ValueError as error:
-            raise ApiError(f"{self.name} returned an unreadable response.") from error
+            raise ApiError(tr("service-returned-unreadable-response", name=self.name)) from error
         if cut_off:
             raise self._cut_off(text)
         if not text.strip():
             # A hiccup: upstream saw Gemini answer well moments later.
-            raise TryAgainError(f"{self.name} returned an empty response.")
+            raise TryAgainError(tr("service-returned-empty-response", name=self.name))
         return text
 
     def _cut_off(self, text: str) -> ApiError:
         """Half a script looks like a whole one: its pages would be saved and the rest lost
         without a word. Asking again would stop at the same place."""
         if text.strip():
-            return ApiError(
-                f"{self.name} ran out of its token allowance partway through this batch, so the "
-                "script is incomplete. Lower Pages per request in Settings."
-            )
-        return ApiError(
-            f"{self.name} used up this batch's token allowance before writing any of the script. "
-            "Lower Pages per request in Settings."
-        )
+            return ApiError(tr("service-ran-out-its-token", name=self.name))
+        return ApiError(tr("service-used-up-batchs-token", name=self.name))
 
     def _refusal(self, response: "Response") -> ApiError:
         status, explanation = response.status_code, service_message(response)
         if status == 429:
             return self.rate_limit(response)
         if status in _BUSY:
-            return TryAgainError(f"HTTP {status}. {http_hint(status)}")
+            return TryAgainError(tr("service-http", status=status, http_hint=http_hint(status)))
         if status in (401, 403):
             # 403 is a key without access to this model, which another key may have.
             return ApiError(
-                f"{self.name} rejected the API key. Check the API keys for this service in "
-                f"Settings: {explanation}",
+                tr("service-rejected-api-key-check", name=self.name, explanation=explanation),
                 key_exhausted=True,
             )
         if status == 404:
-            return ApiError(
-                f"{self.name} does not have a model called '{self.model}'. Use the Refresh model "
-                "list button in Settings to see what your key can use."
-            )
+            return ApiError(tr("service-does-not-have-model", name=self.name, model=self.model))
         if status == 400:
-            return ApiError(f"{self.name} rejected the request: {explanation}")
+            return ApiError(tr("service-rejected-request", name=self.name, explanation=explanation))
         return ApiError(
-            f"{self.name} request failed: HTTP {status}. {explanation} {http_hint(status)}"
+            tr(
+                "service-request-failed-http",
+                name=self.name,
+                status=status,
+                explanation=explanation,
+                http_hint=http_hint(status),
+            )
         )
 
     def list_models(self, known: Models) -> list[str]:
@@ -204,21 +210,25 @@ class ServiceClient(ABC):
         try:
             response = requests.get(self.models_url, headers=self.headers, timeout=_LIST_TIMEOUT)
         except requests.RequestException as error:
-            raise ApiError(f"Could not reach the service: {error}") from error
+            raise ApiError(tr("service-could-not-reach-service", error=error)) from error
         status = response.status_code
         if status in (401, 403):
-            raise ApiError(f"The service rejected the API key. {http_hint(status)}")
+            raise ApiError(tr("service-service-rejected-api-key", http_hint=http_hint(status)))
         if status != 200:
             raise ApiError(
-                f"The service returned HTTP {status}: {service_message(response)} "
-                f"{http_hint(status)}"
+                tr(
+                    "service-service-returned-http",
+                    status=status,
+                    service_message=service_message(response),
+                    http_hint=http_hint(status),
+                )
             )
         try:
             models = known.usable(self.read_models(response.json()))
         except ValueError as error:
-            raise ApiError("The service returned an unreadable model list.") from error
+            raise ApiError(tr("service-service-returned-unreadable-model")) from error
         if not models:
-            raise ApiError("The service returned no usable models.")
+            raise ApiError(tr("service-service-returned-no-usable"))
         return models
 
 

@@ -4,6 +4,8 @@ import re
 import unicodedata
 from collections.abc import Iterable
 
+from core.texts import tr
+
 from .store import Character, Picture, Series, pictures_dir
 
 # Kept per person. The bank may grow with the cast, so there is no limit on people.
@@ -120,9 +122,9 @@ def promote_picture(record: Series, name: str, filename: str) -> None:
 
 def describe_picture(picture: Picture) -> str:
     """What the reader hears for a picture. It is the only way to notice a wrong one."""
-    about = picture["description"] or "No description"
-    separator = ", from " if picture["source"] else ""
-    return f"{about}{separator}{picture['source']}"
+    about = picture["description"] or tr("bank-no-description")
+    source = picture["source"]
+    return tr("bank-picture-from", about=about, source=source) if source else about
 
 
 def pictures_for_prompt(record: Series, names: Iterable[str] = ()) -> list[tuple[str, str, str]]:

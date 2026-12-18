@@ -1,11 +1,19 @@
-"""The in-app user manual, shown from the Help menu.
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Accessible Manga Reader — User Manual</title>
+<style>
+body { font-family: sans-serif; max-width: 46em; margin: 1em auto;
+       padding: 0 1em; line-height: 1.6; }
+h1 { font-size: 1.6em; }
+h2 { font-size: 1.3em; margin-top: 1.4em; }
+h3 { font-size: 1.1em; margin-top: 1em; }
+li { margin: 0.3em 0; }
+</style>
+</head>
+<body>
 
-The manual is HTML so screen reader browse mode can navigate it by heading.
-"""
-
-from core import config
-
-_MANUAL_BODY = """
 <h1>Accessible Manga Reader — User Manual</h1>
 
 <h2>What you need</h2>
@@ -444,24 +452,6 @@ the affected pages.</li>
 <h2>Help and feedback</h2>
 <p>The Help menu contains links to the project page, issue tracker, and
 developer contact information.</p>
-"""
 
-_MANUAL_STYLE = """
-body { font-family: sans-serif; max-width: 46em; margin: 1em auto;
-       padding: 0 1em; line-height: 1.6; }
-h1 { font-size: 1.6em; }
-h2 { font-size: 1.3em; margin-top: 1.4em; }
-h3 { font-size: 1.1em; margin-top: 1em; }
-li { margin: 0.3em 0; }
-"""
-
-
-def manual_html():
-    """Return the complete user manual as an HTML document."""
-    return (
-        "<!DOCTYPE html>\n"
-        '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
-        "<title>%s — User Manual</title>\n"
-        "<style>%s</style>\n</head>\n<body>\n%s\n</body>\n</html>"
-        % (config.APP_NAME, _MANUAL_STYLE, _MANUAL_BODY)
-    )
+</body>
+</html>

@@ -4,6 +4,8 @@ import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
+from core.texts import tr
+
 from .client import ServiceClient
 from .content import Block, read_image
 from .errors import UNEXPLAINED_LIMIT, ApiError, RateLimitError, retry_after, service_error
@@ -12,10 +14,7 @@ if TYPE_CHECKING:
     from requests import Response
 
 # Readers with a subscription expect it to cover this.
-_NOT_CHATGPT_PLUS = (
-    " Note that a ChatGPT Plus subscription does NOT include API usage -- API credit is bought "
-    "separately at platform.openai.com."
-)
+_NOT_CHATGPT_PLUS = " " + tr("service-note-chatgpt-plus-subscription")
 
 
 class OpenAIClient(ServiceClient):
@@ -41,35 +40,31 @@ class OpenAIClient(ServiceClient):
         choices = data.get("choices") or [{}]
         finish = choices[0].get("finish_reason")
         if finish == "content_filter":
-            raise ApiError(
-                f"{self.name}'s content filter stopped this batch of pages. Try again, or switch "
-                "model or service in Settings."
-            )
+            raise ApiError(tr("service-content-filter", name=self.name))
         return (choices[0].get("message") or {}).get("content") or "", finish == "length"
 
     def rate_limit(self, response: "Response") -> ApiError:
         error = service_error(response)
         explanation = str(error.get("message") or UNEXPLAINED_LIMIT)
-        theirs = f"{self.name}'s explanation: {explanation}"
+        theirs = tr("service-explanation", name=self.name, explanation=explanation)
         if "insufficient_quota" in str(error.get("code") or error.get("type")):
             advice = _NOT_CHATGPT_PLUS if self.name == "OpenAI" else ""
             return ApiError(
-                f"Your {self.name} account has no API credit, so requests can never succeed until "
-                f"it is funded.{advice} {theirs}",
+                tr("service-your-account-has-no", name=self.name, advice=advice, theirs=theirs),
                 key_exhausted=True,
             )
         if _asks_too_much_at_once(explanation):
             return ApiError(
-                f"A single batch of pages needs more tokens than your {self.name} account's "
-                f"per-minute limit allows for model {self.model}, so retrying cannot help. Lower "
-                "Pages per request in Settings (try 1 or 2 -- each page image costs thousands of "
-                f"tokens), or use a model with higher limits. {theirs}"
+                tr(
+                    "service-single-batch-pages-needs",
+                    name=self.name,
+                    model=self.model,
+                    theirs=theirs,
+                )
             )
         if re.search(r"per day|\(rpd\)|tpd", explanation, re.IGNORECASE):
             return ApiError(
-                f"{self.name}'s daily limit for model {self.model} on your account is used up; it "
-                "resets over the next 24 hours. Your progress is saved -- use Process again later, "
-                f"or switch model or service in Settings. {theirs}",
+                tr("service-daily-limit", name=self.name, model=self.model, theirs=theirs),
                 key_exhausted=True,
             )
         return RateLimitError(explanation, retry_after(response))

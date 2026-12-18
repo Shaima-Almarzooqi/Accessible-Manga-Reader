@@ -15,6 +15,7 @@ its h2, with the panel prefixes stripped and every line a paragraph.
 import html
 
 from . import languages, library, prompts
+from .texts import tr
 
 PAGE_STYLE = """
 body { font-family: sans-serif; max-width: 46em; margin: 1em auto;
@@ -42,7 +43,7 @@ def build_html(book, show_panel_labels=True, language="en"):
     show_panel_labels = library.show_panel_labels_for(book, show_panel_labels)
     language = languages.code(language)
     direction = "rtl" if languages.is_rtl(language) else "ltr"
-    title = html.escape(book.title or "Book")
+    title = html.escape(book.title or tr("common-book"))
     # An unknown language is left unstated rather than guessed: each
     # block already carries dir="auto", so the text still reads the
     # right way round.
@@ -61,16 +62,19 @@ def build_html(book, show_panel_labels=True, language="en"):
         '<h1 dir="auto">%s</h1>' % title,
     ]
     for number in range(1, book.page_count + 1):
-        parts.append('<h2 dir="auto">Page %d of %d</h2>' % (number, book.page_count))
+        parts.append(
+            '<h2 dir="auto">%s</h2>'
+            % tr("common-page-of", number=number, page_count=book.page_count)
+        )
         script = book.scripts.get(number)
         if not script:
-            parts.append('<p dir="auto">(This page has not been processed yet.)</p>')
+            parts.append('<p dir="auto">%s</p>' % tr("common-page-not-processed"))
             continue
         if show_panel_labels:
             panels = prompts.split_panels(script)
             for index, panel in enumerate(panels, start=1):
                 position = prompts.panel_position(panel)
-                heading = "Panel %d of %d" % (index, len(panels))
+                heading = tr("common-panel-of", index=index, panels=len(panels))
                 if position:
                     heading += " (%s)" % position
                 parts.append('<h3 dir="auto">%s</h3>' % html.escape(heading))

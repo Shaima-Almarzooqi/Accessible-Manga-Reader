@@ -22,18 +22,15 @@ allowed-confusables = ["’", "–", "，"]
 "core/tts.py" = ["B904", "BLE001", "E731", "PTH", "RUF001", "RUF059", "SIM105", "UP031"]
 "core/updates.py" = ["BLE001"]
 "gui/appicon.py" = ["BLE001", "PTH", "SIM105"]
-"gui/ask_dialog.py" = ["BLE001", "UP031"]
+"gui/ask_dialog.py" = ["BLE001"]
 "gui/audio_dialog.py" = ["BLE001", "PTH", "UP031"]
 "gui/character_bank.py" = ["PTH", "UP031"]
-"gui/export_menu.py" = ["BLE001", "PTH", "UP031"]
-"gui/html_view.py" = ["BLE001", "PTH", "UP031"]
+"gui/export_menu.py" = ["BLE001", "PTH"]
+"gui/html_view.py" = ["BLE001", "PTH"]
 "gui/keys.py" = ["SIM103"]
 "gui/main_frame.py" = ["BLE001", "PTH", "SIM105", "UP031"]
-"gui/manual.py" = ["UP031"]
-"gui/processing_dialog.py" = ["BLE001", "SIM105", "UP031"]
+"gui/processing_dialog.py" = ["BLE001", "SIM105", "UP034"]
 "gui/reader_frame.py" = ["BLE001", "PTH", "UP031"]
-"gui/reading_options.py" = ["UP031"]
-"gui/reprocess_dialog.py" = ["UP031"]
 "gui/settings_dialog.py" = ["BLE001", "UP031"]
 "gui/speech_window.py" = ["BLE001", "RUF046", "SIM105", "UP031"]
 "self_test.py" = ["BLE001", "RUF012"]
@@ -110,9 +107,9 @@ ignore_errors = true
 module = ["tests.*", "self_test", "core.reading.*"]
 disallow_untyped_calls = false
 
-# Comes without types.
+# These come without types.
 [[tool.mypy.overrides]]
-module = "win32ctypes.*"
+module = ["win32ctypes.*", "rustfluent", "fluent.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

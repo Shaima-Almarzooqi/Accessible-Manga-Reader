@@ -22,6 +22,8 @@ is in place.
 import os
 import sys
 
+from .texts import tr
+
 INSTALLED = "installed"
 FOLDER = "folder"
 SINGLE = "single"
@@ -31,7 +33,7 @@ SOURCE = "source"
 # place, shared by every account on the computer. Writing there needs
 # administrator permission, which is why installing an update raises an
 # elevation prompt.
-INSTALL_DIR_NAME = "Accessible Manga Reader"
+INSTALL_DIR_NAME = tr("update-accessible-manga-reader")
 
 
 def install_dirs():
@@ -139,16 +141,9 @@ def can_update_here(kind, folder=None):
     has no sane way to replace itself while running.
     """
     if kind == SOURCE:
-        return (
-            "This copy is running from the source code, so it "
-            "updates with git rather than from here."
-        )
+        return tr("update-copy-running-from-source")
     if kind == SINGLE:
-        return (
-            "The single file version cannot replace itself while "
-            "it is running. The new version can be downloaded and "
-            "you can put it wherever you keep this one."
-        )
+        return tr("update-single-file-version-cannot")
     if kind == INSTALLED:
         # Nothing to refuse: the installer asks Windows for permission
         # itself, so this only needs to warn, which the dialog does.
@@ -156,12 +151,7 @@ def can_update_here(kind, folder=None):
     if kind == FOLDER:
         folder = folder or os.path.dirname(os.path.abspath(sys.executable))
         if not os.access(folder, os.W_OK):
-            return (
-                "This copy is in a folder that cannot be written "
-                "to, so it cannot update itself. Moving it "
-                "somewhere like your Documents folder would fix "
-                "that."
-            )
+            return tr("update-copy-folder-cannot-written")
     return None
 
 
@@ -191,9 +181,7 @@ def download(url, destination, expected_size=0, on_progress=None, cancel_check=N
                     on_progress(min(100, received * 100 // total))
     if expected_size and received != expected_size:
         _remove(partial)
-        raise OSError(
-            "The download did not arrive in one piece, so it was discarded rather than installed."
-        )
+        raise OSError(tr("update-download-did-not-arrive"))
     _remove(destination)
     os.replace(partial, destination)
     return destination
@@ -285,7 +273,7 @@ def apply_folder_update(zip_path, folder=None, executable=None):
     with zipfile.ZipFile(zip_path) as archive:
         archive.extractall(unpacked)
     if not os.path.isdir(unpacked) or not os.listdir(unpacked):
-        raise OSError("The update did not unpack, so nothing was changed.")
+        raise OSError(tr("update-update-did-not-unpack"))
 
     script = os.path.join(staging_dir(), "finish-update.bat")
     with open(script, "w", encoding="utf-8") as handle:

@@ -1,0 +1,31 @@
+### Used in more than one window.
+
+common-cancel = Cancel
+common-cancel-button = &Cancel
+common-close-button = &Close
+common-from-page = &From page:
+common-to-page = T&o page:
+common-whole-book = The &whole book
+common-page-range = A page &range
+common-already-processing = Already processing
+common-processing-in-progress = Processing in progress
+common-reprocess-pages = Reprocess pages
+common-ask-about-page = Ask about this page
+common-save-as-audio = Save as audio
+common-character-bank = Character bank
+common-untitled = Untitled
+common-book = Book
+common-page-of = Page { $number } of { $page_count }
+common-panel-of = Panel { $index } of { $panels }
+common-page-not-processed = (This page has not been processed yet.)
+common-style-panel = panel-by-panel description
+common-style-story = continuous story narration
+common-unexpected-error = Unexpected error: { $error }
+common-stopped = Stopped: { $error }
+common-could-not-save = Could not save: { $error }
+common-kokoro-downloading = Downloading Kokoro model and voice files.
+common-kokoro-ready = Kokoro model and voice files are ready.
+common-images = Images
+common-all-files = All files
+common-html-files = HTML files
+common-comics = Manga files
