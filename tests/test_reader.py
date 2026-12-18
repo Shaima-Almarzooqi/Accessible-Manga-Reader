@@ -509,9 +509,6 @@ def test_the_export_button_offers_what_the_menu_does(
     assert offered == [item.GetItemLabelText() for item in submenu.GetMenuItems()]
 
 
-# Defects.
-
-
 def test_it_opens_at_the_panel_where_it_was_closed(open_reader: OpenReader, book: Any) -> None:
     frame = open_reader("panel")
     choose(frame, "First page")
@@ -555,3 +552,8 @@ def test_a_story_stays_a_story_when_it_is_read_again(
     reprocess(SCOPE_WHOLE_BOOK, [])
     choose(open_reader(), AGAIN)
     assert library.processing_settings(book, {})["script_style"] == "story"
+
+
+def test_the_view_that_was_chosen_is_kept(open_reader: OpenReader) -> None:
+    choose(open_reader(), PANELS)
+    assert app_settings.load()["reader_view"] == "panel"

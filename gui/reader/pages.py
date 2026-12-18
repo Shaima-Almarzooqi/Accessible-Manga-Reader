@@ -143,6 +143,7 @@ class Pages:
     def show_as(self, mode: str) -> None:
         if mode != self.mode:
             self.settings["reader_view"] = mode
+            app_settings.save(self.settings)
             self._show_as(mode, Place(self.here.page))
 
     def can_have_labels(self) -> bool:
