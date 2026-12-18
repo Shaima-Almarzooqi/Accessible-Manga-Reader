@@ -17,7 +17,8 @@ below, and offers the result to the original project (`upstream`). Licence: GPL-
 
 The app keeps its data in `%APPDATA%\<APP_NAME>`. `tests/conftest.py` points the tests elsewhere; do the
 same by hand for an experiment. Building with PyInstaller happens in `.github/workflows`; `data/`
-goes along whole; a new folder must be added there with `--add-data`, or the packaged app misses it.
+goes along whole; a new folder must be added there with `--add-data`, or the packaged app misses it. The build
+lets the packaged app test itself (`self_test.py`): a library that PyInstaller can overlook is loaded there.
 
 ## Rules
 

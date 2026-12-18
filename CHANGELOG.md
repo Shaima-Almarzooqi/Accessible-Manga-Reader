@@ -38,6 +38,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   data: its name, address and the names of its models.
 - `quality/` measures how well a model reads a comic, on public-domain pages with known answers.
   `quality/README.md` reports which models we tried and how they did.
+- The packaged app tests itself with `--self-test=report.json`, starting included. The build runs it, and a
+  reader whose copy misbehaves can send the report.
 - Golden files hold what the app sends to a model, word for word, so a refactor cannot change it unnoticed.
 - All code has one layout, made by ruff.
 - `CLAUDE.md` describes the architecture, the rules and the steps of the refactor.
