@@ -145,3 +145,35 @@ def test_a_series_that_is_picked_brings_its_choices_along(
     assert not find(dialog, "Use and update the character bank").GetValue()
     assert find(dialog, "Instructions for the AI").GetValue() == "Skip the ads."
     assert any("has 1 saved character" in control.GetLabel() for control in inside(dialog))
+
+
+def test_a_series_that_is_picked_changes_nothing_that_is_settled(
+    keep: Keep, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    record = series.blank_series(DIARY)
+    series.remember_options(
+        record, script_style="story", use_character_bank=True, user_instructions="Skip the ads."
+    )
+    series.save_series(record)
+    monkeypatch.setattr(bank, "choose_series", lambda *_: DIARY)
+    read = make_book("01", read=1, script_style="panel", user_instructions="Call the dog Rex.")
+    dialog = keep(reading_options.ReadingOptionsDialog(None, read))
+    click(dialog, "Choose from saved series")
+    assert find(dialog, "Script style").GetSelection() == 0
+    assert find(dialog, "Instructions for the AI").GetValue() == "Call the dog Rex."
+
+
+def test_keeping_the_old_style_keeps_the_rest_of_what_was_chosen(
+    keep: Keep, make_book: MakeBook, questions: Questions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def choose(dialog: Any) -> int:
+        find(dialog, "Script style").SetSelection(1)
+        find(dialog, "Instructions for the AI").SetValue("Call the dog Rex.")
+        return int(wx.ID_OK)
+
+    monkeypatch.setattr(reading_options.ReadingOptionsDialog, "ShowModal", choose)
+    questions.answers = [wx.NO]
+    assert reading_options.show(None, make_book("A", read=2, script_style="panel"))
+    (saved,) = library.list_books()
+    assert (saved.script_style, saved.processed_count()) == ("panel", 2)
+    assert saved.user_instructions == "Call the dog Rex."

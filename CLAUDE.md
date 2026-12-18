@@ -52,6 +52,7 @@ there, and `self_test.py` checks the packaged app from the inside.
     gui/library/      the main window: window (list and keys), menus (every command once), importing,
                       reading, shelf (keeping order), about (help), updating
     gui/bank/         the character bank: characters, pictures, books, choose (a series)
+    gui/processing/   the window a book is processed in: window (the run), pages (those that are done)
     gui/reader/       the window a book is read in: window, pages (going through the text), work (all
                       else that can be done with the book), menus
     gui/settings/     the settings window: dialog, a module per page
@@ -71,6 +72,8 @@ when it is done, and a new one never joins it.
 
 - One file per module; a name states the behaviour. Try a new test once against broken code.
 - Use a window through its labels, menus and keys, so a test survives moving the code behind them.
+- The app catches what goes wrong on a thread. So an assertion in a stand-in that runs there is kept and raised
+  again by the test, as in `tests/test_processing_window.py`.
 - A defect gets a failing test first.
 - Golden files hold what is sent to a model, word for word. They change only in a commit that means it.
 - No network: use the `internet` fixture. Use `questions` for message boxes.
@@ -83,11 +86,8 @@ when it is done, and a new one never joins it.
 
 Steps, each with its checks green, documents true and a push:
 
-8. Windows. The main window, the reader, Settings, the character bank and what all windows share are done. Next
-   the small ones that are still an exception in `pyproject.toml`, each after tests that use it. Two things are still done both in the main window and in the reader: asking which pages to
-   read again, and opening a page in the browser when there is no web view. Objects that hold each other, no
-   mixins.
-9. Speech, export, import, library and update, a package each, with the windows that belong to them. In the
+9. Speech, export, import, library and update, a package each, with the windows that belong to them: those three
+   in `gui/` that are still an exception in `pyproject.toml`. Objects that hold each other, no mixins. In the
    library one `Book` per folder, shared by all who use it: see the defect about copies.
 10. The defects and improvements below.
 
@@ -114,6 +114,8 @@ Each in the step that touches its part, or in step 10.
 - An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.
 - Dependencies have no upper versions, so two builds of one commit can differ.
+- Pages that are read again are forgotten first. When the run then fails, on a used up key for one, the old text
+  is gone as well. Keep it with the book until the new text is there.
 - Several windows and a run each hold a copy of a book, and saving writes all of it. So a book that is renamed
   or moved while it is read gets its old title and place back.
 - A picture that is taken out of a character bank stays on disk.

@@ -32,7 +32,6 @@ class ReprocessDialog(Dialog):
         self.book = book
         self.current_page = current_page
         self.pages: list[int] = []
-        self._following = False
         panel = wx.Panel(self)
         intro = wx.StaticText(
             panel,
@@ -83,15 +82,13 @@ class ReprocessDialog(Dialog):
     def _on_scope(self, event: wx.CommandEvent) -> None:
         scope = _SCOPES[self.scope.GetSelection()]
         first, last = library.range_for_scope(scope, self.current_page, self.book.page_count)
-        self._following = True
         self.first.SetValue(first)
         self.last.SetValue(last)
-        self._following = False
         event.Skip()
 
     def _on_number(self, event: wx.CommandEvent) -> None:
-        if not self._following:
-            self.scope.SetSelection(A_RANGE)
+        """Only for what is typed: a number that is set from here gives no event."""
+        self.scope.SetSelection(A_RANGE)
         event.Skip()
 
     def accept(self) -> None:

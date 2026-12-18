@@ -37,12 +37,17 @@ class Job:
         self.say: Callable[[str, int, int], None] = lambda *_: None
         self.asked: Any = None
         self.work: Callable[[], ProcessResult] = ProcessResult
+        self.wrong: AssertionError | None = None
 
     def process(
         self, _book: Any, _settings: Any, on_progress: Any, cancel_check: Any, pages: Any
     ) -> ProcessResult:
         self.say, self.stopped, self.asked = on_progress, cancel_check, pages
-        return self.work()
+        try:
+            return self.work()
+        except AssertionError as error:
+            self.wrong = error  # the window catches whatever goes wrong in a run
+            raise
 
     def read(self, page: int, total: int = 3) -> None:
         self.book.scripts[page] = f"Panel 1 (top): Scene {page}."
@@ -50,6 +55,8 @@ class Job:
 
     def run(self) -> None:
         self.threads.work()
+        if self.wrong:
+            raise self.wrong
 
     @property
     def log(self) -> list[str]:
@@ -207,6 +214,8 @@ def test_it_says_how_it_ended_and_offers_to_read(
         "Select Read now to start reading, or Close to return to your library.",
     ]
     assert not jobs.registry.is_busy()
+    assert find(job.window, "Read now").IsShown()
+    click(job.window, "Read now")
     click(job.window, "Read now")
     assert job.ended == [True]
 
@@ -231,6 +240,17 @@ def test_a_mistake_of_ours_ends_the_run_too(open_job: OpenJob) -> None:
     job.run()
     assert "Stopped: Unexpected error: no such thing" in job.log
     assert not jobs.registry.is_busy()
+
+
+@pytest.mark.parametrize(("read", "label"), [(1, "&Read now"), (0, "&Close")])
+def test_at_the_end_the_focus_is_on_what_is_offered(
+    open_job: OpenJob, monkeypatch: pytest.MonkeyPatch, read: int, label: str
+) -> None:
+    job = open_job(read=read)
+    focused: list[str] = []
+    monkeypatch.setattr(wx.Button, "SetFocus", lambda button: focused.append(button.GetLabel()))
+    job.run()
+    assert focused == [label]
 
 
 @pytest.mark.parametrize(("read", "read_now"), [(1, True), (0, False)])

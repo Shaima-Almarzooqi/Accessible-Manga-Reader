@@ -127,7 +127,7 @@ class AskDialog(Dialog):
         self.asked = question
         self._show(question, ask.WAITING_TEXT)
         self.ask_button.SetLabel(tr("ask-stop"))
-        work = (question, self._pages(), list(self.history), self.waiting)
+        work = (question, self._pages(), self.history, self.waiting)
         threading.Thread(target=self._work, args=work, daemon=True).start()
 
     def _work(

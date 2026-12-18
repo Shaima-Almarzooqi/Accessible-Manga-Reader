@@ -1,6 +1,6 @@
 """The window that asks a model about a page."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -34,20 +34,27 @@ class Model:
         self.asked: list[tuple[str, list[int], list[tuple[str, str]]]] = []
         self.answer: Callable[[], str] = lambda: "It is a door."
         self.stopped: Callable[[], bool] = lambda: False
+        self.wrong: AssertionError | None = None
 
     def ask(
         self, _book: Any, _settings: Any, question: str, pages: Any, history: Any, cancel_check: Any
     ) -> str:
         self.asked.append((question, list(pages), list(history)))
         self.stopped = cancel_check
-        return self.answer()
+        try:
+            return self.answer()
+        except AssertionError as error:
+            self.wrong = error  # the window catches whatever goes wrong
+            raise
 
 
 @pytest.fixture
-def model(monkeypatch: pytest.MonkeyPatch) -> Model:
+def model(monkeypatch: pytest.MonkeyPatch) -> Iterator[Model]:
     stand_in = Model()
     monkeypatch.setattr(ask, "ask_question", stand_in.ask)
-    return stand_in
+    yield stand_in
+    if stand_in.wrong:
+        raise stand_in.wrong
 
 
 @pytest.fixture
@@ -261,3 +268,4 @@ def test_copying_says_what_came_of_it(
         "Answer copied.",
         "Could not access the clipboard.",
     ]
+    assert clipboard.Close.call_count == 1  # or no other program can copy any more
