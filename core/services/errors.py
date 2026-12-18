@@ -80,6 +80,13 @@ class ApiError(Exception):
         self.key_exhausted = key_exhausted
 
 
+class CancelledError(ApiError):
+    """The reader stopped it, so nothing went wrong."""
+
+    def __init__(self) -> None:
+        super().__init__("Cancelled.")
+
+
 class TryAgainError(ApiError):
     """Nothing is wrong with the request, so asking again can work.
 

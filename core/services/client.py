@@ -16,6 +16,7 @@ from .content import Block
 from .errors import (
     NO_CONNECTION,
     ApiError,
+    CancelledError,
     RateLimitError,
     TryAgainError,
     http_hint,
@@ -223,7 +224,7 @@ class ServiceClient(ABC):
 
 def _stop_if(cancel_check: CancelCheck | None) -> None:
     if cancel_check and cancel_check():
-        raise ApiError("Cancelled.")
+        raise CancelledError
 
 
 def _sleep(seconds: float, cancel_check: CancelCheck | None) -> None:

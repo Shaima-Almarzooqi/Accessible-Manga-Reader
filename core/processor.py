@@ -14,7 +14,7 @@ import time
 from . import capture, diagnostics, library, prompts, series
 from .services import connect
 from .services.content import build_content
-from .services.errors import ApiError
+from .services.errors import ApiError, CancelledError
 
 
 class ProcessResult:
@@ -386,6 +386,14 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
         return align_to_batch(got, [number]).get(number)
 
     for batch_index, batch in enumerate(batches):
+        if batch_index > 0:
+            waited = 0.0
+            while waited < delay:
+                if cancel_check and cancel_check():
+                    result.cancelled = True
+                    return result
+                time.sleep(min(1.0, delay - waited))
+                waited += 1.0
         if cancel_check and cancel_check():
             result.cancelled = True
             return result
@@ -437,10 +445,10 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
                 pages_returned=len(scripts),
                 characters=len(response_text),
             )
+        except CancelledError:
+            result.cancelled = True
+            return result
         except ApiError as error:
-            if "Cancelled" in str(error):
-                result.cancelled = True
-                return result
             diagnostics.failure(
                 "processing",
                 "batch failed",
@@ -534,15 +542,5 @@ def process_book(book, settings, on_progress=None, cancel_check=None, pages=None
                 result.pages_done,
                 total,
             )
-
-        is_last = batch_index == len(batches) - 1
-        if delay > 0 and not is_last:
-            waited = 0.0
-            while waited < delay:
-                if cancel_check and cancel_check():
-                    result.cancelled = True
-                    return result
-                time.sleep(min(1.0, delay - waited))
-                waited += 1.0
 
     return result

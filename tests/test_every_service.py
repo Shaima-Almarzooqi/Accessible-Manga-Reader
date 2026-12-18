@@ -8,7 +8,7 @@ from collections.abc import Callable
 import pytest
 import requests
 
-from core.services.errors import ApiError
+from core.services.errors import ApiError, CancelledError
 from tests.internet import Internet, answer, client, refusal, reply
 
 # The service, what messages call it, and the protocol it speaks.
@@ -157,7 +157,7 @@ def test_the_reader_can_stop_the_waiting(
 ) -> None:
     internet.answers = [refusal(503)]
     looks = iter([False, False, False, True])
-    with pytest.raises(ApiError, match="Cancelled"):
+    with pytest.raises(CancelledError):
         ask(service, cancel_check=lambda: next(looks))
     assert internet.waited == 2
 
