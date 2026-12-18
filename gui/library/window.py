@@ -8,7 +8,7 @@ from core import app_settings, config, diagnostics, jobs
 from core.texts import tr
 from gui import appicon, keys
 from gui.messages import ask, tell
-from gui.settings_dialog import SettingsDialog
+from gui.settings import SettingsDialog
 
 from . import updating
 from .book_list import BookList

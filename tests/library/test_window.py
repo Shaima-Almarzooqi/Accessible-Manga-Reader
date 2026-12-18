@@ -5,7 +5,7 @@ import wx
 
 from core import app_settings, jobs
 from gui.library import MainFrame
-from gui.settings_dialog import SettingsDialog
+from gui.settings import SettingsDialog
 from tests.conftest import Keep, MakeBook, Questions, answers_with, let_closed_windows_go
 
 from .conftest import OpenApp, choose, only_book, titles

@@ -22,12 +22,12 @@ from gui import (
     reader_frame,
     reading_options,
     reprocess_dialog,
-    settings_dialog,
     speech_window,
     update_dialog,
     update_download,
 )
 from gui.library import MainFrame
+from gui.settings import SettingsDialog
 
 from . import own_desktop
 from .conftest import Keep, MakeBook, inside
@@ -69,7 +69,7 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
     "ReaderFrame": lambda book, settings: reader_frame.ReaderFrame(None, book, settings),
     "ReadingOptionsDialog": lambda book, settings: reading_options.ReadingOptionsDialog(None, book),
     "ReprocessDialog": lambda book, settings: reprocess_dialog.ReprocessDialog(None, book),
-    "SettingsDialog": lambda book, settings: settings_dialog.SettingsDialog(None, settings),
+    "SettingsDialog": lambda book, settings: SettingsDialog(None, settings),
     "AudioExportWindow": lambda book, settings: speech_window.AudioExportWindow(
         None, book, settings, "book.mp3"
     ),

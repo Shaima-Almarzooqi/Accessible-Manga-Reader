@@ -9,7 +9,7 @@ import wx
 
 from core import app_settings, diagnostics, library, series
 from gui import character_bank
-from gui.settings_dialog import SettingsDialog
+from gui.settings import SettingsDialog
 
 from .conftest import Keep, MakeBook, Questions, answers_with, inside
 from .internet import TOGETHER, Internet, refusal, reply
@@ -38,7 +38,8 @@ def open_settings(keep: Keep) -> OpenSettings:
     """The window, with these settings on top of what was saved."""
 
     def start(**settings: Any) -> Any:
-        return keep(SettingsDialog(None, {**app_settings.load(), **settings}))
+        chosen: Any = {**app_settings.load(), **settings}
+        return keep(SettingsDialog(None, chosen))
 
     return start
 
@@ -113,8 +114,8 @@ def test_what_is_chosen_is_in_the_settings(open_settings: OpenSettings) -> None:
     find(dialog, PAGES).SetValue(" 7 ")
     find(dialog, DELAY).SetValue("2.5")
     find(dialog, "Output language").SetValue(" ")
+    find(dialog, INSTRUCTIONS).SetValue("Keep the honorifics.")
     pick(dialog, "Verbosity:", "Extensive (maximum detail)")
-    pick(dialog, COMIC, WEBTOON)
     pick(dialog, "Reader displays:", "One panel at a time")
     boxes = {
         "Show panel numbers": "show_panel_labels",
@@ -134,12 +135,26 @@ def test_what_is_chosen_is_in_the_settings(open_settings: OpenSettings) -> None:
         "pages_per_request": 7,
         "request_delay_seconds": 2.5,
         "output_language": "English",
+        "custom_prompts": {
+            "manga": "Keep the honorifics.",
+            "manhwa": "",
+            "webtoon": "",
+            "western": "",
+        },
         "verbosity": "extensive",
-        "comic_type": "webtoon",
         "reader_view": "panel",
     }.items() <= dialog.settings.items()
     for setting in boxes.values():
         assert dialog.settings[setting] is not before[setting], setting
+
+
+def test_an_open_reader_keeps_the_settings_it_has(keep: Keep) -> None:
+    """It holds them too, and would change halfway through a page."""
+    in_use = app_settings.load()
+    dialog = keep(SettingsDialog(None, in_use))
+    find(dialog, PAGES).SetValue("7")
+    press(dialog, "OK")
+    assert (in_use["pages_per_request"], dialog.settings["pages_per_request"]) == (4, 7)
 
 
 def test_every_comic_type_keeps_its_own_instructions(open_settings: OpenSettings) -> None:
@@ -150,7 +165,9 @@ def test_every_comic_type_keeps_its_own_instructions(open_settings: OpenSettings
     find(dialog, INSTRUCTIONS).SetValue("Name the sounds.")
     pick(dialog, COMIC, MANGA)
     assert find(dialog, INSTRUCTIONS).GetValue() == "Keep the honorifics."
+    pick(dialog, COMIC, WEBTOON)
     press(dialog, "OK")
+    assert dialog.settings["comic_type"] == "webtoon"
     assert dialog.settings["custom_prompts"] == {
         "manga": "Keep the honorifics.",
         "manhwa": "",

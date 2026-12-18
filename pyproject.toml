@@ -30,7 +30,6 @@ allowed-confusables = ["’", "–", "，"]
 "gui/keys.py" = ["SIM103"]
 "gui/processing_dialog.py" = ["BLE001", "SIM105", "UP034"]
 "gui/reader_frame.py" = ["BLE001", "PTH", "UP031"]
-"gui/settings_dialog.py" = ["BLE001", "UP031"]
 "gui/speech_window.py" = ["BLE001", "RUF046", "SIM105", "UP031"]
 "self_test.py" = ["BLE001", "RUF012"]
 "tests/helpers.py" = ["PTH"]
@@ -76,7 +75,6 @@ module = [
     "gui.reader_frame",
     "gui.reading_options",
     "gui.reprocess_dialog",
-    "gui.settings_dialog",
     "gui.speech_window",
     "main",
     "tests.helpers",
