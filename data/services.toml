@@ -1,25 +1,33 @@
 # The AI services the app can use, in the order Settings shows them.
 #
-# key_variable is the environment variable read when no key is saved.
+# name:          what messages call it.
+# label:         how Settings lists it.
+# key_variable:  the environment variable read when no key is saved.
 
 [gemini]
+name = "Gemini"
 label = "Gemini by Google (free tier available)"
 key_variable = "GEMINI_API_KEY"
 
 [openrouter]
+name = "OpenRouter"
 label = "OpenRouter"
 key_variable = "OPENROUTER_API_KEY"
 
 [anthropic]
+name = "Claude"
 label = "Claude by Anthropic"
 key_variable = "ANTHROPIC_API_KEY"
 
 [openai]
+name = "OpenAI"
 label = "ChatGPT by OpenAI"
 key_variable = "OPENAI_API_KEY"
 
 # Any other service that speaks OpenAI's protocol, at an address the reader gives.
+# Messages call it by the name of that address below, or by the address itself.
 [custom]
+name = ""
 label = "Other OpenAI-compatible service"
 key_variable = "CUSTOM_API_KEY"
 needs_address = true

@@ -17,7 +17,11 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Closing Settings with an empty library no longer says to select a book first. Every new reader met this,
   since Settings is where the API key goes.
 - Refresh model list works for a service that answers with a bare list, as Together does. Models that draw,
-  speak or sort are left out when the service says so.
+  speak or sort are left out when the service says so, and so are models that take no images.
+- Every service is treated alike when something goes wrong. An overloaded service and an empty answer are
+  asked again everywhere; before, that depended on the service, so a run could stop where another went on.
+- Messages name the service they are about. One of your own was always called OpenAI, with advice about
+  buying credit there.
 
 ### Development
 

@@ -121,7 +121,8 @@ Done: 1 to 4.
 ## Defects
 
 Found by reading the code of commit fce1cc1 and calling its own functions on 18 December 2026. Each gets a
-failing test, then its fix, in the step that touches that part or in step 10.
+failing test, then its fix, in the step that touches that part or in step 10. A number that is missing has
+been fixed; `CHANGELOG.md` says how.
 
 Who is who:
 
@@ -154,10 +155,8 @@ Services:
 11. Only Gemini has a cap on reasoning. Elsewhere a reasoning model can spend the whole allowance thinking
     and return nothing; GLM-5.3-Flash did so in 9 of 9 runs on a hard page with four times the app's
     allowance.
-12. Every self-configured service is called OpenAI in messages, and gets OpenAI's billing advice.
-    `api_client.OpenAIClient`.
-13. The model list of a self-configured service shows models that cannot see. GLM-5.3 answers politely that
-    it sees no image; the app reports that pages "could not be parsed".
+13. A model that cannot see is left out of the list only when its service says so, and Together does not.
+    GLM-5.3 answers politely that it sees no image; the app reports that pages "could not be parsed".
 14. An answer that does not parse is dropped without keeping it or saying why. `processor`, `ValueError`.
 
 The app itself:

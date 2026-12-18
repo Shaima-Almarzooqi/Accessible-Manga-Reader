@@ -29,6 +29,7 @@ class Address:
 
 @dataclass(frozen=True)
 class Service:
+    name: str
     label: str
     key_variable: str
     models: Models
@@ -62,6 +63,14 @@ def key_variable(service: str, url: str = "") -> str:
         if address.key_variable and urlsplit(address.url).hostname == host:
             return address.key_variable
     return chosen.key_variable
+
+
+def name(service: str, url: str = "") -> str:
+    """What messages call a service. One of the reader's own goes by its address."""
+    chosen = SERVICES[service]
+    server = urlsplit(url).netloc
+    known = (address.name for address in chosen.addresses if urlsplit(address.url).netloc == server)
+    return chosen.name or next(known, server)
 
 
 def is_local(url: str) -> bool:

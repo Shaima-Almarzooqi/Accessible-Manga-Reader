@@ -272,7 +272,7 @@ class TestClaudeAndChatGPTRunningOutOfTokens(unittest.TestCase):
     def _openai(self, finish_reason, text):
         from core import api_client
 
-        return api_client.OpenAIClient.extract_text(
+        return api_client.OpenAIClient("key", "model").extract_text(
             {"choices": [{"finish_reason": finish_reason, "message": {"content": text}}]}
         )
 
@@ -357,13 +357,15 @@ class TestOpenAIClient(unittest.TestCase):
         from core import api_client
 
         data = {"choices": [{"message": {"content": "=== PAGE 1 ==="}, "finish_reason": "stop"}]}
-        self.assertEqual(api_client.OpenAIClient.extract_text(data), "=== PAGE 1 ===")
+        self.assertEqual(
+            api_client.OpenAIClient("key", "model").extract_text(data), "=== PAGE 1 ==="
+        )
 
     def test_extract_text_content_filter(self):
         from core import api_client
 
         with self.assertRaises(api_client.ApiError):
-            api_client.OpenAIClient.extract_text(
+            api_client.OpenAIClient("key", "model").extract_text(
                 {"choices": [{"message": {"content": ""}, "finish_reason": "content_filter"}]}
             )
 
@@ -1267,7 +1269,7 @@ class TestOpenAICompatibleModelList(unittest.TestCase):
     def test_vision_filter_keeps_image_models_and_unknowns(self):
         from core import api_client
 
-        models = api_client.parse_openai_compatible_model_list(self.DATA, vision_only=True)
+        models = api_client.parse_openai_compatible_model_list(self.DATA)
         self.assertIn("google/gemma-4-31b-it:free", models)
         self.assertIn("paid/vision-model", models)
         # Text-only models are useless for reading manga pages.
@@ -1281,12 +1283,6 @@ class TestOpenAICompatibleModelList(unittest.TestCase):
         models = api_client.parse_openai_compatible_model_list(self.DATA)
         self.assertTrue(models[0].endswith(":free"))
         self.assertFalse(models[-1].endswith(":free"))
-
-    def test_without_filter_keeps_everything(self):
-        from core import api_client
-
-        models = api_client.parse_openai_compatible_model_list(self.DATA)
-        self.assertEqual(len(models), 4)
 
 
 class TestAnthropicRestClient(unittest.TestCase):
