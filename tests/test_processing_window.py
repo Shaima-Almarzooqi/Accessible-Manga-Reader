@@ -318,3 +318,18 @@ def test_one_book_at_a_time(
         assert "'A' is still being processed" in questions.asked[0]
     finally:
         jobs.registry.finish()
+
+
+# Defects.
+
+
+def test_enter_presses_the_button_the_reader_is_on(
+    open_job: OpenJob, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Enter on Close opened the reader, and so did Enter on Previous page."""
+    job = open_job(read=2)
+    job.run()
+    press_key(job.window, monkeypatch, wx.WXK_RETURN, focus=find(job.window, "Next page"))
+    assert (job.label.split(",")[0], job.ended) == ("Converted pages: showing page 2", [])
+    press_key(job.window, monkeypatch, wx.WXK_RETURN, focus=find(job.window, "Close"))
+    assert job.ended == [False]

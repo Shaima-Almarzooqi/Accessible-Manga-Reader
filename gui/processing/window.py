@@ -176,6 +176,8 @@ class ProcessingWindow(WorkWindow):
         turns = self.pages.one_by_one and focus is self.pages.field
         if code == wx.WXK_ESCAPE:
             self.cancel()
+        elif keys.activate_focused_button(event, focus):
+            return
         elif code in keys.ENTER_KEYS and self._over:
             self._shut(self.offered is self.read_button)
         elif code == wx.WXK_PAGEDOWN and turns:
