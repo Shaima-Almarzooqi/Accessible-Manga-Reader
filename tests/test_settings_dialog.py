@@ -148,8 +148,8 @@ def test_what_is_chosen_is_in_the_settings(open_settings: OpenSettings) -> None:
         assert dialog.settings[setting] is not before[setting], setting
 
 
-def test_an_open_reader_keeps_the_settings_it_has(keep: Keep) -> None:
-    """It holds them too, and would change halfway through a page."""
+def test_the_settings_in_use_are_left_alone(keep: Keep) -> None:
+    """Who opened the window takes over what was chosen, or not after Cancel."""
     in_use = app_settings.load()
     dialog = keep(SettingsDialog(None, in_use))
     find(dialog, PAGES).SetValue("7")

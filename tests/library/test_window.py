@@ -168,3 +168,23 @@ def test_a_new_reader_is_told_where_to_begin(
     app_settings.save({**app_settings.load(), "gemini_api_keys": []})
     keep(MainFrame())
     assert questions.asked[0].startswith("Welcome to Accessible Manga Reader.")
+
+
+def test_an_open_reader_does_not_put_old_settings_back(
+    open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A reader opened before a key was added wiped that key with the first setting it saved."""
+    monkeypatch.setattr(wx.TopLevelWindow, "Show", lambda _window: True)
+    make_book("A", pages=2, read=2)
+    frame = open_app("A")
+    choose(frame, "Read")
+    (reader,) = [child for child in frame.GetChildren() if isinstance(child, wx.Frame)]
+
+    def add_a_key(dialog: Any) -> int:
+        dialog.settings["gemini_api_keys"] = ["key", "new-key"]
+        return int(wx.ID_OK)
+
+    monkeypatch.setattr(SettingsDialog, "ShowModal", add_a_key)
+    choose(frame, "Settings...")
+    choose(reader, "Show panel labels")
+    assert app_settings.load()["gemini_api_keys"] == ["key", "new-key"]

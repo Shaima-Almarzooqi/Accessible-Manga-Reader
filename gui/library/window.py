@@ -120,7 +120,8 @@ class MainFrame(wx.Frame):
     def open_settings(self) -> None:
         dialog = SettingsDialog(self, self.settings)
         if dialog.ShowModal() == wx.ID_OK:
-            self.settings = dialog.settings
+            # In the same object: open readers have it too, and save it.
+            self.settings.update(dialog.settings)
             app_settings.save(self.settings)
             # At once: a log is turned on for something that is happening now.
             diagnostics.start(self.settings)
