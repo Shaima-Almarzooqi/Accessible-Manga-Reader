@@ -582,3 +582,17 @@ def test_a_story_read_again_by_panel_gets_its_labels_back(
     assert not item.IsEnabled()
     runs.finish()
     assert item.IsEnabled()
+
+
+def test_without_a_key_nothing_is_thrown_away(
+    open_reader: OpenReader,
+    book: Any,
+    questions: Questions,
+    runs: Runs,
+    reprocess: Callable[..., list[int]],
+) -> None:
+    """The pages were cleared first, and then there was nobody to read them again."""
+    reprocess(THE_WHOLE_BOOK, [])
+    choose(open_reader(gemini_api_keys=[]), AGAIN)
+    assert (len(book.scripts), runs.started) == (3, [])
+    assert "Enter an API key in Settings" in questions.asked[0]

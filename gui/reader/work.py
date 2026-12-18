@@ -39,7 +39,9 @@ class Work:
 
     def reprocess(self) -> None:
         """Proposes the page that is open: seeing that it is wrong is the usual reason."""
-        if cleared := clear_pages(self.window, self.book, self.window.pages.here.page):
+        if cleared := clear_pages(
+            self.window, self.book, self.settings, self.window.pages.here.page
+        ):
             self._start(None if cleared.whole else cleared.pages)
             self.window.refresh_library()
 

@@ -109,10 +109,10 @@ class Reading:
             return
         if book.processed_count() == 0:
             self.process()
-        elif has_key(self.window, self.window.settings):
-            cleared = clear_pages(self.window, book, library.current_page_of(book))
-            if not cleared:
-                return
+            return
+        page = library.current_page_of(book)
+        cleared = clear_pages(self.window, book, self.window.settings, page)
+        if cleared:
             self.list.reload(select=book)
             if cleared.whole:
                 self.process()

@@ -5,12 +5,14 @@ from typing import NamedTuple
 import wx
 
 from core import library
+from core.app_settings import Settings
 from core.library import Book
 from core.texts import tr
 
 from . import busy
 from .bases import Dialog
 from .messages import ask, tell
+from .processing import has_key
 
 THIS_PAGE, A_RANGE, THE_WHOLE_BOOK = range(3)
 # What library.range_for_scope calls them.
@@ -110,14 +112,16 @@ class Cleared(NamedTuple):
     whole: bool
 
 
-def clear_pages(parent: wx.Window, book: Book, current_page: int) -> Cleared | None:
+def clear_pages(
+    parent: wx.Window, book: Book, settings: Settings, current_page: int
+) -> Cleared | None:
     """Ask which pages to read again, and forget what they said. None when nothing changed.
 
     The character notes stay when it is only some pages: in the middle of a book a model has
     to know the cast.
     """
     title = tr("common-reprocess-pages")
-    if busy.this_book(parent, book) or busy.any_book(parent):
+    if busy.this_book(parent, book) or busy.any_book(parent) or not has_key(parent, settings):
         return None
     if not book.has_page_images():
         tell(parent, tr("reprocess-needs-images", title=book.title), title)
