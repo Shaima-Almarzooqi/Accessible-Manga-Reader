@@ -1,242 +1,123 @@
 # Accessible Manga Reader
 
-A Windows desktop app (Python 3.12, wxPython) that turns comic pages into text for screen reader
-users. It sends page images to a vision model and stores one script per page: panels in reading
-order, who says what, captions, sounds. Blind people use it and blind people maintain it, with AI
-doing the code work. Optimise for that: small files, one place per fact, tests that say what broke.
+A Windows app (Python 3.12, wxPython) that turns comic pages into text for screen reader users. Blind people
+use it and maintain it, with AI doing the code work: small files, one place per fact, tests that say what
+broke.
 
-This fork refactors the code base without changing what the app does, fixes the defects listed
-below, and offers the result to the original project (`upstream`). Licence: GPL-3.0-or-later.
+This fork refactors the code and offers the result to the original project, `upstream`.
 
 ## Commands
 
     python -m venv .venv
     .venv\Scripts\python -m pip install -r requirements-dev.txt
-    .venv\Scripts\python main.py                 run the app
-    .venv\Scripts\python check.py                every check: layout, lint, types, tests
+    .venv\Scripts\python main.py
+    .venv\Scripts\python check.py                layout, lint, types and tests
+    .venv\Scripts\python -m tests.test_golden    write the golden files again
 
-The app keeps its data in `%APPDATA%\<APP_NAME>`. `tests/conftest.py` points the tests elsewhere; do the
-same by hand for an experiment. API keys are not in that folder but in the Credential Manager, under
-`APP_NAME`: change that as well before an experiment that saves settings. Building with PyInstaller happens
-in `.github/workflows`; `data/` and `locale/` go along whole; a new folder must be added there with
-`--add-data`, or the packaged app misses it. The build lets the packaged app test itself (`self_test.py`): a library that PyInstaller can overlook is loaded there.
+Books and settings are in `%APPDATA%\<APP_NAME>`, API keys in the Credential Manager under `APP_NAME`. Change
+both before an experiment. `.github/workflows` builds with PyInstaller; a new folder needs `--add-data`
+there, and `self_test.py` checks the packaged app from the inside.
 
 ## Rules
 
-- **Behaviour first.** A refactor commit changes no behaviour: same requests, same spoken text, same
-  files on disk. A fix or improvement is a commit of its own, after the refactor of that part.
-- **Existing users keep their data.** Settings, books and character banks written by released versions
-  keep loading. This is the one place where old formats are supported.
-- **No feature disappears** without a decision written down here.
-- **Config over code.** Models, services, languages, defaults and prompts are data. Adding a model or
-  a service that speaks a known protocol is an edit to a data file, not to Python.
-- **KISS, YAGNI, DRY.** No layer, option or fallback without a present use. Two copies of a rule are
-  a defect. Prefer deleting to adding; prefer the standard library to a dependency.
-- **Fail loudly inside, speak plainly outside.** Catch only the exception you expect, where you can do
-  something about it. `except Exception` belongs only at the edge of a thread or window, where it is
-  logged. What the user hears is one sentence: what happened, where, what to do now.
-- **`core` never imports `gui` or wx.** Windows show and ask; every decision is in `core` and tested.
-- **Size is a signal.** A function over about 50 lines or a module over about 400 is split by
-  subject, not by length.
-- **Comments say why, not what.** A measurement in a comment names model, pages and date.
-- **Accessibility is behaviour.** Every control has a name, every action a key, focus lands where
-  reading continues. Nothing is conveyed by colour, position or sound alone.
-- Code, commits, comments and this file are in English.
+- A refactor changes no behaviour: same requests, same spoken text, same files. A fix is a commit of its own.
+- Settings, books and banks of released versions keep loading. No other support for old formats.
+- No feature disappears without a decision written down here.
+- Models, services, languages, prompts and sentences are data, not code.
+- KISS, YAGNI, DRY. Rather delete than add, rather the standard library than a dependency.
+- Catch only what you expect and can act on. `except Exception` belongs at the edge of a thread or window,
+  and is logged. The user hears one sentence: what happened, where, what to do.
+- `core` never imports `gui` or wx. Windows show and ask; `core` decides.
+- Split a function over about 50 lines or a module over about 400 by subject.
+- Comments say why. A measurement names model, pages and date.
+- Every control has a name, every action a key, focus lands where reading continues.
+- Documents are short: what a reader needs now, no history and no argument. English everywhere.
 
-## Architecture
+## Where things are
 
-Now: `core` and `gui` are cleanly separated, but inside them the largest units
-do too much: `main_frame.py` has 1,400 lines. Settings are read by string key in about 100 places, and the
-windows have no type hints.
-
-Target, one package per capability:
-
-    core/config.py         who the app is, where its files are          done
-    core/app_settings.py   what the reader chose, typed                 done
-    core/key_store.py      API keys, in the Windows Credential Manager  done
-    core/data.py           reads data/                                  done
-    core/texts.py          the sentences in locale/                     done
-    core/languages.py      language tags and reading direction          done
-    core/services/    catalog (services and models), api_keys, errors   done
-                      client: ServiceClient, the one request loop; gemini, anthropic and
-                      openai each write a request and read an answer in their protocol
-                      rotation: several keys as one; connect: from settings to a client
-    core/prompts/     build a request, read an answer, repair labels    done
-    core/reading/     run: one run over a book; batches; bank: what the    done
-                      series knows about its people; pictures of them
-    core/series/      the character bank: titles (which series), store    done
-                      (the file), people, notes
-    core/library/     books and their order
-    core/speech/      one interface, Gemini and Kokoro behind it, MP3 writing
-    core/export/      one module per format over one shared document model
-    core/update/      finding and installing a new version
+    core/config.py         who the app is, where its files are
+    core/app_settings.py   what the reader chose: a TypedDict with its defaults
+    core/key_store.py      API keys
+    core/data.py           reads data/
+    core/texts.py          tr("key", name=value), from locale/
+    core/languages.py      language tags and reading direction
+    core/services/    catalog: what data/ says; client: the one request loop; gemini, anthropic, openai:
+                      a protocol each; rotation: several keys as one; connect: from settings to a client
+    core/prompts/     build a request, read an answer, repair labels
+    core/reading/     run: one run over a book; batches; bank and pictures: its people
+    core/series/      the character bank: titles, store, people, notes
+    data/             services, models and languages in TOML; prompts/ for every text to a model
+    locale/           per language the sentences (.ftl, Project Fluent) and manual.html
     gui/              one window per module
-    data/             services.toml, models.toml, languages.toml, prompts/   done
-    locale/           every sentence of the app, per language           done
-    tests/            mirrors core/, one file per module
-    quality/          measures reading quality, not shipped
+    quality/          measures how well a model reads; not shipped
 
-Data files are TOML, read with `tomllib`; the rules an entry has to keep are in `tests/test_catalog.py`.
-A new service that speaks a known protocol is an entry in `services.toml` and one in `models.toml`, plus its
-two settings in `app_settings.py`.
-Settings are a `TypedDict`: the same dictionary as in the file, but a misspelt key is a type error instead
-of a silent default. Their default values stay in `app_settings.py`, one place for name, type and value.
+Not refactored yet: `core/library.py`, `core/tts.py`, `core/kokoro.py`, `core/export.py`, `core/install.py`,
+`core/updates.py`, `core/extract.py` and the windows. `pyproject.toml` lists their exceptions to ruff and
+mypy; a module leaves that list when it is done, and a new one never joins it.
 
-Prompts are text files in `data/prompts/`, sent as they stand with the names in braces filled in. A line
-that starts with `#` is not sent: it says which mistake of a model the rule below it is there for. Write
-that down with every rule you add, and read it before you remove one. To change a prompt: edit the file,
-run `python -m tests.test_golden`, and read the difference in `tests/golden/`.
-
-**Interface text** is in `locale/<language>/`, English included: sentences by key in `.ftl` files, one per
-window or subject, and the manual as a document of its own. In the code it is `tr("key", name=value)`. The
-format is Project Fluent, which knows the plurals of every language; a number chooses the right one. The app
-speaks the language of Windows if there is a folder for it, and English for what is not translated yet.
-`tests/test_texts.py` finds a sentence that is missing, not used, or lacks a value. Texts for a model are not
-interface text: they are in `data/prompts/`.
+- **A model or service** is an entry in `data/models.toml` and `data/services.toml`; a service also has two
+  settings in `app_settings.py`.
+- **A prompt** is sent as it stands, with the names in braces filled in. A line starting with `#` is not
+  sent: it says which mistake of a model the next rule prevents. Write one with every rule you add.
 
 ## Tests
 
-- `pytest`. One file per module; a test name states the behaviour. Shared objects are fixtures.
-- **Golden files** hold the exact system prompt for every comic type, style and verbosity, and the
-  exact request body per service. They are written before the first refactor and may change only in a
-  commit that means to change them.
+- One file per module; a name states the behaviour. Try a new test once against broken code.
 - A defect gets a failing test first.
-- Tests call no network. `tests/internet.py` and the `internet` fixture stand in for it: a test goes through
-  the whole client and sees what was asked, how long was waited and what the reader is told. Reading quality is measured separately, in `quality/`: it costs money and varies.
-- `ruff` and strict `mypy` must pass. Modules from before the refactor are listed as debt in
-  `pyproject.toml`; a module leaves that list when its package is refactored and never returns.
-- Tests call the code, they do not read it as text.
-- `tests/test_windows.py` opens every window unseen and checks that each control has a name to read out and
-  that Enter, Space and Escape reach a button. A new window fails there until it is added.
-- No test may put a window on the screen: `conftest.py` makes it fail at once, because it would wait forever
-  and take the focus of whoever is working. Use the `questions` fixture for message boxes.
-- A new test is tried once against broken code, to see that it notices.
+- Golden files hold what is sent to a model, word for word. They change only in a commit that means it.
+- No network: use the `internet` fixture. No window on the screen: use `questions` for message boxes.
+- `test_windows.py` opens every window unseen: names, Alt letters, Enter and Escape.
+- `test_texts.py` finds sentences that are missing, unused or lack a value, in every language.
 
-## Steps
+## To do
 
-Each step ends with all checks green, the documentation true again, and a push. Documentation is part of
-the step: `CHANGELOG.md` for what changed, `README.md` for how to use and build the app, the manual in
-the app for what a reader can do, this file for architecture, rules and what is done.
+Steps, each with its checks green, documents true and a push:
 
-1. Tooling: `pyproject.toml` with ruff, mypy and pytest; one check command; the same in CI.
-2. Safety net: golden files; a test that opens every window; behaviour tests instead of the ones that
-   read source code; split `test_core.py` per module.
-3. Settings and data files.
-4. Prompts to data files.
-5. Services: one request loop.
-6. Reading: split `process_book` and the character bank.
-7. Interface text.
 8. Windows: split `main_frame.py` and `settings_dialog.py`.
-9. Speech, export and update.
-10. The defects that remain, then the improvements, one commit each.
+9. Speech, export, import, library and update, a package each.
+10. The defects and improvements below.
 
-Done: 1 to 7.
+### Defects
 
-## Defects
+Each in the step that touches its part, or in step 10.
 
-Found by reading the code of commit fce1cc1 and calling its own functions on 18 December 2026. Each gets a
-failing test, then its fix, in the step that touches that part or in step 10. A number that is missing has
-been fixed; `CHANGELOG.md` says how.
+- In panel style a request knows nothing of the page before, so a scene loses who was talking.
+  `_ending_before`, `core/reading/run.py`.
+- The model that mixes people up also picks their reference picture, and the first one is never replaced.
+- The prompt has the model use the reader's names before the story reveals them: a spoiler.
+- The rules for balloons name a `<THINKING>` form that the story prompt and the question prompt do not
+  explain. Expected failure in `tests/test_prompt_build.py`.
+- The western prompt says such comics are mostly in colour.
+- Pages are shrunk to 1568 px and saved as JPEG again. A webtoon strip of 800 x 12000 becomes unreadable.
+- A transparent page turns black, its lettering too.
+- Only Gemini has a cap on reasoning; elsewhere a model can spend everything on it and answer nothing.
+- Together does not say which models can see, so its list has blind ones.
+- An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
+- The updater looks at upstream, so a build of this fork would replace itself with upstream's.
+- Dependencies have no upper versions, so two builds of one commit can differ.
+- The text field in the reader and the contact window has no name. `NAMELESS_SO_FAR`, `test_windows.py`.
+- NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
+  scripts are loaded for the library list, and one edit field holds a whole book.
+- Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages.
 
-Who is who:
+### Improvements
 
-5. In panel style a request carries nothing of the previous page; only story style does. A scene that
-   crosses a request loses who was talking. `_ending_before` in `core/reading/run.py`.
-6. The model that mixes people up also picks their reference picture. Nobody checks it and
-   `pictures.add_pictures` never replaces it, so one mistake is repeated through a whole series.
-7. The prompt tells the model to use names from the reader's own instructions before the story reveals
-   them: a spoiler. `data/prompts/panel.txt`, CHARACTER CONSISTENCY.
+By expected gain. Measure each with `quality/`.
 
-Pages:
-
-8. Every page is shrunk to 1568 px and saved again as JPEG, whatever the model accepts. A double page keeps
-   39% of its size, and a webtoon strip of 800 x 12000 becomes 104 x 1567: unreadable. `extract`.
-9. A page image with a transparent background turns black, lettering included. `extract`.
-10. The western prompt says such comics are usually in full colour; many are not.
-    `data/prompts/comic_types.toml`.
-
-Services:
-
-11. Only Gemini has a cap on reasoning. Elsewhere a reasoning model can spend the whole allowance thinking
-    and return nothing; GLM-5.3-Flash did so in 9 of 9 runs on a hard page with four times the app's
-    allowance.
-13. A model that cannot see is left out of the list only when its service says so, and Together does not.
-    GLM-5.3 answers politely that it sees no image, which the reader hears only after paying for a batch.
-
-The app itself:
-
-15. An update is checked by size only, then installed with administrator rights. GitHub publishes a SHA-256
-    for every asset: check that. `install.download`, `updates`.
-17. The updater's address is upstream's, so a build of this fork would "update" itself to upstream.
-18. Dependencies have lower bounds only, so two builds of one commit can differ.
-19. The text field in the reader and in the contact window has no name; NVDA says only that it is a field.
-    `NAMELESS_SO_FAR` in `tests/test_windows.py`.
-20. Reported by a user: NVDA freezes briefly when the app opens or returns with Alt+Tab. Not reproduced. The
-    first suspects are loading every book's scripts to fill the library list, and one rich edit control
-    holding the whole book.
-
-Texts:
-
-22. The names of voices and their character ("Bright"), the languages of Kokoro and the names of services and
-    output languages are not in `locale/` yet. `core/tts.py`, `core/kokoro.py`, `data/services.toml`; step 9.
-23. Many sentences with a number have one form: "1 pages were saved". The format can do better now.
-
-Prompts:
-
-21. The rules for balloons tell the model to "use the <THINKING> form". Only the panel prompt explains that
-    form; the story prompt and the one for questions get the same rules without it. An expected failure in
-    `tests/test_prompt_build.py`.
-
-## Improvements
-
-In order of expected gain for a reader; each is judged with the quality run before and after.
-
-1. **A cast list per book**, entered by the reader or kept in the character bank: looks first, the name only
-   once the story gives it, no plot. The largest gain we measured: Claude Haiku 5.5 went from 58% to 93% of
-   speakers right, the same as the best model at a quarter of its price.
-2. **Recommend what we measured.** Ship a tested choice of model, prompt and effort per service in
-   `data/models.toml`, so that a new reader gets good results without choosing anything.
-3. **A short prompt.** Ours has 135 words instead of 3,034 and scored at least as well for about half the
-   cost. Prompt and effort belong to the model, since what works differs per model. Ours still uses a name
-   before the panel that reveals it; that has to go first (defect 7).
-4. **A second look.** After a scene, ask who speaks in each line again with the whole scene in view, and mark
-   lines where the two answers differ. Today a reader cannot hear what is uncertain.
-5. **Count what came back.** Compare panels and balloons with the page before accepting a script.
-6. **Send the original.** The file's own image when it fits the model's limits; otherwise the largest size it
-   accepts, a long strip in overlapping pieces, small panels enlarged.
-7. **Test this model** in Settings: send a picture with a known word and say whether the model can see.
-8. **Pay less.** Prompt caching for the fixed part, batch requests for whole books, and show what a book cost.
-9. **Structured answers** (JSON by schema) where a service supports it, instead of parsing labels from text.
-   `core/prompts/labels.py` would go.
-10. **Choose pages** before the first processing, to skip adverts and an author's notes that spoil later parts.
-11. **EPUB as input**, since shops sell comics as EPUB; together with CBR, only if readers ask.
-12. More services in the list of known addresses, with the name of their key variable: data only.
-
-## Reading quality
-
-`quality/` holds test books with their known lines, the run and the score; `quality/README.md` is the
-report: method, the exact models, results. Run it before and after a change to prompts, page images or
-recommended models, and update the report. What counts, in this order: every word transcribed, the right
-speaker, the right person in the description, nothing invented.
-
-Measured on 18 December 2026 with Claude Haiku 5.5 and Sonnet 5.5 from Anthropic, and from Together
-DeepSeek V4.1 Flash, Muse Spark, Muse Glimmer, Kimi K3.1 Pro, GLM-5.3-Flash, Inkling 2 Small, glimpse 1.0,
-Hy4, MiniMax M3.1 Flash, Nemotron 3.5 Super VL, Step 5 and Qwen3.5 9B. Not Gemini or OpenAI. What it taught:
-
-- Copying the words is solved; knowing who speaks is not. Without help the best model got 70% on a hard
-  page, most about half.
-- With a cast list Haiku 5.5 (medium effort) and DeepSeek V4.1 Flash (default) both reach 93%.
-- An easy page proves nothing: GLM-5.3-Flash did well on one and worst on the other.
-- More thinking helps some models and ruins others.
-- Upstream measured 28% without notes, 50% with notes and 70% with pictures, on one volume; the model is
-  not named.
+1. A cast list per book: looks first, a name once the story gives it, no plot.
+2. A tested model, prompt and effort per service as the default.
+3. The short prompt, 135 words instead of 3,034, after its spoiler is gone.
+4. Ask a second time who speaks, with the whole scene in view, and mark where the answers differ.
+5. Compare panels and balloons with the page before accepting a script.
+6. Send the original image, a long strip in overlapping pieces.
+7. Test in Settings whether a model can see.
+8. Prompt caching, batch requests, and what a book cost.
+9. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
+10. Choose pages before the first run, to skip adverts and spoilers.
+11. EPUB and CBR as input, if readers ask.
 
 ## Upstream
 
-- `origin` is this fork, where `main` carries the refactor. `upstream` is the original project, and can
-  take `main` whole through a pull request.
-- Fetch `upstream` at the start of every step and merge what is new, so the two never drift apart.
-- A small fix for upstream branches from `upstream/main`, in upstream's own style, one defect per pull
-  request.
-- Nothing is sent to upstream, no issue, comment or pull request, before the owner of this fork has
-  approved its text.
+- Fetch `upstream` at the start of a step and merge what is new.
+- A small fix for upstream branches from `upstream/main`, one defect per pull request.
+- The owner of this fork approves every text before it is sent there.

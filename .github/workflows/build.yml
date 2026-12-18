@@ -31,7 +31,7 @@ jobs:
 
       - name: Run tests
         run: |
-          pip install pytest
+          pip install -r requirements-dev.txt
           python -m pytest
 
       # Build the folder version used by both the ZIP and the installer.

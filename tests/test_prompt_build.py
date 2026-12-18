@@ -48,7 +48,7 @@ def test_a_panel_script_names_every_label_the_app_replaces() -> None:
     assert all(f"<{name}>" in system_prompt() for name in labels.SLOTS)
 
 
-@pytest.mark.xfail(strict=True, reason="defect 21 in CLAUDE.md")
+@pytest.mark.xfail(strict=True, reason="a defect in CLAUDE.md")
 @pytest.mark.parametrize("comic_type", COMIC_TYPES)
 def test_labels_are_named_only_where_they_are_explained(comic_type: str) -> None:
     story = system_prompt(comic_type, style="story")

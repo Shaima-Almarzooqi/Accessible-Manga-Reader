@@ -8,71 +8,39 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 ### Added
 
-- API keys can stay in environment variables, such as `GEMINI_API_KEY` or `ANTHROPIC_API_KEY`. The app uses
-  the variable when no key is saved for the service, and the key list in Settings says so.
-- Together is one of the endpoint presets.
+- API keys can come from environment variables, such as `GEMINI_API_KEY`.
+- The app can be translated: a folder in `locale/` per language.
+- Together as an endpoint preset.
 
 ### Changed
 
-- The app can be translated without touching the code: every sentence is in `locale/en/`. A folder for another
-  language is used when Windows speaks that language. `README.md` says how.
-- API keys entered in Settings are kept in the Windows Credential Manager instead of readable in the settings
-  file. Keys that are in the file move there the first time this version starts. After that an older version
-  no longer finds them.
+- API keys move from the settings file to the Windows Credential Manager. Older versions do not find them there.
+- Some Alt letters, so that each does one thing in its window.
 
 ### Fixed
 
-- Claude reads books with a character bank. The reference pictures were sent under a false name, and Claude
-  refuses a request for that, so a run stopped at the first picture that was saved.
-- Closing Settings with an empty library no longer says to select a book first. Every new reader met this,
-  since Settings is where the API key goes.
-- Refresh model list works for a service that answers with a bare list, as Together does. Models that draw,
-  speak or sort are left out when the service says so, and so are models that take no images.
-- Every service is treated alike when something goes wrong. An overloaded service and an empty answer are
-  asked again everywhere; before, that depended on the service, so a run could stop where another went on.
-- When a model answers with something else than a script, such as that it sees no image, the reader hears what
-  it said. The whole answer is in the detailed log. Before, such pages "could not be parsed".
-- The character bank knows people by name in every script. A name without Latin letters, such as an Arabic or
-  Japanese one, was added again after every request, with another paid request for pictures each time.
-- "The man" and "the old man" stay two people, and so do the Governor and the Governor's daughter. Only a real
-  name is recognised by a part of it.
-- Renaming a series in Settings keeps its reference pictures and its books. The pictures were deleted and the
-  books went on looking for the old name. A name that another series has is refused instead of replacing it.
-- In a series with more than twelve people, the reference pictures of whoever was on the last pages go along.
-  Those of the first twelve in the bank went, whoever the scene was about.
-- Somebody whose name comes out is no longer also kept in the notes under the old description.
-- The words a model chose for its labels are used when it separates them with an Arabic or Japanese comma.
-- A file name with a long number in it no longer hangs the app: 24 digits took 3 seconds, and every one more
-  twice as long.
-- Pages are saved as soon as they come back. Before, stopping while a missing page or reference pictures were
-  being asked for threw away a batch that was already paid for.
-- The pause between requests is kept after an answer that could not be read, since the service counts that
-  request too.
-- Messages name the service they are about. One of your own was always called OpenAI, with advice about
-  buying credit there.
+- Claude reads books with a character bank.
+- The bank recognises names in every script; Arabic and Japanese names were added again after every request.
+- "The man" and "the old man" are no longer one person.
+- Somebody whose name comes out is no longer listed twice.
+- In a big cast, the reference pictures of whoever was on the last pages are sent.
+- Renaming a series keeps its pictures and books.
+- Pages are saved as soon as they come back.
+- Every service is asked again when it is overloaded or answers nothing.
+- The pause between requests also follows an answer that could not be read.
+- When a model answers with something else than a script, you hear what it said.
+- Messages name the right service; one of your own was called OpenAI.
+- Refresh model list works with Together, and leaves out models that say they cannot see.
+- Closing Settings with an empty library no longer asks to select a book.
+- A long number in a file name no longer hangs the app.
 
 ### Development
 
-- `python check.py` runs every check: layout and lint with ruff, types with mypy, tests with pytest. It
-  replaces `run_tests.py` and also runs on GitHub for every push and pull request.
-- Development tools are pinned in `requirements-dev.txt`; their settings are in `pyproject.toml`.
-- The tests no longer read or write the reader's own books and settings.
-- The tests are split per module, and every window is opened and checked for names and working keys. No test
-  can put a window on the screen.
-- Services, models and languages are data files in `data/` instead of code. Adding a model is one line there.
-- The prompts are text files in `data/prompts/`, with the reason for a rule beside it. Models still get the
-  same text, word for word.
-- Reading a book was one function of 400 lines. It is a package now, `core/reading`, with a module for the run,
-  the batches, the character bank and the reference pictures. The bank itself is `core/series`.
-- The three service clients are one, with a small part per protocol. A service that speaks a known protocol is
-  data: its name, address and the names of its models.
-- `quality/` measures how well a model reads a comic, on public-domain pages with known answers.
-  `quality/README.md` reports which models we tried and how they did.
-- The packaged app tests itself with `--self-test=report.json`, starting included. The build runs it, and a
-  reader whose copy misbehaves can send the report.
-- Golden files hold what the app sends to a model, word for word, so a refactor cannot change it unnoticed.
-- All code has one layout, made by ruff.
-- `CLAUDE.md` describes the architecture, the rules and the steps of the refactor.
+- `python check.py` runs every check, also on GitHub.
+- `core/services`, `core/prompts`, `core/reading` and `core/series` replace the largest modules.
+- Models, services, languages and prompts are in `data/`, sentences in `locale/`.
+- The packaged app tests itself: `--self-test=report.json`.
+- `quality/` measures how well a model reads a comic.
 
 ## 1.1.0
 

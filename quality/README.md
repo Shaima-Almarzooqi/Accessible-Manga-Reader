@@ -1,25 +1,14 @@
 # How well models read a comic
 
-A reader who cannot see the page cannot tell when a model is wrong. So we measure it: two books, pages
-whose every line we wrote down beforehand with the person who says it, and a count of what each model
-made of them. All figures below are from 18 December 2026.
+Two books with pages whose every line and speaker we wrote down beforehand. Measured on 18 December 2026.
 
-## In short
+- Copying the words is solved. Knowing who speaks is not: 70% at best on a hard page, mostly about half.
+- A cast list, five lines about who is in the story, helps more than a better model. It took Claude Haiku 5.5
+  from 58% to 93%, for about 30 dollar cents per hundred pages.
+- More thinking helps some models and ruins others.
+- An easy page proves nothing: GLM-5.3-Flash did well on one and worst on the other.
 
-- **Copying the words is solved.** Nearly every model copies the lettering almost perfectly.
-- **Knowing who speaks is not.** On a page with four men in suits the best model without help named the
-  right person in 70% of the lines, most named about half.
-- **A cast list helps more than a better model.** Five lines about who is in the story took Claude
-  Haiku 5.5, the cheapest Claude, from 58% to 93%: as good as anything we tried, for about 30 dollar
-  cents per hundred pages.
-- **Thinking harder is no remedy.** Some models gain, some lose, and some think until nothing is left to
-  answer with. The best setting differs per model.
-- **An easy page proves nothing.** GLM-5.3-Flash was among the best on the easy book and the worst on the
-  hard one.
-
-## Which models we used
-
-These exact models, and no others. Claude directly from Anthropic, the rest from Together.
+## Models
 
 | Name here | Model | Service |
 | --- | --- | --- |
@@ -38,17 +27,15 @@ These exact models, and no others. Claude directly from Anthropic, the rest from
 | Step 5 | `stepfun-ai/Step-5` | Together |
 | Qwen3.5 9B | `Qwen/Qwen3.5-9B` | Together |
 
-Not tried: Gemini, which the app recommends, and the models of OpenAI. `zai-org/GLM-5.3` without
-"Flash" cannot see images.
+Not tried: Gemini and OpenAI. `zai-org/GLM-5.3` without "Flash" cannot see.
 
 ## The hard book
 
-*Crime Does Not Pay* 88 (1950), two pages, 28 lines, five speakers. Their names must be worked out from
-what they say to each other, and one is a trap: "Alan" is the doctor, not the detective. Three rounds per
-row, so 84 lines. Our short prompt (`prompt.txt`), pages in colour at 1568 pixels.
+*Crime Does Not Pay* 88 (1950): two pages, 28 lines, five speakers whose names must be worked out from the
+talk. Three rounds, our short prompt (`prompt.txt`), colour, 1568 pixels.
 
-*Right*: the label fits that person, by name or by looks. *Misnamed*: the right person under another's
-name. *Vague*: "man in hat". *Wrong*: somebody else. Cost is per hundred pages.
+*Right*: fits the person by name or looks. *Misnamed*: the right person, another's name. *Vague*: "man in
+hat". *Wrong*: somebody else. Cost per hundred pages; "about" is the cost without the cast list.
 
 | Model | Effort | Cast list | Right | Misnamed | Vague | Wrong | Missing | Cost |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -76,17 +63,11 @@ name. *Vague*: "man in hat". *Wrong*: somebody else. Cost is per hundred pages.
 | GLM-5.3-Flash | high | no | 39% | 6 | 9 | 8 | 28 | $0.58 |
 | GLM-5.3-Flash | default | either | 0% | 0 | 0 | 0 | 84 | $0.84 |
 
-A cost with "about" is that of the same model without the cast list. Twenty-eight lines missing means
-that one round of three came back empty: the model had spent its 32,000 tokens thinking.
-GLM-5.3-Flash did that in every round at its default setting.
-
-Colour against grey, without cast list, low effort: Haiku 44% against 36%, Sonnet 50% against 48%. A small
-gain in the expected direction, too small to lean on.
+28 missing is one round of three without an answer: all 32,000 tokens went to thinking.
 
 ## The easy book
 
-*My Secret Marriage* 8 (1954), two pages in grey, 22 lines. Two leads who look nothing alike, a waiter, and
-two drivers told apart only by hat and cap. Two or three rounds per row.
+*My Secret Marriage* 8 (1954): two pages in grey, 22 lines. Two or three rounds.
 
 | Model | Effort | Prompt | Right | Word for word |
 | --- | --- | --- | --- | --- |
@@ -110,27 +91,17 @@ two drivers told apart only by hat and cap. Two or three rounds per row.
 | Qwen3.5 9B | default | short | 27% | 39% |
 | Hy4 | default | short | 0% | 0% |
 
-Sending the page at its full 1680 x 2502 pixels instead of 1568 high made no visible difference here.
+The descriptions are not in this score. An unknown woman in the foreground became the heroine in 8 of 8
+scripts of DeepSeek, 7 of 8 of Muse Spark and 7 of 19 of Haiku; never with Sonnet (14) or glimpse (6).
 
-One thing this score does not count: an unknown dark-haired woman watches the couple from the foreground.
-Sonnet always saw a stranger (14 of 14 scripts), glimpse too (6 of 6), GLM-5.3-Flash nearly always (7 of 8),
-Kimi more often than not (5 of 8). Haiku turned her into the heroine in 7 of 19 scripts, Muse Spark in 7
-of 8, DeepSeek in 8 of 8.
-That is a different story, so the description needs a check of its own.
+## Limits
 
-## How far this goes
-
-Two books and four pages, all American and from the fifties. Manga is not in it. Differences of a few
-percent are chance: the same model on the same pages varies that much between rounds. Our cast list was
-written by somebody who had read the pages, and says outright that the doctor is called Alan; a list made
-from a fan page or by a reader will be less exact. The known lines were written down before the first
-script was read. One line per book was left out because the drawing itself does not settle who speaks.
+Four American pages from the fifties, no manga. A few percent is chance. Our cast list was written by
+somebody who had read the pages.
 
 ## Do it again
 
     set ANTHROPIC_API_KEY=...
-    set TOGETHER_API_KEY=...
     python -m quality.run crime claude-haiku-5-5 --effort medium --cast --rounds 3
 
-The scripts land in `quality/out/`, which stays out of git. A new book is a file in `books/`: its pages, its
-people, and every line with its speaker. The pages themselves are fetched from the Internet Archive.
+Scripts land in `quality/out/`. A new book is a file in `books/`.
