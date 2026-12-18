@@ -25,8 +25,9 @@ class Pages:
         self.book, self.settings = window.book, window.settings
         self.field = field
         self.labels = self._labels_wanted()
-        page = min(max(1, self.book.last_page), max(1, self.book.page_count))
-        self._show_as(self.settings["reader_view"], Place(page))
+        self._show_as(
+            self.settings["reader_view"], Place(self.book.last_page, self.book.last_panel)
+        )
         if isinstance(self.view, WholeBook):
             self._put_caret(min(self.book.last_position, field.GetLastPosition()))
 
@@ -34,9 +35,15 @@ class Pages:
         return bool(library.show_panel_labels_for(self.book, self.settings["show_panel_labels"]))
 
     def reload(self) -> None:
-        """Take the text from the book again, and show the same page of it."""
+        """Take the text from the book again. The reader stays at the same line, or goes to the
+        start of the page when it is another text now."""
+        old, here, caret = self.view, self.here, self.field.GetInsertionPoint()
         self.labels = self._labels_wanted()
-        self._show_as(self.mode, Place(self.here.page))
+        self._show_as(self.mode, here)
+        if not self.view.same_page(old, here.page):
+            self._go(Place(here.page))
+        elif isinstance(self.view, WholeBook) and isinstance(old, WholeBook):
+            self._put_caret(caret + self.view.starts[here.page] - old.starts[here.page])
 
     def _show_as(self, mode: str, place: Place) -> None:
         self.mode = mode
@@ -44,7 +51,7 @@ class Pages:
         if isinstance(self.view, WholeBook):
             self.field.SetValue(self.view.text(place))
             self.window.SetTitle(self._title())
-        self._go(place)
+        self._go(self.view.nearest(place))
 
     def _title(self, header: str = "") -> str:
         where = f" ({header})" if header else ""
@@ -77,11 +84,9 @@ class Pages:
 
     def leave(self) -> None:
         """Keep the place with the book, for the next time."""
-        self.book.last_page = self.here.page
+        self.book.last_page, self.book.last_panel = self.here
         if isinstance(self.view, WholeBook):
             self.book.last_position = self.field.GetInsertionPoint()
-        else:
-            self.book.last_panel = self.here.panel
 
     # Moving.
 
@@ -126,15 +131,12 @@ class Pages:
         dialog.Destroy()
         if not wanted:
             return
-        text = self.view.text(self.here).lower()
-        place = text.find(wanted.lower(), self.field.GetInsertionPoint() + 1)
-        if place < 0:
-            place = text.find(wanted.lower())
-        if place < 0:
+        found = self.view.find(wanted, after=self.field.GetInsertionPoint())
+        if not found:
             tell(self.window, tr("reader-was-not-found", needle=wanted), title)
             return
-        self._put_caret(place)
-        self.field.SetSelection(place, place + len(wanted))
+        self._put_caret(found[0])
+        self.field.SetSelection(*found)
 
     # Another way to show it.
 

@@ -507,3 +507,42 @@ def test_the_export_button_offers_what_the_menu_does(
     button(frame, "Export...")
     submenu = command(frame, "Export").GetSubMenu()
     assert offered == [item.GetItemLabelText() for item in submenu.GetMenuItems()]
+
+
+# Defects.
+
+
+def test_it_opens_at_the_panel_where_it_was_closed(open_reader: OpenReader, book: Any) -> None:
+    frame = open_reader("panel")
+    choose(frame, "First page")
+    choose(frame, NEXT)
+    button(frame, "Close")
+    assert line(open_reader("panel")) == "Page 1 of 4, panel 2 of 2, bottom left"
+
+
+def test_letters_outside_the_basic_plane_do_not_shift_the_pages(
+    open_reader: OpenReader, book: Any
+) -> None:
+    """Windows counts such a letter as two."""
+    book.scripts[1] = "Panel 1 (top): \U0001f3b5\U0001f3b5\U0001f3b5 A song."
+    frame = open_reader()
+    choose(frame, NEXT)
+    assert line(frame) == "Page 2 of 4"
+    text = field(frame)
+    assert text.GetRange(text.GetInsertionPoint(), text.GetInsertionPoint() + 6) == "Page 2"
+
+
+def test_reading_goes_on_at_the_same_line_when_other_pages_were_read_again(
+    open_reader: OpenReader, book: Any, runs: Runs, reprocess: Callable[..., list[int]]
+) -> None:
+    frame = open_reader()
+    reprocess(SCOPE_RANGE, [1])
+    choose(frame, AGAIN)
+    choose(frame, "Last page")
+    choose(frame, PREVIOUS)
+    text = field(frame)
+    text.SetInsertionPoint(text.GetInsertionPoint() + len("Page 3 of 4\n") + 3)
+    assert line(frame) == "Panel 1 (top): A street."
+    book.scripts[1] = "Panel 1 (top): Something much longer than it was before."
+    runs.finish()
+    assert line(frame) == "Panel 1 (top): A street."

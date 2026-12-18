@@ -1,5 +1,6 @@
 """A book as text to go through: whole, a page at a time or a panel at a time."""
 
+import re
 from typing import TYPE_CHECKING, NamedTuple
 
 from .prompts import panel_position, split_panels, strip_panel_labels
@@ -12,6 +13,11 @@ if TYPE_CHECKING:
 class Place(NamedTuple):
     page: int
     panel: int = 0
+
+
+def width(text: str) -> int:
+    """How many places a text takes in a window. Windows counts a sign such as an emoji as two."""
+    return len(text.encode("utf-16-le", "surrogatepass")) // 2
 
 
 class View:
@@ -37,6 +43,13 @@ class View:
     def text(self, place: Place) -> str:
         raise NotImplementedError
 
+    def nearest(self, place: Place) -> Place:
+        """This place, or the nearest there is. A book can have lost pages or panels."""
+        return Place(max(1, min(place.page, self.page_count)))
+
+    def same_page(self, other: "View", page: int) -> bool:
+        return self.labels == other.labels and self._scripts.get(page) == other._scripts.get(page)
+
     def after(self, place: Place) -> Place | None:
         return Place(place.page + 1) if place.page < self.page_count else None
 
@@ -54,14 +67,14 @@ class View:
 
 
 class WholeBook(View):
-    """One long text. starts has where each page begins in it."""
+    """One long text. starts has where each page begins in it, counted as a window does."""
 
     def __init__(self, book: "Book", labels: bool) -> None:
         super().__init__(book, labels)
         pieces = [f"{self.title}\n"] if self.title else []
         self.starts = {}
         for page, script in self._scripts.items():
-            self.starts[page] = sum(len(piece) + 1 for piece in pieces)
+            self.starts[page] = sum(width(piece) + 1 for piece in pieces)
             pieces.append(f"{self._page_header(page)}\n{self._clean(script)}\n")
         self._text = "\n".join(pieces)
 
@@ -70,6 +83,17 @@ class WholeBook(View):
 
     def page_at(self, offset: int) -> int:
         return max((page for page, start in self.starts.items() if start <= offset), default=1)
+
+    def find(self, wanted: str, after: int) -> tuple[int, int] | None:
+        """Where it starts and ends: the next one, or else the first in the book."""
+        words = re.compile(re.escape(wanted), re.IGNORECASE)
+        before = self._text.encode("utf-16-le", "surrogatepass")[: 2 * after]
+        here = len(before.decode("utf-16-le", "surrogatepass"))
+        match = words.search(self._text, here + 1) or words.search(self._text)
+        if not match:
+            return None
+        start = width(self._text[: match.start()])
+        return start, start + width(match[0])
 
 
 class PageAtATime(View):
@@ -82,6 +106,10 @@ class PageAtATime(View):
 
 
 class PanelAtATime(View):
+    def nearest(self, place: Place) -> Place:
+        page = super().nearest(place).page
+        return Place(page, min(place.panel, len(self._panels(page)) - 1))
+
     def header(self, place: Place) -> str:
         panels = self._panels(place.page)
         header = tr(

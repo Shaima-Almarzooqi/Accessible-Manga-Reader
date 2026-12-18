@@ -84,3 +84,15 @@ def test_a_view_does_not_change_while_pages_are_read_again(book: Any) -> None:
     view = PageAtATime(book, labels=True)
     book.scripts.clear()
     assert "A door." in view.text(Place(1))
+
+
+def test_finding_counts_as_a_window_does(book: Any) -> None:
+    book.title, book.scripts = "", {1: "\U0001f3b5 A door. A DOOR.", 3: "Door?"}
+    view = WholeBook(book, labels=True)
+    first = view.starts[1] + len("Page 1 of 3\n") + 2 + len(" A ")
+    assert view.find("door", after=0) == (first, first + 4)
+    assert view.find("door", after=first) == (first + 8, first + 12)
+    last = view.starts[3] + len("Page 3 of 3\n")
+    assert view.find("door?", after=0) == (last, last + 5)
+    assert view.find("door", after=last) == (first, first + 4)
+    assert view.find("window", after=0) is None
