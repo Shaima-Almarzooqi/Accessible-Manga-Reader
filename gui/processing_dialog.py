@@ -32,7 +32,6 @@ from core import jobs, library, processor, prompts
 from . import appicon
 from . import keys as keyhelp
 
-
 STYLE_NAMES = {
     "panel": "panel-by-panel description",
     "story": "continuous story narration",

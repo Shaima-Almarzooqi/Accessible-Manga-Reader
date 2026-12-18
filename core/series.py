@@ -229,7 +229,7 @@ def blank_series(name):
 def load_series(name):
     """One series bank, or an empty one if it has never been saved."""
     try:
-        with open(_record_path(name), "r", encoding="utf-8") as handle:
+        with open(_record_path(name), encoding="utf-8") as handle:
             record = json.load(handle)
     except (OSError, ValueError):
         return blank_series(name)
@@ -289,7 +289,7 @@ def list_series():
         if not os.path.exists(path):
             continue
         try:
-            with open(path, "r", encoding="utf-8") as handle:
+            with open(path, encoding="utf-8") as handle:
                 record = json.load(handle)
         except (OSError, ValueError):
             continue
@@ -470,9 +470,11 @@ _SENTENCE = re.compile(r"[.!?;]")
 # which costs nothing -- the notes block is a list, so stray prose in
 # it is rare, and a wrong entry is shown to the reader before it is
 # used anywhere.
-_CLAUSE_OPENERS = frozenset("and but or so then while although because which who that".split())
+_CLAUSE_OPENERS = frozenset(
+    "and but or so then while although because which who that".split()  # noqa: SIM905
+)
 _SENTENCE_SUBJECTS = frozenset(
-    "i he she it we they you this that there here after when before if as once meanwhile".split()
+    "i he she it we they you this that there here after when before if as once meanwhile".split()  # noqa: SIM905
 )
 
 
@@ -498,7 +500,7 @@ def notes_from_text(text):
         if match is None:
             continue
         name = match.group(1).strip()
-        if not name or name.upper() == name and len(name.split()) > 4:
+        if not name or (name.upper() == name and len(name.split()) > 4):
             continue
         found.append((name, match.group(2).strip()))
     return found

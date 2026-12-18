@@ -203,9 +203,9 @@ class ReprocessDialog(wx.Dialog):
     def _on_char_hook(self, event):
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.EndModal(wx.ID_CANCEL)
-        elif keyhelp.activate_focused_button(event, wx.Window.FindFocus()):
-            return
-        elif keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
+        elif keyhelp.activate_focused_button(
+            event, wx.Window.FindFocus()
+        ) or keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
             return
         else:
             event.Skip()

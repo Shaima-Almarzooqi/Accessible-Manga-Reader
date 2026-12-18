@@ -173,9 +173,8 @@ def failure(area, event, error, **fields):
         return
     write(area, event, error=type(error).__name__, detail=str(error)[:300], **fields)
     try:
-        with _lock:
-            with open(_path, "a", encoding="utf-8") as handle:
-                handle.write(redact(traceback.format_exc()))
-                handle.write("\n")
+        with _lock, open(_path, "a", encoding="utf-8") as handle:
+            handle.write(redact(traceback.format_exc()))
+            handle.write("\n")
     except Exception:
         pass

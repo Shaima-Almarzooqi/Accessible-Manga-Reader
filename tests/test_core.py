@@ -15,10 +15,10 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
-import subprocess
 import unittest
 import zipfile
 
@@ -410,6 +410,7 @@ class TestProviderClients(unittest.TestCase):
 
     def test_gemini_payload_structure(self):
         import tempfile
+
         from core import api_client
 
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
@@ -773,6 +774,7 @@ Panel 3: Silent. Aiko turns away."""
 class TestOpenAIClient(unittest.TestCase):
     def test_payload_structure(self):
         import tempfile
+
         from core import api_client
 
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
@@ -1929,7 +1931,6 @@ class TestCheckingTheKeys(unittest.TestCase):
     """
 
     def _fake(self, **answers):
-        from core import api_client
 
         def fetch(service, api_key, base_url=""):
             outcome = answers[api_key]
@@ -2163,7 +2164,7 @@ class TestFinishedReading(unittest.TestCase):
         # It lives in a file of its own precisely so that a whole-file
         # save of book.json cannot carry a stale value over it.
         library.set_finished(self._reload(), True)
-        with open(os.path.join(self.workspace, "book.json"), "r", encoding="utf-8") as f:
+        with open(os.path.join(self.workspace, "book.json"), encoding="utf-8") as f:
             self.assertNotIn("finished", json.load(f))
 
     def test_a_stale_copy_saving_does_not_clear_the_mark(self):
@@ -2971,7 +2972,9 @@ class TestAudioKeyRotation(unittest.TestCase):
     stuck to one key and waited it out while other keys sat idle."""
 
     def _limited(self, working=("k3",)):
-        import urllib.error, io, json as _json
+        import io
+        import json as _json
+        import urllib.error
 
         tried = []
 
@@ -3153,6 +3156,7 @@ class TestOpenAICompatibleServices(unittest.TestCase):
 
     def test_openrouter_payload_is_openai_shaped(self):
         import tempfile
+
         from core import api_client
 
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
@@ -3349,6 +3353,7 @@ class TestLanguageSetting(unittest.TestCase):
 class TestAnthropicRestClient(unittest.TestCase):
     def test_payload_shape(self):
         import tempfile
+
         from core import api_client
 
         with tempfile.NamedTemporaryFile(suffix=".jpg", delete=False) as f:
@@ -4182,7 +4187,8 @@ class TestMergedBatchRecovery(unittest.TestCase):
 
     def _run_with(self, responses):
         """Run process_book against a client returning canned responses."""
-        from core import api_client, processor as proc
+        from core import api_client
+        from core import processor as proc
 
         calls = []
 
@@ -4808,6 +4814,7 @@ class TestArrowKeyHandling(unittest.TestCase):
 
     def test_a_radio_box_child_is_recognised_by_its_parent(self):
         from unittest import mock
+
         import wx
 
         box = mock.MagicMock(spec=wx.RadioBox)
@@ -4818,6 +4825,7 @@ class TestArrowKeyHandling(unittest.TestCase):
 
     def test_the_radio_box_itself_is_still_recognised(self):
         from unittest import mock
+
         import wx
 
         box = mock.MagicMock(spec=wx.RadioBox)
@@ -4837,6 +4845,7 @@ class TestArrowKeyHandling(unittest.TestCase):
         # Only composite controls are looked for up the chain: walking
         # up for a notebook would let arrows move focus inside a tab.
         from unittest import mock
+
         import wx
 
         notebook = mock.MagicMock(spec=wx.Notebook)
@@ -5022,9 +5031,10 @@ class TestSpeech(unittest.TestCase):
 
     @unittest.skipUnless(MP3_SUPPORT, "lameenc not installed")
     def test_cancelled_gemini_export_can_save_completed_audio(self):
-        import core.tts as module
         import threading
         import time as _time
+
+        import core.tts as module
 
         cancelled = threading.Event()
         real_split = module.split_for_speech
@@ -5062,9 +5072,10 @@ class TestSpeech(unittest.TestCase):
         self.assertTrue(head.startswith(b"ID3") or head[0] == 0xFF)
 
     def test_cancelled_gemini_export_can_still_discard_completed_audio(self):
-        import core.tts as module
         import threading
         import time as _time
+
+        import core.tts as module
 
         cancelled = threading.Event()
         real_split = module.split_for_speech
@@ -5277,7 +5288,8 @@ class TestSpeech(unittest.TestCase):
         self.assertEqual(len(attempts), 3)
 
     def test_the_services_own_retry_delay_is_used(self):
-        import io, urllib.error
+        import io
+        import urllib.error
 
         body = io.BytesIO(
             json.dumps(
@@ -5297,7 +5309,8 @@ class TestSpeech(unittest.TestCase):
         self.assertEqual(self.tts.retry_delay_from(error), 37)
 
     def test_a_missing_retry_delay_is_tolerated(self):
-        import io, urllib.error
+        import io
+        import urllib.error
 
         error = urllib.error.HTTPError("u", 429, "x", {}, io.BytesIO(b"not json"))
         self.assertIsNone(self.tts.retry_delay_from(error))
@@ -5332,7 +5345,9 @@ class TestSpeech(unittest.TestCase):
         # A per-minute limit is worth waiting out. A daily one will not
         # clear until it resets, so trying for several minutes and then
         # failing anyway is worse than saying so at once.
-        import urllib.error, io, json as _json
+        import io
+        import json as _json
+        import urllib.error
 
         body = _json.dumps(
             {
@@ -5360,7 +5375,9 @@ class TestSpeech(unittest.TestCase):
         self.assertNotIn("quota", message.lower())
 
     def test_the_quota_that_ran_out_is_named(self):
-        import urllib.error, io, json as _json
+        import io
+        import json as _json
+        import urllib.error
 
         body = _json.dumps(
             {
@@ -5382,8 +5399,9 @@ class TestSpeech(unittest.TestCase):
     def test_requests_are_spaced_apart(self):
         # Firing as fast as possible is what earns a refusal on a free
         # allowance of a few requests a minute.
-        import core.tts as module
         import time as _time
+
+        import core.tts as module
 
         stubbed = module._wait
         module._wait = self._real_wait  # this test needs real time
@@ -5492,7 +5510,6 @@ class TestTimeRemaining(unittest.TestCase):
     """
 
     def setUp(self):
-        import importlib.util
 
         # The window itself needs wx; the wording does not, so it is
         # loaded on its own.
@@ -5858,6 +5875,7 @@ class TestKokoroAudio(unittest.TestCase):
     @unittest.skipUnless(WX_AVAILABLE, "wxPython not installed")
     def test_sample_button_activation_includes_enter_and_space(self):
         import wx
+
         from gui import audio_dialog
 
         for key in (wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER, wx.WXK_SPACE):
@@ -6102,7 +6120,8 @@ class TestAppendImagePages(unittest.TestCase):
         old = os.environ.get("APPDATA")
         os.environ["APPDATA"] = appdata
         try:
-            from core import config, extract as ex
+            from core import config
+            from core import extract as ex
 
             source = "orig1.png|orig2.png"
             book_id = ex.book_id_for_source(source)

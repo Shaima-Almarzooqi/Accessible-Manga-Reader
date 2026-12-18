@@ -19,7 +19,6 @@ exponential backoff, polling cancel_check between waits.
 
 import base64
 import functools
-import json
 import re
 import time
 

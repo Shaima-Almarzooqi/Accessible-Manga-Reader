@@ -36,14 +36,12 @@ import wx
 
 from core import config, extract, html_export, jobs, library, prompts
 
-from . import appicon
+from . import appicon, export_menu
+from . import keys as keyhelp
 from .ask_dialog import AskDialog
 from .html_view import show_html_view
 from .processing_dialog import prepare_script_style, start_processing
-from . import export_menu
-from .reprocess_dialog import ReprocessDialog, SCOPE_WHOLE_BOOK
-
-from . import keys as keyhelp
+from .reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
 
 PAGE_MARKER_RE = re.compile(r"^Page (\d+) of \d+$", re.MULTILINE)
 

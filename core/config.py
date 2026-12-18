@@ -484,7 +484,7 @@ def _migrate(saved):
 def load_settings():
     settings = dict(DEFAULT_SETTINGS)
     try:
-        with open(settings_path(), "r", encoding="utf-8") as f:
+        with open(settings_path(), encoding="utf-8") as f:
             saved = json.load(f)
         if isinstance(saved, dict):
             saved = _migrate(saved)

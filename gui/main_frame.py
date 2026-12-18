@@ -11,18 +11,15 @@ import webbrowser
 
 import wx
 
-from core import config, diagnostics, extract, install, jobs, library, series, updates
-from . import appicon
-from . import character_bank
-from . import reading_options
+from core import config, diagnostics, extract, install, jobs, library, updates
+
+from . import appicon, character_bank, export_menu, manual, reading_options
+from . import keys as keyhelp
 from .html_view import show_html_view
 from .processing_dialog import prepare_script_style, start_processing
-from . import export_menu
-from .reprocess_dialog import ReprocessDialog, SCOPE_WHOLE_BOOK
 from .reader_frame import ReaderFrame
+from .reprocess_dialog import SCOPE_WHOLE_BOOK, ReprocessDialog
 from .settings_dialog import SettingsDialog
-from . import keys as keyhelp
-from . import manual
 
 PROJECT_URL = "https://github.com/Shaima-Almarzooqi/Accessible-Manga-Reader"
 ISSUES_URL = PROJECT_URL + "/issues"

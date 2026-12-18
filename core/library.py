@@ -123,7 +123,7 @@ class Book:
     def load(cls, workspace):
         book = cls(workspace)
         try:
-            with open(book.meta_path, "r", encoding="utf-8") as f:
+            with open(book.meta_path, encoding="utf-8") as f:
                 data = json.load(f)
             book.title = data.get("title", "")
             book.source = data.get("source", "")

@@ -13,7 +13,6 @@ import wx
 
 from core import export, tts
 
-
 # Accelerators kept from when these were separate Book menu items, so
 # they still work for anyone used to them.
 _SHORTCUTS = {".txt": "\tCtrl+E", ".html": "\tCtrl+Shift+E"}

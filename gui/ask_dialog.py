@@ -11,11 +11,10 @@ import threading
 
 import wx
 
-from core import ask, api_client
-
-from .html_view import make_web_view
+from core import api_client, ask
 
 from . import keys as keyhelp
+from .html_view import make_web_view
 
 
 class AskDialog(wx.Dialog):

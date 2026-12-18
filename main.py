@@ -27,6 +27,7 @@ def main():
     # Kept below the diagnostic route so a packaged PDF smoke test does
     # not initialize the GUI or need an interactive desktop.
     import wx
+
     from gui.main_frame import MainFrame
 
     app = wx.App()

@@ -28,7 +28,6 @@ import wx
 from core import api_client, config, diagnostics, series
 
 from . import character_bank
-
 from . import keys as keyhelp
 
 

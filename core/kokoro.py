@@ -18,7 +18,6 @@ import urllib.request
 
 from . import config
 
-
 MODEL_VERSION = "1.0"
 MODEL_DIRECTORY = "v1.0"
 MODEL_DOWNLOAD_BYTES = 205_679_185
@@ -268,7 +267,7 @@ def models_ready(directory=None, assets=MODEL_ASSETS):
     """Whether both verified model files are ready for inference."""
     directory = model_dir(directory)
     try:
-        with open(_manifest_path(directory), "r", encoding="utf-8") as handle:
+        with open(_manifest_path(directory), encoding="utf-8") as handle:
             manifest = json.load(handle)
     except (OSError, ValueError):
         return False
@@ -382,7 +381,7 @@ def load_engine(directory=None):
     if not models_ready(directory):
         raise KokoroError("Kokoro's model files have not been downloaded yet.")
     with _ENGINE_LOCK:
-        if _ENGINE is not None and _ENGINE_PATHS == paths:
+        if _ENGINE is not None and paths == _ENGINE_PATHS:
             return _ENGINE
         try:
             import onnxruntime as runtime
