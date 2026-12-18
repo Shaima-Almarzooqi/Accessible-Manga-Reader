@@ -29,7 +29,7 @@ def test_somebody_is_found_by_any_part_of_the_name(name: str) -> None:
     assert found(bank("Mira Alcott", "Dorian Vale"), name) == "Dorian Vale"
 
 
-@pytest.mark.parametrize("name", ["Marlow", "", "?", "Dorian Gray"])
+@pytest.mark.parametrize("name", ["Marlow", "", "?", "'", "Dorian Gray"])
 def test_a_name_that_fits_nobody_is_nobody(name: str) -> None:
     assert found(bank("Dorian Vale"), name) is None
 
@@ -59,6 +59,8 @@ def test_one_person_in_any_script(one: str, other: str) -> None:
     [
         ("The man", "The old man"),
         ("The Governor", "The Governor's daughter"),
+        ("The Governor", "The Governor’s Daughter"),
+        ("Guard with a scar", "Guard"),
         ("Guard", "Guard 2"),
         ("Man met hoed", "Man met hoed en baard"),
         ("الرجل ذو القبعة", "الرجل ذو القبعة الحمراء"),  # the man with the hat, the red hat

@@ -165,9 +165,7 @@ def rename_series(name: str, new_name: str) -> None:
     record = load_series(name)
     old, new = _file(name).parent, _file(new_name).parent
     if old != new:
-        if new.exists():
-            raise FileExistsError(new)
-        old.rename(new)
+        old.rename(new)  # Windows refuses when there is one
     record["name"] = new_name
     save_series(record)
 
