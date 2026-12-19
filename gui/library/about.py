@@ -10,8 +10,6 @@ from gui.contact_dialog import ContactDialog
 from gui.html_view import show_html_view
 from gui.messages import tell
 
-PROJECT_URL = "https://github.com/Shaima-Almarzooqi/Accessible-Manga-Reader"
-
 
 def show_manual(parent: wx.Window) -> None:
     title = tr("library-user-manual-of", app_name=config.APP_NAME)
@@ -19,11 +17,11 @@ def show_manual(parent: wx.Window) -> None:
 
 
 def visit_project() -> None:
-    webbrowser.open(PROJECT_URL)
+    webbrowser.open(config.PROJECT_URL)
 
 
 def report_problem() -> None:
-    webbrowser.open(f"{PROJECT_URL}/issues")
+    webbrowser.open(f"{config.PROJECT_URL}/issues")
 
 
 def show_contact(parent: wx.Window) -> None:

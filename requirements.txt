@@ -1,3 +1,6 @@
+# Exactly which version of each, and of what they need themselves.
+-c constraints.txt
+
 wxpython>=4.2
 requests>=2.31
 pillow>=10.1

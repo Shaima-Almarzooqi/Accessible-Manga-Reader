@@ -26,13 +26,17 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pyinstaller
+          pip install -r requirements.txt pyinstaller
 
       - name: Run tests
         run: |
           pip install -r requirements-dev.txt
           python -m pytest
+
+      # The app looks there for updates, and sends readers with a problem there.
+      - name: Say which project this is built in
+        shell: pwsh
+        run: Set-Content data/project.txt "${{ github.repository }}"
 
       # Build the folder version used by both the ZIP and the installer.
       # --noupx: never UPX-compress. UPX slows startup and is a strong
@@ -96,6 +100,7 @@ jobs:
           & $compiler `
             /DArchName=${{ matrix.arch }} `
             /DAppVersion=$appVersion `
+            /DProject=${{ github.repository }} `
             installer.iss
         shell: pwsh
 

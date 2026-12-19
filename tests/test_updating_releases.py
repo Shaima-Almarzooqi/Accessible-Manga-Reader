@@ -1,10 +1,11 @@
 """Which release on GitHub is newer than this copy."""
 
+import re
 from typing import Any
 
 import pytest
 
-from core import updating
+from core import config, updating
 from core.updating.releases import Asset, newest_release
 
 
@@ -62,6 +63,13 @@ def test_an_answer_of_another_shape_holds_no_update(answer: Any) -> None:
 
 def test_a_current_version_that_cannot_be_read_gets_no_update() -> None:
     assert version(release("v0.11.0"), current="garbage") is None
+
+
+def test_the_addresses_are_those_of_one_project() -> None:
+    """A build writes its own in data/project.txt: see .github/workflows/build.yml."""
+    found = re.fullmatch(r"https://github\.com/([\w-]+/[\w-]+)", config.PROJECT_URL)
+    assert found
+    assert f"https://api.github.com/repos/{found[1]}/releases" == config.RELEASES_URL
 
 
 def test_without_internet_the_app_hears_nothing(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -4,8 +4,14 @@ import contextlib
 import os
 from pathlib import Path
 
+from . import data
+
 APP_NAME = "Accessible Manga Reader"
 APP_VERSION = "1.1.0"
+
+# The project on GitHub.
+PROJECT_URL = f"https://github.com/{data.text('project').strip()}"
+RELEASES_URL = f"https://api.github.com/repos/{data.text('project').strip()}/releases"
 
 # Earlier names, whose folder is taken over so books and settings survive.
 LEGACY_APP_NAMES = ("PanelReader",)

@@ -3,10 +3,8 @@
 from dataclasses import dataclass, field
 from typing import Any
 
-from core import diagnostics
+from core import config, diagnostics
 
-# The whole list, because /releases/latest leaves out pre-releases, and betas are those.
-RELEASES_URL = "https://api.github.com/repos/Shaima-Almarzooqi/Accessible-Manga-Reader/releases"
 _TIMEOUT = 5
 
 
@@ -73,7 +71,8 @@ def look_for_update(current: str, include_betas: bool = True) -> Update | None:
 
     headers = {"Accept": "application/vnd.github+json"}
     try:
-        response = requests.get(RELEASES_URL, timeout=_TIMEOUT, headers=headers)
+        # The whole list: the address for the latest leaves out pre-releases, and betas are those.
+        response = requests.get(config.RELEASES_URL, timeout=_TIMEOUT, headers=headers)
         response.raise_for_status()
         return newest_release(response.json(), current, include_betas)
     except (requests.RequestException, ValueError) as error:

@@ -15,8 +15,10 @@ This fork refactors the code and offers the result to the original project, `ups
     .venv\Scripts\python -m tests.test_golden    write the golden files again
 
 Books and settings are in `%APPDATA%\<APP_NAME>`, API keys in the Credential Manager under `APP_NAME`. Change
-both before an experiment. `.github/workflows` builds with PyInstaller; a new folder needs `--add-data`
-there, and `self_test.py` checks the packaged app from the inside.
+both before an experiment. `constraints.txt` says exactly which version of everything goes into a build.
+`.github/workflows` builds with PyInstaller; a new folder needs `--add-data`
+there, and `self_test.py` checks the packaged app from the inside. A build writes in `data/project.txt` which project
+it looks to for updates.
 
 ## Rules
 
@@ -124,8 +126,6 @@ push.
 - A model at OpenAI's protocol that was not tried (`thinking` in `data/models.toml`) gets no room to think on top of
   the script, so it can spend all its tokens and answer nothing.
 - Together does not say which models can see, so its list has blind ones.
-- The updater looks at upstream, so a build of this fork would replace itself with upstream's.
-- Dependencies have no upper versions, so two builds of one commit can differ.
 - A picture that is taken out of a character bank stays on disk.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.

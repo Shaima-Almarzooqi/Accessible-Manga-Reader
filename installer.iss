@@ -19,11 +19,15 @@
   #define AppVersion "1.0.0"
 #endif
 
+#ifndef Project
+  #define Project "Shaima-Almarzooqi/Accessible-Manga-Reader"
+#endif
+
 [Setup]
 AppName=Accessible Manga Reader
 AppVersion={#AppVersion}
 AppPublisher=Shaima Almarzooqi
-AppSupportURL=https://github.com/Shaima-Almarzooqi/Accessible-Manga-Reader
+AppSupportURL=https://github.com/{#Project}
 DefaultDirName={autopf}\Accessible Manga Reader
 DefaultGroupName=Accessible Manga Reader
 DisableProgramGroupPage=yes
