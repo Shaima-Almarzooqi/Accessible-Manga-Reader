@@ -17,8 +17,7 @@ Verbosity: EXTENSIVE. Give the fullest description of what is physically present
 5. Then the dialogue, thoughts, narration, SFX, and text lines as usual.
 Cover points 1 to 4 as flowing description on the panel line itself, then the dialogue and other lines beneath it in the normal format. If one of these has nothing to note, simply leave it out -- do not write that it is absent, and do not name the category to say so. Exhaustive, but strictly limited to what is drawn -- the objectivity rule applies in full.'''
 
-# In a story this says how much of the pictures goes into it. The owner of this fork compared
-# the first two on one scene, and the second one lived.
+# In a story this says how much of the pictures goes into it.
 [verbosity.story]
 concise = '''
 - Say what a place or a person looks like once, when they come in, and only what matters to the story or the mood. Leave out what does nothing. Plain words, and no comparisons.'''
@@ -54,8 +53,7 @@ story = "WRITE ALL STORY PROSE IN {language}. Translate the comic's printed word
 
 # Keeping the comic's own. The language is judged by the dialogue: "the comic's own
 # language" alone was taken from the signs in the artwork, which gave Japanese descriptions
-# around the English dialogue of a translated comic. Two models even chose a language that was
-# nowhere on the page.
+# around the English dialogue of a translated comic.
 [original]
 name = "the language the comic's dialogue is printed in"
 panel = "WRITE THE ENTIRE SCRIPT IN THE COMIC'S OWN LANGUAGE -- the language its dialogue is printed in. Do not translate: transcribe every speech bubble, caption, sound effect and piece of visible text exactly as written, and write your panel descriptions in that same language so the whole script reads as one piece. Character names keep their original spelling. If a page carries text in more than one language, keep each as it appears. Judge the language from the pages themselves rather than assuming. Decide the language from the text printed inside the speech bubbles. Do not decide it from the setting, the art style, the character names, or the country the comic comes from. Identify that language before you write anything. Example: a comic drawn in Japan whose speech bubbles are printed in English is an English comic, so write the panel descriptions in English as well. If no bubble on the page contains any text, use the language of the CHARACTER NOTES you were given."

@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 
 from core.texts import tr
 
-from .client import CancelCheck, ServiceClient
+from .client import CancelCheck, ServiceClient, Usage
 from .content import Block
 from .errors import ApiError
 
@@ -19,6 +19,13 @@ class RotatingClient:
         self.index = 0
         # Called with the number of the next key, how many there are, and why.
         self.on_key_switch: Callable[[int, int, str], None] | None = None
+
+    @property
+    def used(self) -> Usage:
+        used = Usage()
+        for client in self.clients:
+            used = used.plus(client.used)
+        return used
 
     def request_scripts(
         self,

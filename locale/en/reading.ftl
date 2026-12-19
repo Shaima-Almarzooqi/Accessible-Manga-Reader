@@ -61,3 +61,4 @@ reading-story-corrected =
 reading-story-nothing-to-correct = The story is checked. There was nothing to correct.
 reading-story-not-checked = The story could not be checked, and stays as it was told. { $error }
 reading-check-unreadable = The model's answer could not be read.
+reading-tokens = The model read { $read } tokens and wrote { $written }. The website of your service says what those cost.

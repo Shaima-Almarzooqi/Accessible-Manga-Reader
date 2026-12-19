@@ -84,9 +84,14 @@ class ServicePage(wx.Panel):
             tr("settings-delay-between-requests-seconds"),
             lambda page: wx.TextCtrl(page, value=str(settings["request_delay_seconds"])),
         )
-        self.fast = wx.CheckBox(self, label=tr("settings-faster-answers"))
-        self.fast.SetValue(settings["fast"])
-        sizer.Add(self.fast, 0, wx.ALL, 6)
+        paces = {
+            "": tr("settings-pace-usual"),
+            "faster": tr("settings-pace-faster"),
+            "cheaper": tr("settings-pace-cheaper"),
+        }
+        self.pace = labelled(
+            self, sizer, tr("settings-pace"), lambda page: OneOf(page, paces, settings["pace"])
+        )
         self.SetSizer(sizer)
         self._show()
 
@@ -149,7 +154,7 @@ class ServicePage(wx.Panel):
             f"{self.name}_api_keys": list(self.current.keys),
             f"{self.name}_model": self.current.model,
             f"{self.name}_base_url": self.current.address,
-            "fast": False,
+            "pace": "",
         }
 
     def refresh_models(self) -> None:
@@ -194,7 +199,7 @@ class ServicePage(wx.Panel):
             "provider": self.name,
             "pages_per_request": pages,
             "request_delay_seconds": delay,
-            "fast": self.fast.GetValue(),
+            "pace": self.pace.value,
         }
         for name, filled_in in self.filled_in.items():
             service = catalog.SERVICES[name]

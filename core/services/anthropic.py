@@ -5,7 +5,7 @@ from typing import Any
 
 from core.texts import tr
 
-from .client import THINKING_ROOM, ServiceClient
+from .client import THINKING_ROOM, ServiceClient, Usage
 from .content import Block, read_image
 from .errors import ApiError
 
@@ -27,7 +27,11 @@ class AnthropicClient(ServiceClient):
         return {
             "model": self.model,
             "max_tokens": self.max_tokens + THINKING_ROOM,
-            "system": system_prompt,
+            # The same for every request, also of the next comic. Kept for five minutes, it is
+            # paid once.
+            "system": [
+                {"type": "text", "text": system_prompt, "cache_control": {"type": "ephemeral"}}
+            ],
             "messages": [{"role": "user", "content": [_part(block) for block in content]}],
         }
 
@@ -38,6 +42,14 @@ class AnthropicClient(ServiceClient):
         blocks = data.get("content", [])
         text = "".join(block.get("text", "") for block in blocks if block.get("type") == "text")
         return text, stop == "max_tokens"
+
+    def read_usage(self, data: dict[str, Any]) -> Usage:
+        told = data.get("usage") or {}
+        # Three parts: new, kept to use again, and used again.
+        parts = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+        return Usage(
+            read=sum(told.get(part) or 0 for part in parts), written=told.get("output_tokens") or 0
+        )
 
     def read_models(self, data: Any) -> list[str]:
         return [entry["id"] for entry in data.get("data", []) if entry.get("id")]

@@ -4,7 +4,7 @@ import pytest
 
 from core import app_settings
 from core.services.errors import ApiError
-from tests.internet import Internet, client, reply
+from tests.internet import Internet, answer, client, reply
 
 
 def test_only_the_text_of_an_answer_is_the_script(internet: Internet) -> None:
@@ -27,3 +27,13 @@ def test_reasoning_does_not_take_the_room_of_the_script(internet: Internet) -> N
     ]
     client("anthropic").request_scripts("Be exact.", [])
     assert internet.asked[0][2]["max_tokens"] >= app_settings.DEFAULTS["max_tokens"] + 6000
+
+
+def test_the_instructions_are_paid_once(internet: Internet) -> None:
+    """They go with every request, and a page never comes back."""
+    internet.answers = [answer("anthropic", "A door.")]
+    client("anthropic").request_scripts("Be exact.", [{"type": "text", "text": "Page 1:"}])
+    asked = internet.asked[0][2]
+    (told,) = asked["system"]
+    assert (told["text"], told["cache_control"]) == ("Be exact.", {"type": "ephemeral"})
+    assert "cache_control" not in str(asked["messages"])

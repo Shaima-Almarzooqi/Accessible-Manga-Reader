@@ -11,9 +11,8 @@ from core.texts import tr
 
 from .images import pages_of
 
-# The longest side of a page in pixels, which is the most that the sharpest models look at.
-# At 1568, Opus 5.5 saw a scroll as a horn in 8 of 8, and at the size it was drawn never
-# (19 December 2026, quality/README.md). A service that looks at less shrinks it itself.
+# The longest side of a page in pixels, which is the most that the sharpest models look at. A
+# service that looks at less shrinks it itself.
 LONGEST = 2576
 # A strip to scroll through is kept this wide instead, however long it is.
 STRIP_WIDTH = 1200

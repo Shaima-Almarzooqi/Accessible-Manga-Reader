@@ -27,6 +27,10 @@ _NO_KEY = {
 }
 
 
+# Google takes its time, and refuses when it is busy with who pays more.
+_FOR_LESS = Patience(attempts=8, answer=1200.0)
+
+
 def _client(service: str, address: str, key: str, **options: Any) -> ServiceClient:
     """address is only used for a service that has none of its own."""
     chosen = catalog.SERVICES[service]
@@ -54,6 +58,9 @@ def create_client(settings: Mapping[str, Any], patience: Patience | None = None)
         raise ApiError(tr("service-no-model-set-service"))
     if chosen.needs_address and not address:
         raise ApiError(tr("service-service-needs-endpoint-url"))
+    says = catalog.pace(service, model, settings["pace"])
+    if says and settings["pace"] == "cheaper":
+        patience = patience or _FOR_LESS
     return RotatingClient(
         [
             _client(
@@ -64,7 +71,7 @@ def create_client(settings: Mapping[str, Any], patience: Patience | None = None)
                 max_tokens=int(settings["max_tokens"]),
                 patience=patience,
                 thinking=chosen.models.thinking.get(model, ""),
-                extra=catalog.to_be_fast(service, model) if settings["fast"] else None,
+                extra=says,
             )
             for key in keys
         ]

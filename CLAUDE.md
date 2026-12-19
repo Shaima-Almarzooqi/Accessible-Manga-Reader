@@ -33,7 +33,8 @@ writes in `data/project.txt` which project it looks to for updates.
 - `core` never imports `gui` or wx. Windows show and ask; `core` decides.
 - Split a function over about 50 lines or a module over about 400 by subject.
 - A model may think as much as it wants, as long as it stays quick; what it thinks never reaches the text.
-- Comments say why. A measurement names model, pages and date.
+- Comments say why, in a line or two. What was measured or tried is in `quality/README.md` and nowhere else: no
+  results, dates or stories in code, data or prompts.
 - Every control has a name, every action a key, focus lands where reading continues.
 - Documents are short: what a reader needs now, no history and no argument. English everywhere.
 
@@ -52,7 +53,7 @@ writes in `data/project.txt` which project it looks to for updates.
                       sight: can a model see
     core/prompts/     build a request, read an answer, repair labels
     core/reading/     run: one run over a book; batches; checking: a look at a whole story when it is told;
-                      bank and pictures: its people
+                      bank and pictures: its people; spending: the tokens it took
     core/series/      the character bank: titles, store, people, notes
     core/library/     the books: book (one, with its file), shelves (the list), status, ranges. Everybody who has
                       a book open has the same Book
@@ -112,7 +113,8 @@ Each with its checks green, documents true and a push.
 
 ### Open
 
-- Not tried, for want of credit: faster answers at Google and OpenAI, and OpenAI's models at checking a story.
+- Not tried, for want of credit: faster and cheaper answers at Google and OpenAI, what OpenAI keeps of a request, and
+  its models at checking a story.
 - Not known: how much Google allows a day without payment (others report 20 requests for Hydrogen), and whether its
   terms, which want paid use in the EEA, Switzerland and the UK, mean a reader with a key of their own.
 
@@ -126,8 +128,7 @@ By expected gain. Measure each with `quality/`.
 1. A cast list per book: looks first, a name once the story gives it, no plot.
 2. Check a script in panel style too: mostly who speaks.
 3. A short prompt for panels, 135 words instead of 3,034.
-4. Prompt caching, batch requests, and what a book cost.
-5. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
+4. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
 
 Left out: Japanese in Kokoro's voices. eSpeak cannot read kanji, and `pyopenjtalk-plus`, which can, has no build for
 ARM. Gemini speaks it.

@@ -12,6 +12,7 @@ from PIL import Image
 import command_line
 from core import app_settings, library, running
 from core.services import connect
+from core.services.client import Usage
 from core.services.errors import ApiError
 from core.speech import Choice, Saved, kokoro_files
 
@@ -20,6 +21,8 @@ Result = tuple[int, str, str]
 
 class Model:
     """Reads every page, and remembers what it was told."""
+
+    used = Usage()
 
     def __init__(self) -> None:
         self.settings: list[dict[str, Any]] = []
@@ -126,9 +129,9 @@ def test_what_the_command_wants_goes_before_the_settings_and_is_not_kept(
     amr: Callable[..., Result], model: Model, comic: Path
 ) -> None:
     wanted = ("--style", "story", "--language", "Dutch", "--type", "western")
-    amr(comic, *wanted, "--service", "openai", "--model", "gpt-x", "--fast")
+    amr(comic, *wanted, "--service", "openai", "--model", "gpt-x", "--pace", "faster")
     asked = model.settings[0]
-    assert asked["fast"]
+    assert asked["pace"] == "faster"
     assert [asked[name] for name in ("provider", "openai_model")] == ["openai", "gpt-x"]
     assert "You are a novelist" in model.told[0]
     assert "IN Dutch" in model.told[0]

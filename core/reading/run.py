@@ -18,7 +18,7 @@ from core.services.content import build_content
 from core.services.errors import ApiError, CancelledError
 from core.texts import tr
 
-from . import checking
+from . import checking, spending
 from .bank import Bank
 from .batches import align_to_batch, make_batches
 
@@ -145,6 +145,8 @@ class _Run:
                     self._check_story(batch)
         except CancelledError:
             self.result.cancelled = True
+        if tokens := spending.told(self.client.used):
+            self._say(tokens)
 
     def _settings_for_client(self) -> dict[str, Any]:
         most_pages = max(1, int(self.settings["pages_per_request"]))

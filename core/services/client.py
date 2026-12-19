@@ -36,22 +36,32 @@ CancelCheck = Callable[[], bool]
 _BUSY = (500, 502, 503, 504, 529)
 # Each wait is twice as long as the one before, up to this many seconds.
 _LONGEST_WAIT = 120.0
-_ANSWER_TIMEOUT = 600
 
-# Thinking is paid from the same allowance as the script, so it gets this much on top. Nobody
-# is told to think less: who speaks takes a second look. In tokens; DeepSeek V4.1 Flash spent up
-# to 16,500 on four pages and Sonnet 5.5 19,200 on checking ten (19 December 2026). What is not
-# used costs nothing.
+# In tokens. Thinking is paid from the same allowance as the script, so it gets this much on
+# top. What is not used costs nothing.
 THINKING_ROOM = 24_000
 _LIST_TIMEOUT = 30
 
 
 @dataclass(frozen=True)
 class Patience:
-    """How often to ask, and how many seconds to wait before the second time."""
+    """How often to ask, how many seconds to wait before the second time, and how many for an
+    answer."""
 
     attempts: int = 5
     first_wait: float = 10.0
+    answer: float = 600.0
+
+
+@dataclass(frozen=True)
+class Usage:
+    """What answers took, in tokens: read by the model, and written by it with what it thought."""
+
+    read: int = 0
+    written: int = 0
+
+    def plus(self, other: "Usage") -> "Usage":
+        return Usage(self.read + other.read, self.written + other.written)
 
 
 class ServiceClient(ABC):
@@ -69,7 +79,7 @@ class ServiceClient(ABC):
         max_tokens: int = 8000,
         patience: Patience | None = None,
         thinking: str = "",
-        extra: Mapping[str, str] | None = None,
+        extra: Mapping[str, Any] | None = None,
     ) -> None:
         self.name = name
         self.address = address.strip().rstrip("/")
@@ -80,6 +90,7 @@ class ServiceClient(ABC):
         self.patience = patience or Patience()
         self.thinking = thinking  # how hard to think; empty: what the model does by itself
         self.extra = extra or {}  # what every request says besides
+        self.used = Usage()
         # Called with the seconds, before it waits to ask again.
         self.on_wait: Callable[[float], None] | None = None
 
@@ -107,6 +118,10 @@ class ServiceClient(ABC):
     @abstractmethod
     def read_answer(self, data: dict[str, Any]) -> tuple[str, bool]:
         """The text of an answer, and whether it was cut off for want of tokens."""
+
+    @abstractmethod
+    def read_usage(self, data: dict[str, Any]) -> Usage:
+        """What an answer took. Nothing when the service does not say."""
 
     @abstractmethod
     def read_models(self, data: Any) -> list[str]:
@@ -167,7 +182,7 @@ class ServiceClient(ABC):
 
         try:
             response = requests.post(
-                self.url, headers=self.headers, json=payload, timeout=_ANSWER_TIMEOUT
+                self.url, headers=self.headers, json=payload, timeout=self.patience.answer
             )
         except requests.RequestException as error:
             raise TryAgainError(
@@ -176,13 +191,15 @@ class ServiceClient(ABC):
         if response.status_code != 200:
             raise self._refusal(response)
         try:
-            text, cut_off = self.read_answer(response.json())
+            data = response.json()
+            self.used = self.used.plus(self.read_usage(data))  # half an answer is paid too
+            text, cut_off = self.read_answer(data)
         except ValueError as error:
             raise ApiError(tr("service-returned-unreadable-response", name=self.name)) from error
         if cut_off:
             raise self.cut_off(text)
         if not text.strip():
-            # A hiccup: upstream saw Gemini answer well moments later.
+            # A hiccup: moments later there is an answer.
             raise TryAgainError(tr("service-returned-empty-response", name=self.name))
         return text
 

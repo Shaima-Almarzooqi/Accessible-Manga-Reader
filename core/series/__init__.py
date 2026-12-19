@@ -2,8 +2,7 @@
 
 A book's character notes end with the book, so a second volume would start as a
 stranger. The bank keeps them for the series, with reference pictures cut from the
-reader's own pages. Upstream measured on one volume that a model names the right
-speaker 28% of the time without notes, 50% with notes and 70% with pictures.
+reader's own pages.
 
 A record is a plain dictionary, as it is in the file: change it, then save it.
 """

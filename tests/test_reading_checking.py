@@ -73,7 +73,7 @@ def test_a_long_book_is_checked_in_parts_that_are_read_completely(make_book: Mak
     assert [(part[0], part[-1]) for part in parts] == [(2, 24), (25, 29)]
 
 
-# What people say stays. The first two are what Gemini 3.8 Flash and Sonnet 5.5 really did.
+# What people say stays.
 
 
 def test_words_that_come_back_nowhere_are_not_taken_away(book: Any) -> None:

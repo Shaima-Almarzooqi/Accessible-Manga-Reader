@@ -62,7 +62,7 @@ url = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files
 # sample:  what a voice says when the reader tries it.
 #
 # Not Japanese, though Kokoro has five voices for it: eSpeak cannot read kanji, and says the words
-# "Chinese letter" for each (19 December 2026).
+# "Chinese letter" for each.
 
 [kokoro.languages.en-us]
 label = "voice-language-american-english"

@@ -67,7 +67,7 @@ CHANGED = {
     "custom_base_url": TOGETHER,
     "pages_per_request": 7,
     "request_delay_seconds": 2.5,
-    "fast": True,
+    "pace": "cheaper",
     "output_language": "Frisian",
     "verbosity": "extensive",
     "script_style": "story",
@@ -103,8 +103,8 @@ def test_what_is_chosen_is_in_the_settings(open_settings: OpenSettings) -> None:
     pick(dialog, "Verbosity:", "Extensive (maximum detail)")
     pick(dialog, "New books are told:", "As a story: one flowing whole, like a novel")
     pick(dialog, "Reader displays:", "One panel at a time")
+    pick(dialog, "Faster or cheaper:", "Slower answers, for less money (Gemini)")
     boxes = {
-        "Faster answers": "fast",
         "Show panel numbers": "show_panel_labels",
         "Show reading options": "show_reading_options",
         "Show one page at a time": "converted_pages_one_page",
@@ -121,6 +121,7 @@ def test_what_is_chosen_is_in_the_settings(open_settings: OpenSettings) -> None:
         "gemini_model": "my-own-model",
         "pages_per_request": 7,
         "request_delay_seconds": 2.5,
+        "pace": "cheaper",
         "output_language": "English",
         "custom_prompts": {
             "manga": "Keep the honorifics.",

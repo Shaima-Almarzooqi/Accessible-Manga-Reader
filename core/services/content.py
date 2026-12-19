@@ -19,7 +19,7 @@ Block = dict[str, Any]
 
 # A page beside its own pictures only shows how they stand to each other.
 _OVERVIEW = 900
-# So many images any model takes in a request, as far as was tried, and so many of a strip.
+# So many images any model takes in a request, and so many of a strip.
 _FEW, _FEW_OF_A_STRIP = 10, 8
 
 
@@ -96,8 +96,6 @@ def build_content(
     without it there are ten at most, and the pages go before the people.
 
     references are (path, name, description) of characters, ahead of the pages.
-    Upstream measured on one volume that a model with pictures names the right
-    speaker 70% of the time, against 15% to 62% without.
     """
     pages: list[Block] = []
     for number, path in zip(page_numbers, image_paths, strict=True):

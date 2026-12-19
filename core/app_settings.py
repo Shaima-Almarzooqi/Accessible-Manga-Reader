@@ -30,7 +30,7 @@ class Settings(TypedDict):
     pages_per_request: int
     max_tokens: int
     request_delay_seconds: float
-    fast: bool  # answers sooner for more money, where a service has that
+    pace: str  # faster for more money, cheaper for later, or empty: as usual
 
     output_language: str
     verbosity: str  # concise, detailed, extensive
@@ -74,7 +74,7 @@ DEFAULTS: Settings = {
     "max_tokens": 8000,
     # Stays under the requests per minute Gemini allows without payment.
     "request_delay_seconds": 7.0,
-    "fast": False,
+    "pace": "",
     "output_language": "English",
     "verbosity": "detailed",
     "script_style": "panel",

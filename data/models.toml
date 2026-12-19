@@ -3,7 +3,7 @@
 #
 # default:      what a new reader starts with.
 # known_for:    why to choose a model, said beside its name in Settings: start, best, accurate,
-#               value, cheap, free, credit, open or open-fast. Only what was measured, see quality/README.md.
+#               value, cheap, free, credit, open or open-fast. From quality/README.md.
 # retired:      old name = what a saved choice becomes: a model that is gone, or that has a newer
 #               one which costs no more. Without this a book stops one day with a message about
 #               a model nobody chose.
@@ -12,18 +12,14 @@
 # unfit:        words in the names of family members that cannot. Only what is certain:
 #               a model left out wrongly is one a reader cannot find.
 # pictures:     the models that take some 30 images in a request, for a service where not all do.
-# editors:      checks a story of its own beside all the pages, see prompts/check.txt. Only who was
-#               tried and made stories better.
-# fast:         the models that answer faster for more money, as their service says: see fast in
+# editors:      checks a story of its own beside all the pages, see prompts/check.txt.
+# paced:        the models that can be faster or cheaper, as their service says: see paces in
 #               services.toml.
-# thinking:     how hard a model should think, where that was tried: its name = low, medium
+# thinking:     how hard a model should think, where that is known: its name = low, medium
 #               or high. Any other model does what it does by itself. A service may ignore
 #               a word it does not know, so look at what it spends.
 
 [gemini]
-# Hydrogen told stories as truly as Opus 5.5 and never gave a line to somebody else panel by
-# panel, free within Google's limits and quicker (19 December 2026). Neon and Carbon
-# are as good, but not free.
 default = "gemini-4-hydrogen"
 known_for = { "gemini-4-hydrogen" = "start", "gemini-4-neon" = "credit", "gemini-4-carbon" = "credit", "gemini-3.5-flash-lite" = "cheap" }
 suggested = [
@@ -36,7 +32,7 @@ suggested = [
 families = ["gemini"]
 unfit = ["embedding", "tts", "image-generation", "audio", "moderation"]
 editors = ["gemini-4-hydrogen"]
-fast = [
+paced = [
     "gemini-4-hydrogen",
     "gemini-helium",
     "gemini-4-neon",
@@ -44,14 +40,12 @@ fast = [
     "gemini-3.5-flash-lite",
 ]
 
-# Each as it was tried.
 [gemini.thinking]
 "gemini-4-carbon" = "medium"
 "gemini-4-hydrogen" = "medium"
 "gemini-4-neon" = "low"
 "gemini-helium" = "low"
 
-# From January 2027 the Flash models cost what Hydrogen costs, and they told less right.
 [gemini.retired]
 "gemini-2.5-flash" = "gemini-4-hydrogen"
 "gemini-3-flash-preview" = "gemini-4-hydrogen"
@@ -60,18 +54,17 @@ fast = [
 "gemini-3.7-flash" = "gemini-4-hydrogen"
 "gemini-3.8-flash" = "gemini-4-hydrogen"
 "gemini-2.5-flash-lite" = "gemini-3.5-flash-lite"
-# A little cheaper than what comes after it, but Google shuts it down on 7 May 2027.
+# Google shuts this one down.
 "gemini-3.1-flash-lite" = "gemini-3.5-flash-lite"
 
 [anthropic]
-# Haiku 5.5 costs a twentieth of Sonnet 5.5, but left up to 18 of 43 lines out of a story.
-# Fable is not here: it costs twice what Opus does.
+# Without Fable: too slow and too dear for this.
 default = "claude-sonnet-5-5"
 known_for = { "claude-opus-5-5" = "best", "claude-sonnet-5-5" = "accurate", "claude-haiku-5-5" = "cheap" }
 suggested = ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"]
 families = ["claude"]
 editors = ["claude-opus-5-5", "claude-sonnet-5-5"]
-fast = ["claude-opus-5-5"]
+paced = ["claude-opus-5-5"]
 
 [anthropic.retired]
 "claude-haiku-4-5-20251001" = "claude-haiku-5-5"
@@ -83,13 +76,11 @@ fast = ["claude-opus-5-5"]
 "claude-fable-5-1" = "claude-opus-5-5"
 
 [openai]
-# Terra and Sol told stories as truly as Gemini 4 Hydrogen, Terra for a third of the price
-# (19 December 2026). Luna told much wrong. Astra is not here: it costs four times what Sol
-# does, and Sol gave no line to somebody else.
+# Without Astra: too dear for this.
 default = "gpt-6.1-terra"
 known_for = { "gpt-6.1-terra" = "value", "gpt-6.2-sol" = "credit", "gpt-6-luna" = "cheap" }
 suggested = ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna"]
-fast = ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna"]
+paced = ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna"]
 families = ["gpt", "o1", "o3", "o4", "chatgpt"]
 unfit = [
     "embedding",
@@ -107,7 +98,7 @@ unfit = [
     "search",
 ]
 
-# Not gpt-5.4-mini, which costs less than Terra.
+# Without gpt-5.4-mini: what comes after it costs more.
 [openai.retired]
 "gpt-4o" = "gpt-6.1-terra"
 "gpt-4.1" = "gpt-6.1-terra"
@@ -121,7 +112,7 @@ unfit = [
 "gpt-6-astra" = "gpt-6.2-sol"
 
 [openrouter]
-# The free models that can see are often full: on 19 December 2026 none of them answered.
+# Not a free one to begin with: those that can see are often full.
 default = "google/gemini-4-hydrogen"
 known_for = { "google/gemini-4-hydrogen" = "credit", "openai/gpt-6.1-terra" = "value", "openai/gpt-6.2-sol" = "credit", "google/gemma-4-31b-it:free" = "free" }
 pictures = ["google/gemini-4-hydrogen", "openai/gpt-6.1-terra", "openai/gpt-6.2-sol"]
@@ -140,8 +131,7 @@ suggested = [
 [custom]
 default = ""
 suggested = []
-# What was tried, at Together and at Fireworks. Others can take less: Qwen3.5 9B refuses more
-# than 10 images.
+# At Together and at Fireworks. Others can take less.
 pictures = [
     "accounts/fireworks/models/kimi-k3p1-pro",
     "accounts/fireworks/models/qwen4-max",
@@ -170,9 +160,7 @@ editors = [
 "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast" = "open-fast"
 "moonshotai/Kimi-K3.1-Pro" = "open"
 
-# On four pages of a crime comic, 19 December 2026. By itself GLM-5.3-Flash
-# thinks until its tokens are gone and writes nothing. Strangely it thinks less at high than
-# at medium, and turned off it thinks as if nothing was said.
+# By itself GLM-5.3-Flash thinks until its tokens are gone and writes nothing.
 [custom.thinking]
 "accounts/fireworks/models/kimi-k3p1-pro" = "low"
 "accounts/fireworks/models/qwen4-max" = "low"

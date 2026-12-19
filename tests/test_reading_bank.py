@@ -10,6 +10,7 @@ from PIL import Image
 from core import app_settings, library, reading, series
 from core.reading.bank import Bank
 from core.services import connect
+from core.services.client import Usage
 
 from .conftest import MakeBook
 
@@ -18,6 +19,8 @@ DIARY = "Riverside Diary"
 
 class Reader:
     """Stands in for the model: names one new person per request and knows where they are."""
+
+    used = Usage()
 
     def __init__(self, *people: str) -> None:
         self.people = list(people)

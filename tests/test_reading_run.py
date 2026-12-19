@@ -10,6 +10,7 @@ from PIL import Image
 
 from core import app_settings, library, reading
 from core.services import connect
+from core.services.client import Usage
 from core.services.errors import ApiError, CancelledError
 
 from .conftest import MakeBook, books_on_disk
@@ -22,6 +23,7 @@ class Model:
         self.answers = list(answers)
         self.asked: list[str] = []
         self.told = ""
+        self.used = Usage()
 
     def request_scripts(self, system: str, content: list[Any], cancel_check: Any = None) -> str:
         self.told = system
@@ -87,6 +89,16 @@ def test_it_pauses_after_an_answer_it_could_not_read_too(run: Run, make_book: Ma
     assert run.paused == 4
     assert (result.pages_done, result.pages_failed) == (1, [1])
     assert any(said.endswith("The model said: I see no image.") for said in run.said)
+
+
+@pytest.mark.parametrize("last", [pages(2), CancelledError(), ApiError("No quota left.")])
+def test_what_it_took_is_told_however_it_ends(
+    run: Run, make_book: MakeBook, last: str | Exception
+) -> None:
+    model = Model(pages(1), last)
+    model.used = Usage(read=171_000, written=20_500)
+    run(make_book("A book", pages=2), model, pages_per_request=1)
+    assert run.said[-1].startswith("The model read 171,000 tokens and wrote 20,500.")
 
 
 def test_a_reader_who_stops_gets_no_error(run: Run, make_book: MakeBook) -> None:

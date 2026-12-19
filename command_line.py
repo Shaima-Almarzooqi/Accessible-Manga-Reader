@@ -51,7 +51,7 @@ def _parser() -> argparse.ArgumentParser:
     add("--type", choices=list(COMIC_TYPES), help=tr("command-type"))
     add("--service", choices=list(catalog.SERVICES), help=tr("command-service"))
     add("--model", help=tr("command-model"))
-    add("--fast", action="store_true", help=tr("command-fast"))
+    add("--pace", choices=["faster", "cheaper"], help=tr("command-pace"))
     return parser
 
 
@@ -72,7 +72,7 @@ def _settings(chosen: argparse.Namespace) -> Any:
         "output_language": chosen.language,
         "comic_type": chosen.type,
         f"{settings['provider']}_model": chosen.model,
-        "fast": chosen.fast,
+        "pace": chosen.pace,
     }
     return settings | {name: value for name, value in wanted.items() if value}
 

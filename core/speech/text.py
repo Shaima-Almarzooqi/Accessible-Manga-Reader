@@ -7,7 +7,7 @@ from unicodedata import east_asian_width
 from core.exporting.outline import outline
 from core.library import Book
 
-# Kokoro took 800 (Hindi) to 1,090 (French) in seven languages, 19 December 2026.
+# A voice in an ordinary pace, whatever the language.
 _SIGNS_PER_MINUTE = 1000
 
 

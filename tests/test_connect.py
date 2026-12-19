@@ -133,26 +133,86 @@ def test_together_is_asked_only_for_what_can_be_used(internet: Internet) -> None
 
 
 @pytest.mark.parametrize(
-    ("service", "model", "asks"),
+    ("service", "model", "pace", "asks"),
     [
-        ("anthropic", "claude-opus-5-5", {"speed": "fast"}),
-        ("anthropic", "claude-sonnet-5-5", {}),  # refuses a request that says so
-        ("openai", "gpt-6.1-terra", {"service_tier": "fast"}),
-        ("gemini", "gemini-4-hydrogen", {"service_tier": "priority"}),
+        ("anthropic", "claude-opus-5-5", "faster", {"speed": "fast"}),
+        ("anthropic", "claude-sonnet-5-5", "faster", {}),  # refuses a request that says so
+        ("anthropic", "claude-opus-5-5", "cheaper", {}),
+        ("openai", "gpt-6.1-terra", "faster", {"service_tier": "fast"}),
+        ("gemini", "gemini-4-hydrogen", "faster", {"service_tier": "priority"}),
+        ("gemini", "gemini-4-hydrogen", "cheaper", {"service_tier": "flex"}),
     ],
 )
-def test_faster_is_asked_where_it_can_be_had(
-    internet: Internet, service: str, model: str, asks: dict[str, str]
+def test_another_pace_is_asked_where_it_can_be_had(
+    internet: Internet, service: str, model: str, pace: str, asks: dict[str, str]
 ) -> None:
     internet.answers = [answer(catalog.SERVICES[service].protocol, "A door.")]
     settings = {**app_settings.DEFAULTS, "provider": service, f"{service}_model": model}
-    for fast in (False, True):
+    for chosen in ("", pace):
         client = connect.create_client(
-            {**settings, f"{service}_api_keys": ["key"], "fast": fast}, None
+            {**settings, f"{service}_api_keys": ["key"], "pace": chosen}, None
         )
         client.request_scripts("Be exact.", [])
-    usual, quick = (body for _url, _headers, body in internet.asked)
-    assert {name: quick[name] for name in quick if name not in usual} == asks
+    usual, other = (body for _url, _headers, body in internet.asked)
+    assert {name: other[name] for name in other if name not in usual} == asks
+
+
+def test_the_cheaper_pace_waits_longer(internet: Internet) -> None:
+    """Google refuses it whenever others want to go first."""
+    internet.answers = [*[refusal(503)] * 7, answer("gemini", "A door.")]
+    settings = {**app_settings.DEFAULTS, "gemini_api_keys": ["key"]}
+    with pytest.raises(ApiError):
+        connect.create_client(settings).request_scripts("Be exact.", [])
+    internet.answers = [*[refusal(503)] * 7, answer("gemini", "A door.")]
+    patient = connect.create_client({**settings, "pace": "cheaper"})
+    assert patient.request_scripts("Be exact.", []) == "A door."
+
+
+@pytest.mark.parametrize(
+    ("service", "told", "used"),
+    [
+        (
+            "gemini",
+            {
+                "usageMetadata": {
+                    "promptTokenCount": 900,
+                    "candidatesTokenCount": 50,
+                    "thoughtsTokenCount": 20,
+                }
+            },
+            (900, 70),
+        ),
+        (
+            "anthropic",
+            {
+                "usage": {
+                    "input_tokens": 100,
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 800,
+                    "output_tokens": 70,
+                }
+            },
+            (900, 70),
+        ),
+        ("openai", {"usage": {"prompt_tokens": 900, "completion_tokens": 70}}, (900, 70)),
+        ("openai", {"usage": None}, (0, 0)),
+        ("gemini", {}, (0, 0)),
+    ],
+)
+def test_tokens_are_counted_as_the_service_tells_them(
+    internet: Internet, service: str, told: dict[str, Any], used: tuple[int, int]
+) -> None:
+    """Also those of an answer that was cut off: they are paid for."""
+    protocol = catalog.SERVICES[service].protocol
+    internet.answers = [
+        reply(body=answer(protocol, "A door.", cut_off).json() | told) for cut_off in (False, True)
+    ]
+    settings = {**app_settings.DEFAULTS, "provider": service, f"{service}_api_keys": ["key"]}
+    client = connect.create_client(settings)
+    client.request_scripts("Be exact.", [])
+    with pytest.raises(ApiError):
+        client.request_scripts("Be exact.", [])
+    assert (client.used.read, client.used.written) == (2 * used[0], 2 * used[1])
 
 
 @pytest.mark.parametrize(

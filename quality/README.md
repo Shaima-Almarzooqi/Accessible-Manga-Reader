@@ -1,7 +1,7 @@
 # How well models read a comic
 
-Measured on 18 and 19 December 2026, on four or five pages each of three comics. Another comic or a new version can turn
-the order around, and a few points are chance. No sighted person checked what is on the pages: an AI wrote that down.
+Measured on 18 and 19 December 2026, on four or five pages each of three comics. In a few months, or on another comic, the
+order can be another one, and a few points are chance. No sighted person checked what is on the pages: an AI wrote that down.
 
 ## Stories
 
@@ -9,35 +9,35 @@ Two judges of different makers, Claude Opus 5.5 and GLM-5.4, laid two or three s
 of what is on the pages, without knowing who wrote them.
 
 *True*: how much is told right, of 100; something false costs twice as much as something left out. *Worst*: the worst
-story. *Reads*: flow, voice and craft. Minutes and dollars are for 24 pages, at the prices of January 2027. Prices change.
+story. *Reads*: flow, voice and craft. Minutes are for 24 pages.
 
-| Model, and how hard it thinks | True | Worst | Reads | Minutes | Price |
-| --- | --- | --- | --- | --- | --- |
-| Gemini 4 Hydrogen, low | 99 | 92 | 69 | 2.4 | $0.42 or free |
-| Gemini 4 Hydrogen, medium | 98 | 87 | 69 | 3.2 | $0.50 or free |
-| Claude Opus 5.5, low | 99 | 95 | 74 | 4.3 | $0.88 |
-| Claude Opus 5.5, medium | 98 | 92 | 75 | 5 | $0.97 |
-| Claude Opus 5.5, medium, faster answers | as above | | | 3 | $1.94 |
-| Gemini 4 Carbon, medium | 99 | 94 | 69 | 6 | $1.12 |
-| Gemini 4 Neon, low | 98 | 85 | 71 | 4.3 | $0.91 |
-| Gemini Helium, low | 96 | 87 | 68 | 2.6 | $0.44 or free |
-| Claude Sonnet 5.5, high | 96 | 89 | 61 | 6 | $0.64 |
-| Gemini 3.8 Flash | 93 | 81 | 68 | 2.1 | $0.33 or free |
-| Kimi K3.1 Pro, low, open | 92 | 74 | 67 | 4.2 | $0.39 |
-| Kimi K3.1 Pro, low, ultra-fast at Fireworks | as above | | | 3 | $1.34 |
-| Qwen4 Max, low | 89 | 77 | 66 | 6 | $0.26 |
+| Model, and how hard it thinks | True | Worst | Reads | Minutes |
+| --- | --- | --- | --- | --- |
+| Gemini 4 Hydrogen, low | 99 | 92 | 69 | 2.4 |
+| Gemini 4 Hydrogen, medium | 98 | 87 | 69 | 3.2 |
+| Claude Opus 5.5, low | 99 | 95 | 74 | 4.3 |
+| Claude Opus 5.5, medium | 98 | 92 | 75 | 5 |
+| Claude Opus 5.5, medium, faster answers | as above | | | 3 |
+| Gemini 4 Carbon, medium | 99 | 94 | 69 | 6 |
+| Gemini 4 Neon, low | 98 | 85 | 71 | 4.3 |
+| Gemini Helium, low | 96 | 87 | 68 | 2.6 |
+| Claude Sonnet 5.5, high | 96 | 89 | 61 | 6 |
+| Gemini 3.8 Flash | 93 | 81 | 68 | 2.1 |
+| Kimi K3.1 Pro, low, open | 92 | 74 | 67 | 4.2 |
+| Kimi K3.1 Pro, low, ultra-fast at Fireworks | as above | | | 3 |
+| Qwen4 Max, low | 89 | 77 | 66 | 6 |
 
 OpenAI later, through OpenRouter, with GLM-5.4 and Kimi K3.1 Pro as judges and one or two stories per comic. These
 numbers go beside each other, not beside those above. *Speakers*: lines with the right one, panel by panel, of 43 in one
 comic and 32 in another, where five are in two balloons and hardly ever count.
 
-| Model, and how hard it thinks | True | Worst | Reads | Speakers | Minutes | Price |
-| --- | --- | --- | --- | --- | --- | --- |
-| GPT-6.1 Terra, medium | 99 | 97 | 75 | 42, 25 | 4.6 | $0.17 |
-| GPT-6.2 Sol, medium | 99 | 96 | 78 | 43, 27 | 4.0 | $0.36 |
-| Gemini 4 Hydrogen, medium | 97 | 92 | 80 | 43, 28 | 3.9 | $0.59 or free |
-| GPT-6 Luna, medium | 76 | 74 | 64 | 30, 22 | 4.0 | $0.02 |
-| Claude Haiku 5.5, medium, two comics | 55 | 36 | 59 | | | |
+| Model, and how hard it thinks | True | Worst | Reads | Speakers | Minutes |
+| --- | --- | --- | --- | --- | --- |
+| GPT-6.1 Terra, medium | 99 | 97 | 75 | 42, 25 | 4.6 |
+| GPT-6.2 Sol, medium | 99 | 96 | 78 | 43, 27 | 4.0 |
+| Gemini 4 Hydrogen, medium | 97 | 92 | 80 | 43, 28 | 3.9 |
+| GPT-6 Luna, medium | 76 | 74 | 64 | 30, 22 | 4.0 |
+| Claude Haiku 5.5, medium, two comics | 55 | 36 | 59 | | |
 
 Terra and Luna did no better when they thought harder.
 

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, Any
 from core import diagnostics
 from core.texts import tr
 
-from .client import THINKING_ROOM, ServiceClient
+from .client import THINKING_ROOM, ServiceClient, Usage
 from .content import Block, read_image
 from .errors import UNEXPLAINED_LIMIT, ApiError, RateLimitError
 
@@ -22,8 +22,7 @@ _SAFETY = [
 ]
 
 
-# These ask a quarter more from 12 January 2027 for what they keep to use again, unless told
-# not to. A page goes only once. Whether older models take that word was not tried.
+# These ask more for what they keep to use again, unless told not to. A page goes only once.
 _PAID_CACHE = ("gemini-4", "gemini-helium")
 
 
@@ -67,6 +66,13 @@ class GeminiClient(ServiceClient):
         parts = candidate.get("content", {}).get("parts", [])
         text = "".join(part.get("text", "") for part in parts if not part.get("thought"))
         return text, finish == "MAX_TOKENS"
+
+    def read_usage(self, data: dict[str, Any]) -> Usage:
+        told = data.get("usageMetadata") or {}
+        return Usage(
+            read=told.get("promptTokenCount") or 0,
+            written=(told.get("candidatesTokenCount") or 0) + (told.get("thoughtsTokenCount") or 0),
+        )
 
     def rate_limit(self, response: "Response") -> ApiError:
         try:

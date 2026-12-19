@@ -73,9 +73,8 @@ def _usable(asked: list[Any]) -> Iterator[Change]:
 def _without_losing_words(text: str, changes: list[Change]) -> list[Change]:
     """Leave out what takes away words that somebody says and brings them back nowhere.
 
-    Gemini 3.8 Flash did so in 2 of 18 checks (19 December 2026), and nobody who listens can
-    know that something was said. Leaving one out can lose the words of another, so it goes on
-    until nothing is lost.
+    Nobody who listens can know that something was said. Leaving one out can lose the words of
+    another, so it goes on until nothing is lost.
     """
     rest = text
     for old, _new in changes:

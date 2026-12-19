@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING, Any
 from core.texts import tr
 
 from . import catalog
-from .client import THINKING_ROOM, ServiceClient
+from .client import THINKING_ROOM, ServiceClient, Usage
 from .content import Block, read_image
 from .errors import (
     UNEXPLAINED_LIMIT,
@@ -25,10 +25,15 @@ if TYPE_CHECKING:
 _NOT_CHATGPT_PLUS = " " + tr("service-note-chatgpt-plus-subscription")
 
 
+# At OpenAI itself these ask more for everything they keep to use again, unless told what to
+# keep. The instructions come back with every request, a page never does.
+_PAID_CACHE = ("gpt-5.6", "gpt-6")
+
+
 class OpenAIClient(ServiceClient):
     def __init__(self, *args: Any, **options: Any) -> None:
         super().__init__(*args, **options)
-        # To think, on top of the script. Only for a model that was tried: another can refuse a
+        # To think, on top of the script. Only for a model that is known: another can refuse a
         # request for more than it can give.
         self.room = THINKING_ROOM if self.thinking else 0
 
@@ -45,7 +50,7 @@ class OpenAIClient(ServiceClient):
         return {"Authorization": f"Bearer {self.key}"}
 
     def payload(self, system_prompt: str, content: Sequence[Block]) -> dict[str, Any]:
-        request = {
+        request: dict[str, Any] = {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -55,10 +60,15 @@ class OpenAIClient(ServiceClient):
         }
         if self.thinking:
             request["reasoning_effort"] = self.thinking
+        own = self.address == catalog.SERVICES["openai"].address
+        if own and self.model.startswith(_PAID_CACHE):
+            keep = {"prompt_cache_breakpoint": {"mode": "explicit"}}
+            request["messages"][0]["content"] = [{"type": "text", "text": system_prompt, **keep}]
+            request["prompt_cache_options"] = {"mode": "explicit"}
         return request
 
     def cut_off(self, text: str) -> ApiError:
-        """A model that nobody tried can think until it has no tokens left to write with. Then it
+        """A model that is not known can think until it has no tokens left to write with. Then it
         gets room for that too, from now on."""
         problem = super().cut_off(text)
         if text.strip() or self.room:
@@ -77,6 +87,10 @@ class OpenAIClient(ServiceClient):
         if not sign and said.lstrip().startswith("<think>"):
             said = ""
         return said, finish == "length"
+
+    def read_usage(self, data: dict[str, Any]) -> Usage:
+        told = data.get("usage") or {}
+        return Usage(told.get("prompt_tokens") or 0, told.get("completion_tokens") or 0)
 
     def rate_limit(self, response: "Response") -> ApiError:
         error = service_error(response)
@@ -113,7 +127,7 @@ class OpenAIClient(ServiceClient):
 
 def _may_see(entry: dict[str, Any]) -> bool:
     """Together says what a model is for, OpenRouter what it takes, Fireworks whether it takes
-    images. That was wrong of 2 of its 66 (19 December 2026), which do. Silence proves nothing."""
+    images. Silence proves nothing."""
     takes = (entry.get("architecture") or {}).get("input_modalities") or ["image"]
     for_text = entry.get("type", "chat") in ("chat", "model")
     return for_text and "image" in takes and entry.get("supports_image_input", True)

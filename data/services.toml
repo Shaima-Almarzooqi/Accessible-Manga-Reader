@@ -7,8 +7,8 @@
 # address:       where its API starts.
 # pictures:      whether a page goes there with its pictures cut out, some 30 images in a request.
 #                Where that differs per model, models.toml names those that take it.
-# fast:          what a request has to say to be answered faster, for about twice the price. For
-#                the models that models.toml names; another can refuse it.
+# paces:         faster answers for more money, or cheaper ones that take longer: what a request
+#                has to say for that. For the models that models.toml names; another can refuse it.
 #
 # A service that speaks one of these protocols needs an entry here and one in models.toml.
 
@@ -19,7 +19,8 @@ key_variable = "GEMINI_API_KEY"
 protocol = "gemini"
 address = "https://generativelanguage.googleapis.com/v1beta"
 pictures = true
-fast = { service_tier = "priority" }
+paces.faster = { service_tier = "priority" }
+paces.cheaper = { service_tier = "flex" }
 
 [openrouter]
 name = "OpenRouter"
@@ -35,7 +36,7 @@ key_variable = "ANTHROPIC_API_KEY"
 protocol = "anthropic"
 address = "https://api.anthropic.com/v1"
 pictures = true
-fast = { speed = "fast" }
+paces.faster = { speed = "fast" }
 
 [openai]
 name = "OpenAI"
@@ -44,7 +45,8 @@ key_variable = "OPENAI_API_KEY"
 protocol = "openai"
 address = "https://api.openai.com/v1"
 pictures = true
-fast = { service_tier = "fast" }
+# It also has a cheaper pace, but is doing away with that.
+paces.faster = { service_tier = "fast" }
 
 # Any other service that speaks OpenAI's protocol, at an address the reader gives.
 # Messages call it by the name of that address below, or by the address itself.
@@ -80,8 +82,7 @@ key_variable = "MISTRAL_API_KEY"
 
 [[custom.addresses]]
 name = "Together"
-# Without it 176 models, of which 151 do not exist for who rents no computer there. With it 24, and
-# 20 of those can see (tried on 19 December 2026).
+# Without it the list has many more models, for who rents a computer there.
 listing = "serverless=true"
 url = "https://api.together.xyz/v1"
 key_variable = "TOGETHER_API_KEY"

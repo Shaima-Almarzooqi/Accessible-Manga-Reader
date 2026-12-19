@@ -28,7 +28,7 @@ A key you enter is kept in the Windows Credential Manager and sent only to its s
 
 ## Which model
 
-The app starts with Gemini 4 Hydrogen. A free key is good for one or two comics a day, going by what others report. With a paid key 24 pages cost about $0.50. GPT-6.1 Terra was as accurate in our test for $0.20, and Claude Opus 5.5 reads a little better for $1. Prices are those of January 2027, and can change. [How well models read a comic](quality/README.md) has the rest.
+The app starts with Gemini 4 Hydrogen. A free key is good for one or two comics a day, going by what others report; to read on you need a paid one. GPT-6.1 Terra and GPT-6.2 Sol were as accurate in our test, and Claude Opus 5.5 reads a little better. That was December 2026, and in a few months it can be different: see [how well models read a comic](quality/README.md). Prices differ a lot and change often, so look them up at the service first.
 
 ## Translate
 

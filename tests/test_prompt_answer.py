@@ -117,7 +117,7 @@ def test_a_story_reads_on_without_panel_numbers() -> None:
         ('["a"]', ["a"]),
         ('See [the notes].\n```json\n["a"]\n```\n[End]', ["a"]),
         ("[]", []),
-        # Gemini 3.8 Flash, 19 December 2026: a draft, thinking aloud, and then what it meant.
+        # A draft, thinking aloud, and then what it meant.
         ('```json\n["draft"]\n```\nWait, let us verify.```json\n["a"]\n```', ["a"]),
         ('["draft"]\nOn second thought: []', []),
         ('["cut off', None),

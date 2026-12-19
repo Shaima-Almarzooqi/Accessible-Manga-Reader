@@ -14,8 +14,10 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Pages can be left out of a book, such as adverts or what the writer says about the story at the end.
 - A story is checked when it is told: the model lays the text beside all the pictures and corrects it. Settings turns
   that off.
-- Settings says what each model is good for, can check that a model is able to see, and has faster answers for about
-  twice the price: Gemini, OpenAI and Claude Opus 5.5.
+- Settings says what each model is good for, and can check that a model is able to see.
+- Faster answers for more money with Gemini, OpenAI and Claude Opus 5.5, and slower ones for less with Gemini. The
+  instructions that go with every request are paid once with Claude and OpenAI, and the log says how many tokens a run
+  took.
 - Fireworks and Together as endpoint presets, and API keys from environment variables such as `GEMINI_API_KEY`.
 - The app can be translated: a folder in `locale/` per language.
 

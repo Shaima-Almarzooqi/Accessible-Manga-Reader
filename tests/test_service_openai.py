@@ -21,7 +21,7 @@ def failure(service: str, keys: int = 1) -> ApiError:
 def test_a_model_thinks_as_hard_as_is_good_for_it(
     internet: Internet, model: str, thinking: str | None, room: int
 ) -> None:
-    """Left to itself, GLM-5.3-Flash thought until its tokens were gone and wrote nothing."""
+    """Left to itself, some think until their tokens are gone and write nothing."""
     internet.answers = [answer("openai", "A door.")]
     client("custom", model=model).request_scripts("Be exact.", [])
     asked = internet.asked[0][2]
@@ -130,3 +130,25 @@ def test_a_request_goes_to_the_service_that_was_chosen(
     asked, headers, _ = internet.asked[0]
     assert asked == url
     assert headers == {"Authorization": "Bearer key-1"}
+
+
+@pytest.mark.parametrize(
+    ("service", "model", "told"),
+    [
+        ("openai", "gpt-6.1-terra", True),
+        ("openai", "gpt-5.4-mini", False),
+        ("openrouter", "gpt-6.1-terra", False),
+        ("custom", "gpt-6.1-terra", False),
+    ],
+)
+def test_only_the_instructions_are_kept_where_keeping_costs_more(
+    internet: Internet, service: str, model: str, told: bool
+) -> None:
+    """An older model, or a service that only speaks the same language, can refuse the word."""
+    internet.answers = [answer("openai", "A door.")]
+    client(service, model=model).request_scripts("Be exact.", [{"type": "text", "text": "Page 1:"}])
+    asked = internet.asked[0][2]
+    assert ("prompt_cache_options" in asked) is told
+    assert ("prompt_cache_breakpoint" in str(asked["messages"][0])) is told
+    assert "prompt_cache" not in str(asked["messages"][1])
+    assert "Be exact." in str(asked["messages"][0])
