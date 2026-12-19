@@ -127,6 +127,12 @@ For a character bank a model points out who is where, and the app cuts that out.
 did so twice for the six people of two comics: 49 pictures, and none of somebody else. One shows a man from behind and
 one only the paws of a cat.
 
+## Names and colours
+
+Kimi K3.1 Pro and DeepSeek V4.1 Flash, three times each. Names that the reader gives are used from the first page, also
+before the story gives them. Asked to wait for the story, neither used one too early. On a page without colour neither
+made one up, though the prompt says that Western comics usually have it.
+
 ## Limits
 
 Four American pages from the fifties, five of a webcomic and five of a manga. An AI wrote down what is on them, and no

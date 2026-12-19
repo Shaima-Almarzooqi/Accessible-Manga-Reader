@@ -11,7 +11,7 @@ are compatible with GPL v3.
 
 | Component | Purpose | Licence |
 | --- | --- | --- |
-| [wxPython](https://wxpython.org/) | User interface | wxWindows Library Licence |
+| [wxPython](https://wxpython.org/) | User interface | LGPL v2 or later, with the wxWindows exception |
 | [Requests](https://requests.readthedocs.io/) | API requests | Apache 2.0 |
 | [Pillow](https://python-pillow.org/) | Image processing | MIT-CMU |
 | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) | PDF import and export validation | Apache 2.0 / BSD-3-Clause |
@@ -24,6 +24,17 @@ are compatible with GPL v3.
 | [Misaki](https://github.com/hexgrad/misaki) | Offline speech phonemization | Apache 2.0 |
 | [eSpeak NG](https://github.com/espeak-ng/espeak-ng) | Offline speech phonemization | GPL v3 or later |
 | [phonemizer-fork](https://github.com/thewh1teagle/phonemizer-fork) | Offline speech phonemization | GPL v3 or later |
+
+These bring smaller parts along, which are on [PyPI](https://pypi.org/) under the same names:
+
+- MIT: addict, attrs, charset-normalizer, cn2an, dlinfo, jieba, jsonschema, jsonschema-specifications, language-tags,
+  ordered-set, proces, pyparsing, pypinyin, pypinyin-dict, referencing, rpds-py, termcolor, urllib3
+- BSD: babel, cloudpickle, idna, isodate, joblib, protobuf, python-dateutil, rdflib, uritemplate
+- Apache 2.0: csvw, flatbuffers, packaging, regex, rfc3986, segments, tzdata
+- MPL 2.0: certifi
+- PSF: Python itself, and typing_extensions
+
+The programs are put together by [PyInstaller](https://pyinstaller.org/), whose licence allows that for any program.
 
 ## Downloaded for offline speech
 
