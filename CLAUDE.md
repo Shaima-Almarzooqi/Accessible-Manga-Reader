@@ -87,7 +87,7 @@ when it is done, and a new one never joins it.
 - Use a window through its labels, menus and keys, so a test survives moving the code behind them.
 - The app catches what goes wrong on a thread. So an assertion in a stand-in that runs there is kept and raised
   again by the test, as in `tests/test_processing_window.py`.
-- A defect gets a failing test first.
+- A defect gets a failing test first. A test never counts on the clock: the computer can be busy.
 - Golden files hold what is sent to a model, word for word. They change only in a commit that means it.
 - No network: use the `internet` fixture. Use `questions` for message boxes.
 - Tests open their windows on a Windows desktop of their own (`tests/own_desktop.py`). On the normal one they
@@ -100,7 +100,8 @@ when it is done, and a new one never joins it.
 Steps, each with its checks green, documents true and a push:
 
 9. Speech, a package with its windows: `core/tts.py`, `core/kokoro.py`, `gui/audio_dialog.py`, `gui/speech_window.py`
-   and `gui/export_menu.py`. Objects that hold each other, no mixins.
+   and `gui/export_menu.py`. Objects that hold each other, no mixins. The branch `speech` has the core half, and its
+   last commit says what is left.
 10. What else is an exception in `pyproject.toml`: `core/ask.py`, `core/diagnostics.py` and their tests.
 11. The defects and improvements below.
 
