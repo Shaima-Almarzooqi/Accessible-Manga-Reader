@@ -24,26 +24,24 @@ def _start() -> str:
 def _pdf() -> str:
     """A book of several pages in Arabic and English, since one page hides most failures."""
     from core import export
-
-    class Book:
-        title = "كتاب الاختبار"
-        page_count = 12
-        workspace = "self-test"
-        scripts = {
-            page: "\n".join(
-                f"Panel {panel} (top right): مرحبا بالعالم. "
-                f"هذه الصفحة {page} ولوحتها {panel}. English 123."
-                for panel in range(1, 7)
-            )
-            for page in range(1, page_count + 1)
-        }
+    from core.library import Book
 
     details: dict[str, Any] = {}
     with tempfile.TemporaryDirectory() as folder:
+        book = Book(Path(folder), title="كتاب الاختبار", page_count=12)
+        for page in book.pages:
+            book.store(
+                page,
+                "\n".join(
+                    f"Panel {panel} (top right): مرحبا بالعالم. "
+                    f"هذه الصفحة {page} ولوحتها {panel}. English 123."
+                    for panel in range(1, 7)
+                ),
+            )
         target = Path(folder) / "book.pdf"
         try:
             export.write_pdf(
-                Book(), str(target), show_panel_labels=True, language="Arabic", diagnostics=details
+                book, str(target), show_panel_labels=True, language="Arabic", diagnostics=details
             )
         except Exception as error:
             raise RuntimeError(f"the steps so far: {details}") from error
