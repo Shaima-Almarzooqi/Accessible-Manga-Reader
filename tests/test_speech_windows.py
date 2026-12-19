@@ -546,11 +546,12 @@ def test_whoever_stops_is_asked_what_to_do_with_the_rest(
         click(job.window, STOP)
         assert (job.stopped(), job.keep_a_part()) == (True, answer == wx.ID_YES)
         click(job.window, "Stopping...")  # once is enough
+        job.say("Saving the completed audio.", 1, 3)
         return seconds
 
     job.work = work
     run(job, threads)
-    assert job.log[-1] == said
+    assert job.log[-2:] == ["Saving the completed audio.", said]
 
 
 def test_a_window_that_is_closed_asks_the_same(

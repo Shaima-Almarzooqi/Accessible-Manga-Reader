@@ -86,7 +86,7 @@ class RecordingWindow(LogWindow):
     def _on_progress(self, message: str, done: int, total: int) -> None:
         """How much longer is what a listener wants to know. Before the first piece is done it
         would be a guess."""
-        if 0 < done < total:
+        if 0 < done < total and not self._stopped.is_set():
             left = (time.monotonic() - self._started) / done * (total - done)
             message += "  " + tr("speech-about-left", length=duration(left))
         self._say(message)
