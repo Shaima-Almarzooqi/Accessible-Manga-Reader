@@ -22,6 +22,11 @@ _SAFETY = [
 ]
 
 
+# These ask a quarter more from 12 January 2027 for what they keep to use again, unless told
+# not to. A page goes only once. Whether older models take that word was not tried.
+_PAID_CACHE = ("gemini-4", "gemini-helium")
+
+
 class GeminiClient(ServiceClient):
     @property
     def url(self) -> str:
@@ -36,12 +41,15 @@ class GeminiClient(ServiceClient):
         return {"x-goog-api-key": self.key}
 
     def payload(self, system_prompt: str, content: Sequence[Block]) -> dict[str, Any]:
-        return {
+        request: dict[str, Any] = {
             "system_instruction": {"parts": [{"text": system_prompt}]},
             "contents": [{"role": "user", "parts": [_part(block) for block in content]}],
             "generationConfig": self._allowance(),
             "safetySettings": _SAFETY,
         }
+        if self.model.startswith(_PAID_CACHE):
+            request["cacheControl"] = {"mode": "OFF"}
+        return request
 
     def _allowance(self) -> dict[str, Any]:
         allowance: dict[str, Any] = {"maxOutputTokens": self.max_tokens + THINKING_ROOM}

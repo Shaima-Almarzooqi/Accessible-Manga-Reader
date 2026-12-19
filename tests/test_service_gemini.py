@@ -37,6 +37,17 @@ def test_a_model_that_was_tried_thinks_as_hard_as_is_good_for_it(internet: Inter
     assert allowance(internet)["thinkingConfig"] == {"thinkingLevel": level}
 
 
+@pytest.mark.parametrize(
+    ("model", "asked"),
+    [("gemini-4-hydrogen", True), ("gemini-helium", True), ("gemini-3.6-flash", False)],
+)
+def test_pages_are_not_kept_for_a_next_time(internet: Internet, model: str, asked: bool) -> None:
+    """From 12 January 2027 Google asks a quarter more for what it keeps, and no page goes twice."""
+    internet.answers = [answer("gemini", SCRIPT)]
+    ask(model)
+    assert (internet.asked[0][2].get("cacheControl") == {"mode": "OFF"}) is asked
+
+
 def test_what_it_thinks_is_no_part_of_the_story(internet: Internet) -> None:
     parts = [{"text": "Who holds the gun?", "thought": True}, {"text": SCRIPT}]
     candidate = {"finishReason": "STOP", "content": {"parts": parts}}
