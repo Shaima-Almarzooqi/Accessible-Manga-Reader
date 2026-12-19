@@ -36,7 +36,9 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - An update is only installed when it is the file that was published: its SHA-256 is compared with GitHub's.
 - The zip version updates itself when it was opened from Explorer, on a busy computer, and in a folder with letters
   such as é in its path. Before, it closed and came back as the old version, or not at all.
-- A web page saved from a comic that is kept in its own language no longer says that it is English.
+- The web page in the reader is read in the voice of the book's language, not always in English. Files of a comic that
+  is kept in its own language no longer say that they are English.
+- A PDF export leaves no copy of the book in the folder for temporary files.
 - Claude reads books with a character bank.
 - The bank recognises names in every script; Arabic and Japanese names were added again after every request.
 - "The man" and "the old man" are no longer one person.

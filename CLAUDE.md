@@ -120,10 +120,6 @@ Each in the step that touches its part, or in step 11.
   Gemini 4 Hydrogen, the default; Google names no number.
 - Google's terms let only paid use into an app that is offered to people in the EEA, Switzerland or the UK. Here every
   reader brings a key of their own; whether that rule means them is not clear.
-- A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
-  `rmtree` in `core/exporting/pdf.py` ignores that.
-- The web page in the reader says a book is English, whatever it is in: `show_html`, `gui/reader/work.py`.
-- An EPUB or Word file of a comic in its own language has an empty language, which an EPUB may not have.
 - A model at OpenAI's protocol that was not tried (`thinking` in `data/models.toml`) gets no room to think on top of
   the script, so it can spend all its tokens and answer nothing.
 - Together does not say which models can see, so its list has blind ones.

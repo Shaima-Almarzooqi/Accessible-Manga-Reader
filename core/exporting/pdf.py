@@ -42,6 +42,7 @@ _ALWAYS = [
     "--no-default-browser-check",
 ]
 _TIMEOUT = 300
+_FOLDER = "amr-pdf-"
 
 
 class Outcome(Enum):
@@ -70,7 +71,9 @@ def write(book: Book, path: Path, labels: bool, language: str) -> None:
 def print_page(page: str, path: Path) -> list[Attempt]:
     """Try every browser in every way until there is a PDF with tags. Returns what was tried."""
     attempts: list[Attempt] = []
-    folder = Path(tempfile.mkdtemp(prefix="amr-pdf-"))
+    for left in Path(tempfile.gettempdir()).glob(f"{_FOLDER}*"):
+        shutil.rmtree(left, ignore_errors=True)
+    folder = Path(tempfile.mkdtemp(prefix=_FOLDER))
     try:
         source = folder / "book.html"
         source.write_text(page, encoding="utf-8")
@@ -89,7 +92,17 @@ def print_page(page: str, path: Path) -> list[Attempt]:
                     return attempts
         return attempts
     finally:
+        _clear(folder)
+
+
+def _clear(folder: Path) -> None:
+    """It has the text of the book. A browser can hold on to a file for a moment after it has
+    printed; what is there even then goes at the next export."""
+    for wait in (0.5, 1, 2, 0):
         shutil.rmtree(folder, ignore_errors=True)
+        if not folder.exists():
+            return
+        time.sleep(wait)
 
 
 def browsers() -> list[tuple[str, Path]]:

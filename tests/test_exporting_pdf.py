@@ -1,6 +1,7 @@
 """The PDF a browser prints: only one with tags is saved, and otherwise the reader hears why."""
 
 import subprocess
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -144,6 +145,27 @@ def test_a_browser_that_does_not_answer_is_not_the_end(book: Book, printing: Pri
     printing.work = work
     pdf.write(book, book.workspace / "book.pdf", True, "English")
     assert (book.workspace / "book.pdf").exists()
+
+
+def test_the_text_of_a_book_does_not_stay_behind(
+    book: Book, printing: Printing, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Edge can hold on to a file for a moment. What was left the last time goes as well."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    left = tmp_path / "amr-pdf-last-time"
+    left.mkdir()
+    (left / "book.html").write_text("The last book.")
+    held = []
+
+    def work(_program: str, target: Path) -> int:
+        target.write_bytes(b"%PDF")
+        held.append((target.parent / "book.html").open())
+        return 0
+
+    printing.work = work
+    monkeypatch.setattr("time.sleep", lambda _seconds: held[0].close())
+    pdf.write(book, book.workspace / "book.pdf", True, "English")
+    assert list(tmp_path.glob("amr-pdf-*")) == []
 
 
 def test_a_file_that_is_no_pdf_cannot_be_looked_into(tmp_path: Path) -> None:
