@@ -108,8 +108,12 @@ Each in the step that touches its part, or in step 10.
 - The western prompt says such comics are mostly in colour.
 - A webtoon strip goes to a model in pieces, but whole to a service that takes few images, which shrinks it to a
   thread. Not tried on a real one.
-- Which services and models take many images is not tried with OpenAI and OpenRouter (`pictures` in
-  `data/services.toml` and `data/models.toml`), nor how well their default models read: OpenAI had no credit.
+- OpenAI was never tried, for want of credit: not how many images it takes (`pictures` in `data/services.toml`), nor
+  how well it reads. OpenRouter still starts with a free model that was not tried either.
+- What Google allows a day without payment is not measured: all tests were paid. Sites report 20 requests a day for
+  Gemini 4 Hydrogen, the default; Google names no number.
+- Google's terms let only paid use into an app that is offered to people in the EEA, Switzerland or the UK. Here every
+  reader brings a key of their own; whether that rule means them is not clear.
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
   `rmtree` in `core/export.py` ignores that.
 - A model at OpenAI's protocol that was not tried (`thinking` in `data/models.toml`) gets no room to think on top of

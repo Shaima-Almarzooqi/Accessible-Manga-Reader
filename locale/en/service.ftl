@@ -1,9 +1,10 @@
 service-key-accepted = Key { $position }: accepted. { $detail }
 service-key-not-accepted = Key { $position }: not accepted. { $detail }
-service-model-start = the one to begin with: free, fast and good
-service-model-best = tells the best stories, and costs most
+service-model-start = the one to begin with: free, fast, and as accurate as the best
+service-model-best = the best to read, and the dearest
 service-model-accurate = nearly as accurate, for less
 service-model-cheap = cheap; leaves words out of stories
+service-model-credit = as accurate as the best, only with credit
 service-model-open = the best open model
 service-model-open-fast = the same, faster, for three times the price
 service-declined-process-batch-pages = { $name } declined to process this batch of pages.

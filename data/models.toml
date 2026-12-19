@@ -3,7 +3,7 @@
 #
 # default:      what a new reader starts with.
 # known_for:    why to choose a model, said beside its name in Settings: start, best, accurate,
-#               cheap, open or open-fast. Only what was measured, see quality/README.md.
+#               cheap, credit, open or open-fast. Only what was measured, see quality/README.md.
 # retired:      old name = what a saved choice becomes. Without this the next
 #               book would stop with a message about a model nobody chose.
 # families:     how the names begin of the models that read pages, for a service that
@@ -18,11 +18,16 @@
 #               a word it does not know, so look at what it spends.
 
 [gemini]
-# 3.8 Flash is free within Google's limits, was as fast as any finalist, as often right as 3.6
-# and nicer to read (three comics, 19 December 2026).
-default = "gemini-3.8-flash"
-known_for = { "gemini-3.8-flash" = "start" }
+# Hydrogen told stories as truly as Opus 5.5 and never gave a line to somebody else panel by
+# panel, free within Google's limits and quicker (19 December 2026). Neon and Carbon
+# are as good, but not free.
+default = "gemini-4-hydrogen"
+known_for = { "gemini-4-hydrogen" = "start", "gemini-4-neon" = "credit", "gemini-4-carbon" = "credit" }
 suggested = [
+    "gemini-4-hydrogen",
+    "gemini-helium",
+    "gemini-4-neon",
+    "gemini-4-carbon",
     "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
@@ -30,9 +35,16 @@ suggested = [
     "gemini-3.1-flash-lite",
 ]
 families = ["gemini"]
-editors = ["gemini-3.8-flash"]
-thinking = { "gemini-helium" = "low" }
 unfit = ["embedding", "tts", "image-generation", "audio", "moderation"]
+editors = ["gemini-4-hydrogen", "gemini-3.8-flash"]
+
+# Each as it was tried. By itself 3.8 Flash spent 27,000 tokens on checking four pages.
+[gemini.thinking]
+"gemini-3.8-flash" = "low"
+"gemini-4-carbon" = "medium"
+"gemini-4-hydrogen" = "medium"
+"gemini-4-neon" = "low"
+"gemini-helium" = "low"
 
 [gemini.retired]
 "gemini-2.5-flash" = "gemini-3.6-flash"
@@ -97,10 +109,15 @@ unfit = [
 ]
 
 [openrouter]
-# Free models that can see. Which ones are free changes often.
+# Free models that can see, and the one that did best. Which ones are free changes often.
 default = "google/gemma-4-31b-it:free"
+known_for = { "google/gemini-4-hydrogen" = "credit" }
+pictures = ["google/gemini-4-hydrogen"]
+editors = ["google/gemini-4-hydrogen"]
+thinking = { "google/gemini-4-hydrogen" = "medium" }
 suggested = [
     "google/gemma-4-31b-it:free",
+    "google/gemini-4-hydrogen",
     "google/gemma-4-26b-a4b-it:free",
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "openrouter/free",

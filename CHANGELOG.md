@@ -13,7 +13,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Together as an endpoint preset.
 - Settings says whether new books are told panel by panel or as a story. Each book and series can differ.
 - A story is checked when it is told: the model lays the whole text beside all the pictures and corrects what is
-  wrong, such as words that went to somebody else. With Gemini, Claude and Kimi; Settings turns it off.
+  wrong, such as words that went to somebody else. Only models that were tried do it, such as Gemini 4 Hydrogen,
+  Claude and Kimi; Settings turns it off.
 - The list of models says what each is good for, and Fireworks and Together offer those that were tried there.
 
 ### Changed
@@ -24,8 +25,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   hold, also where they are drawn very small. With Gemini, Claude, OpenAI and Together.
 - Pages are kept up to 2,576 pixels instead of 1,568, so a model sees more of what is drawn small. A strip to
   scroll through stays up to 1,200 pixels wide instead of shrinking to a thread. Import a book again to gain from it.
-- New readers start with Gemini 3.8 Flash, or at Claude with Sonnet 5.5, after a test of nearly forty models on
-  three comics. What you chose yourself stays.
+- New readers start with Gemini 4 Hydrogen, or at Claude with Sonnet 5.5, after a test of over forty models on three
+  comics. What you chose yourself stays.
 - API keys move from the settings file to the Windows Credential Manager. Older versions do not find them there.
 - Some Alt letters, so that each does one thing in its window.
 
@@ -41,6 +42,7 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Every service is asked again when it is overloaded or answers nothing.
 - Models have room to think on top of what they write, so long pages are not cut off. Gemini is no longer held to
   1,024 tokens of it. Open models that were tried think as hard as is good for them; GLM-5.3-Flash wrote nothing.
+- A key whose credit is gone makes way for the next one, with every service.
 - What a model thinks never ends up in the text, also not with a server that sends it along.
 - The pause between requests also follows an answer that could not be read.
 - A mistake in the app itself is told and logged; before, the button seemed to do nothing.

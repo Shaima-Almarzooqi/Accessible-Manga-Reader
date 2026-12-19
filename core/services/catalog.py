@@ -13,6 +13,7 @@ KNOWN_FOR = {
     "best": tr("service-model-best"),
     "accurate": tr("service-model-accurate"),
     "cheap": tr("service-model-cheap"),
+    "credit": tr("service-model-credit"),
     "open": tr("service-model-open"),
     "open-fast": tr("service-model-open-fast"),
 }

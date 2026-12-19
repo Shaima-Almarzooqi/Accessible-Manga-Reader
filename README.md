@@ -26,7 +26,7 @@ A key you enter is kept in the Windows Credential Manager and sent only to its s
 
 ## Which model
 
-The app starts with Gemini 3.8 Flash, which is free within Google's limits. Claude Opus 5.5 told the best stories, and Kimi K3.1 Pro was the best open model. That was one test, on three comics in December 2026; another comic or a newer version can turn out differently. [How well models read a comic](quality/README.md) has the numbers.
+The app starts with Gemini 4 Hydrogen, which is free within Google's limits and made as few mistakes as Claude Opus 5.5. Opus reads a little better, and Kimi K3.1 Pro was the best open model. That was one test, on three comics in December 2026; another comic or a newer version can turn out differently. [How well models read a comic](quality/README.md) has the numbers.
 
 ## Translate
 
