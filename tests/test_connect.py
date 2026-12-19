@@ -169,20 +169,22 @@ def test_no_keys_to_try_says_so() -> None:
     assert connect.describe_key_check([]) == "No API keys are saved for this service."
 
 
-def test_reference_pictures_come_first_and_are_fenced_off() -> None:
+def test_reference_pictures_come_first_and_are_fenced_off(tmp_path: Path) -> None:
+    page = str(tmp_path / "7.jpg")
+    Image.new("RGB", (6, 9)).save(page)
     content = build_content(
-        [7], ["7.jpg"], "Read.", [("ann.png", "Ann", "red hair"), ("bob.png", "Bob", "")]
+        [7], [page], "Read.", [("ann.png", "Ann", "red hair"), ("bob.png", "Bob", "")]
     )
     parts = [block.get("text") or block["path"] for block in content]
     assert "next 2 images" in parts[0]
     assert parts[1:5] == ["This is Ann (red hair):", "ann.png", "This is Bob:", "bob.png"]
     assert parts[5].startswith("END OF REFERENCE PICTURES")
-    assert parts[6:] == ["Page 7:", "7.jpg", "Read."]
+    assert parts[6:] == ["Page 7:", page, "Read."]
 
 
 def test_a_page_without_its_picture_is_a_mistake_of_ours() -> None:
     with pytest.raises(ValueError, match="shorter"):
-        build_content([1, 2], ["1.jpg"], "Read.")
+        build_content([1], [], "Read.")
 
 
 def test_only_a_status_we_know_gets_advice() -> None:

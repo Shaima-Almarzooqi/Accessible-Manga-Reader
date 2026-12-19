@@ -9,7 +9,7 @@ from typing import Any
 from PIL import Image
 
 from core import data
-from core.cutting import is_a_strip, pictures
+from core.cutting import Box, is_a_strip, pictures
 
 _WORDS: dict[str, str] = data.load("prompts/message")["images"]
 
@@ -19,6 +19,8 @@ Block = dict[str, Any]
 
 # A page beside its own pictures only shows how they stand to each other.
 _OVERVIEW = 900
+# So many images any model takes in a request, as far as was tried, and so many of a strip.
+_FEW, _FEW_OF_A_STRIP = 10, 8
 
 
 def _text(text: str) -> Block:
@@ -52,14 +54,17 @@ def _part(content: bytes, block: Block) -> bytes:
     return packed.getvalue()
 
 
-def _cut(number: int, path: str) -> list[Block]:
-    """A page, small, and then its pictures as they are. See quality/README.md for what that
-    brings over the page alone."""
+def _page(number: int, path: str, cut: bool) -> list[Block]:
+    """The page as it is. With cut it goes small, and then its pictures as they are: see
+    quality/README.md for what that brings. A strip always goes in pieces: whole, it would be
+    shrunk to a thread."""
     with Image.open(path) as page:
         strip = is_a_strip(page)
-        boxes = pictures(page)
-    if len(boxes) == 1:
+        boxes = pictures(page) if cut or strip else []
+    if len(boxes) < 2:
         return [_text(_WORDS["page"].format(number=number)), _image(path)]
+    if strip and not cut:
+        boxes = _joined(boxes)
     pieces: list[Block] = [{**_image(path), "box": box} for box in boxes]
     if strip:
         return [_text(_WORDS["strip"].format(number=number, count=len(pieces))), *pieces]
@@ -71,6 +76,13 @@ def _cut(number: int, path: str) -> list[Block]:
     ]
 
 
+def _joined(boxes: list[Box]) -> list[Box]:
+    """The pieces of a strip with their neighbours, so there are no more than few."""
+    size = -(-len(boxes) // _FEW_OF_A_STRIP)
+    groups = [boxes[start : start + size] for start in range(0, len(boxes), size)]
+    return [(group[0][0], group[0][1], group[0][2], group[-1][3]) for group in groups]
+
+
 def build_content(
     page_numbers: Iterable[int],
     image_paths: Iterable[str],
@@ -80,12 +92,19 @@ def build_content(
 ) -> list[Block]:
     """The pages, each after its number, and then what to do with them.
 
-    cut sends the pictures of every page beside it. Not every service takes so many images.
+    cut sends the pictures of every page beside it. Not every service takes so many images:
+    without it there are ten at most, and the pages go before the people.
 
     references are (path, name, description) of characters, ahead of the pages.
     Upstream measured on one volume that a model with pictures names the right
     speaker 70% of the time, against 15% to 62% without.
     """
+    pages: list[Block] = []
+    for number, path in zip(page_numbers, image_paths, strict=True):
+        pages += _page(number, path, cut)
+    if not cut:
+        taken = sum(block["type"] == "image" for block in pages)
+        references = references[: max(0, _FEW - taken)]
     content: list[Block] = []
     if references:
         content.append(_text(_WORDS["references"].format(count=len(references))))
@@ -94,9 +113,4 @@ def build_content(
             content.append(_text(person.format(name=name, description=description)))
             content.append(_image(path))
         content.append(_text(_WORDS["end_of_references"]))
-    for number, path in zip(page_numbers, image_paths, strict=True):
-        if cut:
-            content += _cut(number, path)
-        else:
-            content += [_text(_WORDS["page"].format(number=number)), _image(path)]
-    return [*content, _text(user_text)]
+    return [*content, *pages, _text(user_text)]

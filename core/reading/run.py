@@ -9,7 +9,10 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from PIL import Image
+
 from core import diagnostics, library, prompts, series
+from core.cutting import is_a_strip
 from core.services import catalog, connect
 from core.services.content import build_content
 from core.services.errors import ApiError, CancelledError
@@ -80,7 +83,7 @@ class _Run:
             and self.settings["check_stories"]
             and catalog.can_check(provider, self.model)
         )
-        self.batches = make_batches(pages, max(1, int(self.settings["pages_per_request"])))
+        self.batches = make_batches(pages, self._pages_in_a_request(pages))
         self.total = len(pages)
         self.on_progress = on_progress
         self.cancel_check = cancel_check
@@ -94,6 +97,17 @@ class _Run:
             custom_prompt=self.settings["custom_prompts"].get(comic_type, ""),
             script_style=self.style,
         )
+
+    def _pages_in_a_request(self, pages: Sequence[int]) -> int:
+        """A strip is as much as a service takes that takes few images."""
+        wanted = max(1, int(self.settings["pages_per_request"]))
+        if self.cut or not pages:
+            return wanted
+        try:
+            with Image.open(self.book.page_image_path(pages[0])) as page:
+                return 1 if is_a_strip(page) else wanted
+        except OSError:
+            return wanted  # the first request tells what is wrong with it
 
     def read(self) -> None:
         try:

@@ -7,6 +7,7 @@ difference before committing it:
     python -m tests.test_golden
 """
 
+import base64
 import hashlib
 import itertools
 import json
@@ -24,7 +25,10 @@ COMIC_TYPES = ("manga", "manhwa", "webtoon", "western")
 STYLES = ("panel", "story")
 VERBOSITIES = ("concise", "detailed", "extensive")
 LANGUAGES = ("English", "Arabic", "Original (same as the comic)")
-PNG = bytes.fromhex("89504e470d0a1a0a")
+# One white point.
+PNG = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
+)
 
 
 def system_prompt(comic_type: str, style: str, verbosity: str, language: str) -> str:
@@ -59,7 +63,7 @@ def prompt_hashes() -> str:
     return json.dumps(hashes, indent=1)
 
 
-def user_texts() -> str:
+def user_texts(folder: Path) -> str:
     """The text beside the pages, at the start of a book and halfway."""
     notes = "Ann, red hair, waitress\nBob, bald, driver"
     texts: dict[str, Any] = {
@@ -71,19 +75,25 @@ def user_texts() -> str:
             [5], notes, "A Book", script_style="story", previous_ending="Ann shut the door."
         ),
     }
-    book = library.Book(Path())
+    (folder / "pages").mkdir()
+    for page in (3, 4, 7):
+        (folder / "pages" / f"{page:04d}.jpg").write_bytes(PNG)
+    book = library.Book(folder)
     book.character_notes = notes
     book.scripts = {3: "Panel 1 (top): A door.", 4: "  "}
     history = [("Who is at the door?", "Ann.")]
     texts["a question"] = ask.build_ask_content(book, [3, 4], "What is she wearing?", history)
-    texts["a first question"] = ask.build_ask_content(library.Book(Path()), [7], "Who is this?")
+    texts["a first question"] = ask.build_ask_content(library.Book(folder), [7], "Who is this?")
+    for block in [*texts["a question"], *texts["a first question"]]:
+        if "path" in block:
+            block["path"] = Path(block["path"]).name
     return json.dumps(texts, indent=1)
 
 
 def requests_per_service(folder: Path) -> str:
     """The body each service gets for one page and one reference picture."""
     page, picture = folder / "0001.jpg", folder / "ann.png"
-    page.write_bytes(b"page")
+    page.write_bytes(PNG)
     picture.write_bytes(PNG)
     content = build_content(
         [1], [str(page)], "Read this.", references=[(str(picture), "Ann", "red hair")]
@@ -98,7 +108,7 @@ def requests_per_service(folder: Path) -> str:
 def golden_files(folder: Path) -> dict[str, str]:
     return prompt_files() | {
         "prompt-hashes.json": prompt_hashes(),
-        "user-texts.json": user_texts(),
+        "user-texts.json": user_texts(folder),
         "requests.json": requests_per_service(folder),
     }
 

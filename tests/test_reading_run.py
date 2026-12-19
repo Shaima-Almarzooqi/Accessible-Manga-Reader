@@ -288,6 +288,15 @@ def test_the_reader_can_stop_during_a_pause(run: Run, make_book: MakeBook) -> No
     assert run.paused == 3
 
 
+def test_a_strip_goes_alone_where_few_images_are_taken(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A", pages=2)
+    for page in (1, 2):
+        Image.new("RGB", (80, 1200), "white").save(book.page_image_path(page))
+    model = Model(pages(1), pages(2))
+    run(book, model, provider="custom", custom_model="nobody-tried-it", pages_per_request=4)
+    assert len(model.asked) == 2
+
+
 def test_the_readers_instructions_go_with_every_request(run: Run, make_book: MakeBook) -> None:
     book = make_book("A book", pages=2, user_instructions="Call the dog Rex.")
     model = Model(pages(1), pages(2))

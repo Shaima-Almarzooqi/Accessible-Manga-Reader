@@ -20,7 +20,7 @@
      {
       "inline_data": {
        "mime_type": "image/png",
-       "data": "iVBORw0KGgo="
+       "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {
@@ -31,8 +31,8 @@
      },
      {
       "inline_data": {
-       "mime_type": "image/jpeg",
-       "data": "cGFnZQ=="
+       "mime_type": "image/png",
+       "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {
@@ -84,7 +84,7 @@
       "source": {
        "type": "base64",
        "media_type": "image/png",
-       "data": "iVBORw0KGgo="
+       "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {
@@ -99,8 +99,8 @@
       "type": "image",
       "source": {
        "type": "base64",
-       "media_type": "image/jpeg",
-       "data": "cGFnZQ=="
+       "media_type": "image/png",
+       "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {
@@ -132,7 +132,7 @@
      {
       "type": "image_url",
       "image_url": {
-       "url": "data:image/png;base64,iVBORw0KGgo="
+       "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {
@@ -146,7 +146,7 @@
      {
       "type": "image_url",
       "image_url": {
-       "url": "data:image/jpeg;base64,cGFnZQ=="
+       "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {
@@ -179,7 +179,7 @@
      {
       "type": "image_url",
       "image_url": {
-       "url": "data:image/png;base64,iVBORw0KGgo="
+       "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {
@@ -193,7 +193,7 @@
      {
       "type": "image_url",
       "image_url": {
-       "url": "data:image/jpeg;base64,cGFnZQ=="
+       "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {
@@ -226,7 +226,7 @@
      {
       "type": "image_url",
       "image_url": {
-       "url": "data:image/png;base64,iVBORw0KGgo="
+       "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {
@@ -240,7 +240,7 @@
      {
       "type": "image_url",
       "image_url": {
-       "url": "data:image/jpeg;base64,cGFnZQ=="
+       "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGP4DwABAQEAsTjZdgAAAABJRU5ErkJggg=="
       }
      },
      {

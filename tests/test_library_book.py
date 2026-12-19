@@ -95,9 +95,9 @@ def test_pages_are_forgotten_one_by_one_or_all(tmp_path: Path) -> None:
     assert (book.scripts, book.character_notes, book.style) == ({}, "", "story")
 
 
-def test_old_text_goes_wherever_the_book_goes(tmp_path: Path) -> None:
+def test_old_text_goes_wherever_the_book_goes(make_book: MakeBook) -> None:
     """Into an export, a web page, a recording, and along with a question about the page."""
-    book = Book(tmp_path, title="A", page_count=1, scripts={1: "Panel 1 (top): A door."})
+    book: Book = make_book("A", pages=1, read=1)
     book.start_over()
     assert "A door." in web.build(book, labels=True, language="English")
     assert "A door." in "\n".join(lines_to_read(book, labels=True))

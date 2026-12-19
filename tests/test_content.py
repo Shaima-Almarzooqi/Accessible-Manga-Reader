@@ -5,6 +5,7 @@ import io
 from pathlib import Path
 from typing import Any
 
+import pytest
 from PIL import Image, ImageDraw
 
 from core.services import catalog
@@ -51,12 +52,26 @@ def test_a_page_of_one_picture_goes_as_it_is(tmp_path: Path) -> None:
     assert base64.b64decode(read_image(content[1])[1]) == Path(path).read_bytes()
 
 
-def test_a_strip_goes_in_pieces_only(tmp_path: Path) -> None:
-    """Whole, it would be a thread."""
+@pytest.mark.parametrize(
+    ("cut", "pieces"), [(True, [(800, 1200)] * 10), (False, [(800, 2400)] * 5)]
+)
+def test_a_strip_goes_in_pieces(tmp_path: Path, cut: bool, pieces: list[Any]) -> None:
+    """Whole, it would be a thread. Ten is too many where only few images are taken."""
     strip = saved(tmp_path / "1.png", 10, (800, 12000))
-    sent = parts(build_content([1], [strip], "Read.", cut=True))
-    assert sent[0].startswith("Page 1, in 10 pieces from top to bottom")
-    assert sent[1:-1] == [(800, 1200)] * 10
+    sent = parts(build_content([1], [strip], "Read.", cut=cut))
+    assert sent[0].startswith(f"Page 1, in {len(pieces)} pieces from top to bottom")
+    assert sent[1:-1] == pieces
+
+
+@pytest.mark.parametrize(("cut", "people"), [(True, 12), (False, 8)])
+def test_where_few_images_are_taken_the_pages_go_before_the_people(
+    tmp_path: Path, cut: bool, people: int
+) -> None:
+    pages = [saved(tmp_path / f"{number}.png", 1) for number in (1, 2)]
+    cast = [(pages[0], f"Person {number}", "") for number in range(12)]
+    content = build_content([1, 2], pages, "Read.", cast, cut=cut)
+    assert f"next {people} images" in content[0]["text"]
+    assert sum(block["type"] == "image" for block in content) == people + 2
 
 
 def test_a_service_that_takes_few_images_gets_whole_pages(tmp_path: Path) -> None:
