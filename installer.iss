@@ -55,6 +55,11 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Shortcuts:"
 
+[InstallDelete]
+; What the version before had and this one has not would stay. A sentence that moved to another
+; file would be there twice, and the app would not start.
+Type: filesandordirs; Name: "{app}\_internal"
+
 [Files]
 Source: "dist-folder\AccessibleMangaReader-{#ArchName}\*"; \
     DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -68,12 +73,19 @@ Name: "{autodesktop}\Accessible Manga Reader"; \
     Tasks: desktopicon
 
 [Run]
-; Offered rather than automatic, and unchecked when the installer was
-; started silently by the app updating itself -- in that case the app
-; restarts itself instead.
+; Offered to who installs it, and done for who updates it from the app: see
+; core/updating/applying.py. As the reader, and not as the administrator that installs.
 Filename: "{app}\AccessibleMangaReader-{#ArchName}.exe"; \
     Description: "Open Accessible Manga Reader"; \
     Flags: nowait postinstall skipifsilent
+Filename: "{app}\AccessibleMangaReader-{#ArchName}.exe"; \
+    Flags: nowait runasoriginaluser; Check: OpenAfterwards
+
+[Code]
+function OpenAfterwards: Boolean;
+begin
+  Result := ExpandConstant('{param:OPEN|no}') = 'yes';
+end;
 
 [UninstallDelete]
 ; The installed program only. Books, settings and downloaded voices

@@ -36,6 +36,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - An update is only installed when it is the file that was published: its SHA-256 is compared with GitHub's.
 - The zip version updates itself when it was opened from Explorer, on a busy computer, and in a folder with letters
   such as é in its path. Before, it closed and came back as the old version, or not at all.
+- The installed app opens again after an update, as it says. It did not. Files of the version before no longer stay
+  behind.
 - Closing the reader no longer breaks off the processing or the recording that was started from it.
 - Closing the app asks before it breaks off a recording. Before, that went on to the end without a window.
 - The download of the Kokoro voices can be followed in a log. A missing key or an empty page range is told before the

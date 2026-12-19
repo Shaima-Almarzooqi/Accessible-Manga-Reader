@@ -42,8 +42,9 @@ del "%~f0"
 def apply(kind: Kind, update: Path) -> None:
     """Start it. The caller closes the app: Windows locks a program that runs."""
     if kind is Kind.INSTALLED:
-        # It writes in Program Files, so Windows asks the reader for permission.
-        subprocess.Popen([update, "/SILENT", "/NORESTART"], close_fds=True)
+        # It writes in Program Files, so Windows asks the reader for permission. /OPEN is ours: see
+        # installer.iss.
+        subprocess.Popen([update, "/SILENT", "/NORESTART", "/OPEN=yes"], close_fds=True)
     else:
         swap_folder(update, Path(sys.executable))
 

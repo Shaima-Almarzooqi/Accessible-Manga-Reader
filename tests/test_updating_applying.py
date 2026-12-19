@@ -35,9 +35,11 @@ def update(tmp_path: Path, **files: str) -> Path:
     return path
 
 
-def test_an_installed_copy_runs_the_installer(started: list[Any]) -> None:
+def test_an_installed_copy_runs_the_installer_which_opens_the_app_again(started: list[Any]) -> None:
     apply(Kind.INSTALLED, Path("setup.exe"))
-    assert started == [[Path("setup.exe"), "/SILENT", "/NORESTART"]]
+    assert started == [[Path("setup.exe"), "/SILENT", "/NORESTART", "/OPEN=yes"]]
+    script = (Path(applying.__file__).parents[2] / "installer.iss").read_text(encoding="utf-8")
+    assert "{param:OPEN|no}') = 'yes'" in script
 
 
 def run_the_script(monkeypatch: pytest.MonkeyPatch, started_in: Path) -> None:
