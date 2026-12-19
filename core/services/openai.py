@@ -113,7 +113,7 @@ class OpenAIClient(ServiceClient):
 
 def _may_see(entry: dict[str, Any]) -> bool:
     """Together says what a model is for, OpenRouter what it takes, Fireworks whether it takes
-    images. Silence proves nothing."""
+    images. That was wrong of 2 of its 66 (19 December 2026), which do. Silence proves nothing."""
     takes = (entry.get("architecture") or {}).get("input_modalities") or ["image"]
     for_text = entry.get("type", "chat") in ("chat", "model")
     return for_text and "image" in takes and entry.get("supports_image_input", True)
