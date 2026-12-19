@@ -94,6 +94,24 @@ hat". *Wrong*: somebody else. Cost per hundred pages; "about" is the cost withou
 The descriptions are not in this score. An unknown woman in the foreground became the heroine in 8 of 8
 scripts of DeepSeek, 7 of 8 of Muse Spark and 7 of 19 of Haiku; never with Sonnet (14) or glimpse (6).
 
+## A story instead of a list
+
+*Crime Does Not Pay* 88 once more: pages n6 and n7 retold, with n4 and n5 along to know what went before. 19
+December 2026, 26 attempts, about two dollars. Read against the pages on six places where a reader goes wrong:
+who says goodbye, what is thought and not said, who carries whom, who calls from the balcony, who cries out
+below, and whether a gun strikes or fires.
+
+- The prompt makes it live, the model makes it right. The app's story prompt gave a list of panels with Sonnet
+  5.5 and with Opus 5.5. `story_sober.txt` and `story_rich.txt` gave a story with every model.
+- Tell it from the pages at once, and not from a script. Opus 5.5 had the first five places right in 9 of 9,
+  with a cast list or without, at low effort too. The gun fired in 3 of those 9, and it was used as a club.
+- From a script with four mistakes all four came back, and in a story nobody notices them.
+- Sonnet 5.5 gave the goodbye to the butler in 3 of 3. Haiku 5.5 makes things up: smells, sounds, a trellis.
+- Words that are spoken stay as they are printed. Opus broke up or changed two lines in eight attempts.
+- Opus 5.5 at low effort would cost about $4 per hundred pages, four to a request.
+
+One scene of one book, read by somebody who knew what to look for. Not in `quality.run` yet.
+
 ## Limits
 
 Four American pages from the fifties, no manga. A few percent is chance. Our cast list was written by
