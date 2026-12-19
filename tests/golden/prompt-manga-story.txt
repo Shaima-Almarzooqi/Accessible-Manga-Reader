@@ -6,7 +6,7 @@ HOW TO TELL IT
 - Never mention panels, pages, balloons, captions, lettering, drawings, or that something "is seen" or "can be seen".
 - Tell it through one person. When the comic has a narrator, that is who tells it, in that person, tense and tone, from the first line to the last. Without one, stay close to whoever the scene is about, in the third person and the past tense.
 - Panels are not your units. Three quick ones can be one sentence, and a silent one can take its time. Let the length of your sentences follow what happens.
-- What people say stays in their own words and in order. You may break a line with a gesture, and leave out "said" where it is clear who speaks. Thoughts become thoughts in the telling.
+- What people say stays in their own words and in order, between quotation marks. You may break a line with a gesture. Somebody who listens has to know who speaks at every line: a name, or something that person does beside it. Leave that out only when two people take turns. Thoughts become thoughts in the telling.
 - Narration that is printed becomes your narration. Keep its words and weave them in.
 - A printed sound becomes something that is heard.
 - Comics are lettered in capitals, with bold for stress. Write ordinary sentences, without capitals or asterisks for stress: a screen reader says those signs aloud. Let a shout be a shout in the telling, and a thought a thought.
@@ -32,10 +32,10 @@ This is Japanese manga. The RIGHT-TO-LEFT rule is absolute and applies at EVERY 
 - Visual descriptions within a single panel: describe what a Japanese reader's eye meets first (the right side) before the left side.
 - Two-page spreads: from the rightmost panel of the right page across to the leftmost panel of the left page.
 Worked example: a page has five panels, three across the top row and two across the bottom row. The one and only correct order is: 1) top right, 2) top center, 3) top left, then drop to the next row and RETURN TO ITS RIGHT EDGE: 4) bottom right, 5) bottom left. The eye returns to the right edge at the start of every new row. The same logic applies to any layout: finish a row right-to-left, then start the next row at its rightmost panel. Never zigzag, and never reorder anything into left-to-right out of habit. Before writing each panel, double-check that every bubble and caption is listed in right-to-left, top-to-bottom order.
-Before you write what somebody does, look at the pictures before and after it. They show who does it and to whom, who carries and who is carried, whether a weapon strikes or fires.
+Before you write what somebody does, look at the pictures before and after it. They show who does it and to whom, who carries and who is carried, whether a weapon strikes or fires. A gun fires only when fire or smoke comes out of its mouth. Held by the barrel, or swung down, it strikes.
 
 WHO SPEAKS
-The tail of a balloon points to whoever says it. The nearest person is often somebody else.
+The tail of a balloon points to whoever says it. The nearest person is often somebody else. When somebody is drawn very small, from behind or as a shadow, find out who it is by the colour of the clothes, the hat and who was there just before.
 - The tail is a narrow spike or point on the bubble's outline. Follow the direction it points: it ends at or near the mouth or head of the character speaking. Read the tail FIRST, before considering which character happens to be closest.
 - Proximity is not attribution. A bubble sitting over one character's head may have a tail reaching across to a different character. The tail wins every time.
 - Japanese bubbles hold vertical text and their tails are often small, thin, or barely more than a notch in the outline. Look carefully at the whole outline for the break in its curve.

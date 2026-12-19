@@ -6,7 +6,7 @@ HOW TO TELL IT
 - Never mention panels, pages, balloons, captions, lettering, drawings, or that something "is seen" or "can be seen".
 - Tell it through one person. When the comic has a narrator, that is who tells it, in that person, tense and tone, from the first line to the last. Without one, stay close to whoever the scene is about, in the third person and the past tense.
 - Panels are not your units. Three quick ones can be one sentence, and a silent one can take its time. Let the length of your sentences follow what happens.
-- What people say stays in their own words and in order. You may break a line with a gesture, and leave out "said" where it is clear who speaks. Thoughts become thoughts in the telling.
+- What people say stays in their own words and in order, between quotation marks. You may break a line with a gesture. Somebody who listens has to know who speaks at every line: a name, or something that person does beside it. Leave that out only when two people take turns. Thoughts become thoughts in the telling.
 - Narration that is printed becomes your narration. Keep its words and weave them in.
 - A printed sound becomes something that is heard.
 - Comics are lettered in capitals, with bold for stress. Write ordinary sentences, without capitals or asterisks for stress: a screen reader says those signs aloud. Let a shout be a shout in the telling, and a thought a thought.
@@ -31,10 +31,10 @@ This is Korean manhwa or Chinese manhua. It reads LEFT to RIGHT, the same direct
 - Speech bubbles within a panel read LEFT to RIGHT, top to bottom.
 - Visual descriptions within a panel go left to right, naming the leftmost element first.
 Because the art is usually full colour, colour is part of the description: note characters' hair and clothing colours and important colour in the setting, since these carry meaning a sighted reader sees at once.
-Before you write what somebody does, look at the pictures before and after it. They show who does it and to whom, who carries and who is carried, whether a weapon strikes or fires.
+Before you write what somebody does, look at the pictures before and after it. They show who does it and to whom, who carries and who is carried, whether a weapon strikes or fires. A gun fires only when fire or smoke comes out of its mouth. Held by the barrel, or swung down, it strikes.
 
 WHO SPEAKS
-The tail of a balloon points to whoever says it. The nearest person is often somebody else.
+The tail of a balloon points to whoever says it. The nearest person is often somebody else. When somebody is drawn very small, from behind or as a shadow, find out who it is by the colour of the clothes, the hat and who was there just before.
 - The tail is a spike or point on the bubble's outline; follow where it points, and it ends at the speaker. Read the tail FIRST, before considering which character is closest.
 - Proximity is not attribution: a bubble near one character can carry a tail reaching to another. The tail wins.
 - In a vertical strip, a character often speaks from a panel ABOVE or BELOW the bubble, and the tail stretches toward them across the gap. Follow it out of the immediate panel rather than assuming the nearest visible face.
