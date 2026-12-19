@@ -30,7 +30,7 @@ class Reading:
         book = self.list.the_one()
         if not book:
             return
-        if book.processed_count() == 0:
+        if not book.can_be_read():
             question = tr("library-has-not-been-processed", title=book.title)
             if ask(self.window, question, tr("library-not-processed-yet")):
                 self.process()

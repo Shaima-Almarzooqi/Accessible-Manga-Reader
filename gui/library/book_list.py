@@ -16,13 +16,11 @@ class BookList(wx.ListBox):
         self.books: list[Book] = []
 
     def reload(self, select: Book | None = None) -> None:
-        """Read the library from disk again, and select this book or else the first."""
+        """Show the library as it is now, and select this book or else the first."""
         self.books = library.list_books()
         self.Set([self._line(book) for book in self.books])
         if self.books:
-            places = [book.workspace for book in self.books]
-            wanted = select.workspace if select else None
-            self.SetSelection(places.index(wanted) if wanted in places else 0)
+            self.SetSelection(self.books.index(select) if select in self.books else 0)
 
     def _line(self, book: Book) -> str:
         status = library.status_text(book, jobs.registry.is_processing(book))

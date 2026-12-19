@@ -89,7 +89,7 @@ def book_outline(book, show_panel_labels=True, pages=None):
         if wanted is not None and number not in wanted:
             continue
         items.append(("h2", tr("common-page-of", number=number, page_count=book.page_count)))
-        script = book.scripts.get(number)
+        script = book.text_of(number)
         if not script:
             items.append(("p", tr("common-page-not-processed")))
             continue

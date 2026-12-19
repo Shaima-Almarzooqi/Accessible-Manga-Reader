@@ -190,7 +190,7 @@ def book_text(book, show_panel_labels=True, pages=None, say_page_numbers=False):
     # announcing "this page has not been processed yet" every so often
     # is worse than simply not containing it.
     wanted = range(1, book.page_count + 1) if pages is None else pages
-    ready = [n for n in wanted if (book.scripts.get(n) or "").strip()]
+    ready = [n for n in wanted if book.text_of(n).strip()]
     if not ready:
         return []
     lines = []

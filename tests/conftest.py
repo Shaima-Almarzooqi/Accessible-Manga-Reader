@@ -121,6 +121,11 @@ def make_book(app_data: Path) -> MakeBook:
     return make
 
 
+def books_on_disk() -> list[library.Book]:
+    """As the app finds them tomorrow: read again, and not the ones that are in use."""
+    return [library.Book.load(book.workspace) for book in library.list_books()]
+
+
 @dataclass
 class Questions:
     """What the app said in message boxes, and what the reader answers to them."""

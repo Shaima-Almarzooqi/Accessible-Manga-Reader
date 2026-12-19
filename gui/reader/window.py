@@ -90,7 +90,7 @@ class ReaderFrame(wx.Frame):
             event.Skip()
 
     def refresh_library(self) -> None:
-        """The list has books of its own, which know nothing of what changed here."""
+        """Its line in the list says how far the book is."""
         if self.library:
             self.library.book_list.reload(select=self.book)
 

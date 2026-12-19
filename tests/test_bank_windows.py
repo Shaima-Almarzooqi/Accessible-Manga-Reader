@@ -8,10 +8,10 @@ import pytest
 import wx
 from PIL import Image
 
-from core import jobs, library, series
+from core import jobs, series
 from gui import bank as bank_windows
 
-from .conftest import Keep, MakeBook, Questions, answers_with, click, find
+from .conftest import Keep, MakeBook, Questions, answers_with, books_on_disk, click, find
 
 DIARY, LIGHTS = "Riverside Diary", "Harbour Lights"
 
@@ -364,7 +364,7 @@ def test_books_are_ticked_off_per_series(keep: Keep, make_book: MakeBook, ended:
     books.SetCheckedItems([1, 2])
     click(dialog, "OK")
     # A was unticked, B and C were ticked, D belongs elsewhere and was left alone.
-    assert [book.series for book in library.list_books()] == ["", DIARY, DIARY, LIGHTS]
+    assert [book.series for book in books_on_disk()] == ["", DIARY, DIARY, LIGHTS]
 
 
 # While a book is read.
@@ -410,7 +410,7 @@ def test_a_book_that_is_read_does_not_change_series(
     books.SetCheckedItems([0])
     click(dialog, "OK")
     assert "'Volume 2' is being processed right now" in questions.asked[0]
-    assert ([book.series for book in library.list_books()], ended) == (["", DIARY], [])
+    assert ([book.series for book in books_on_disk()], ended) == (["", DIARY], [])
     books.SetCheckedItems([0, 1])
     click(dialog, "OK")
-    assert ([book.series for book in library.list_books()], ended) == ([DIARY, DIARY], [wx.ID_OK])
+    assert ([book.series for book in books_on_disk()], ended) == ([DIARY, DIARY], [wx.ID_OK])

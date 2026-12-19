@@ -66,7 +66,7 @@ def build_html(book, show_panel_labels=True, language="en"):
             '<h2 dir="auto">%s</h2>'
             % tr("common-page-of", number=number, page_count=book.page_count)
         )
-        script = book.scripts.get(number)
+        script = book.text_of(number)
         if not script:
             parts.append('<p dir="auto">%s</p>' % tr("common-page-not-processed"))
             continue

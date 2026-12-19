@@ -7,11 +7,11 @@ from typing import Any
 import pytest
 import wx
 
-from core import app_settings, diagnostics, jobs, library, series
+from core import app_settings, diagnostics, jobs, series
 from gui import bank as bank_windows
 from gui.settings import SettingsDialog
 
-from .conftest import Keep, MakeBook, Questions, answers_with, click, find
+from .conftest import Keep, MakeBook, Questions, answers_with, books_on_disk, click, find
 from .internet import TOGETHER, Internet, refusal, reply
 
 OpenSettings = Callable[..., Any]
@@ -501,7 +501,7 @@ def test_renaming_a_series_takes_its_books_along(
     find(dialog, SERIES).SetSelection(0)
     answers_with(monkeypatch, "TextEntryDialog", wx.ID_OK, GetValue="New")
     click(dialog, "Rename the selected series")
-    assert [book.series for book in library.list_books()] == ["New"]
+    assert [book.series for book in books_on_disk()] == ["New"]
 
 
 # The log.

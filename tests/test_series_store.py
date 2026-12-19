@@ -6,7 +6,7 @@ import pytest
 
 from core import library, series
 
-from .conftest import MakeBook
+from .conftest import MakeBook, books_on_disk
 
 pytestmark = pytest.mark.usefixtures("app_data")
 
@@ -108,7 +108,7 @@ def test_a_renamed_series_keeps_its_people_its_pictures_and_its_books(make_book:
     assert renamed == {**record, "name": "Walking Dead"}
     assert len(series.pictures_for_prompt(renamed)) == 1
     assert [summary["name"] for summary in series.list_series()] == ["Walking Dead"]
-    assert {book.title: book.series for book in library.list_books()} == {
+    assert {book.title: book.series for book in books_on_disk()} == {
         "Volume 1": "Walking Dead",
         "Something else": "Other",
     }

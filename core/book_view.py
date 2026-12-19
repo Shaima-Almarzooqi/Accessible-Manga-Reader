@@ -31,10 +31,15 @@ class View:
         self.title = book.title
         self.page_count = book.page_count
         self.labels = labels
-        unread = tr("common-page-not-processed")
-        self._scripts = {
-            page: book.scripts.get(page) or unread for page in range(1, self.page_count + 1)
-        }
+        self._scripts = {page: self._script(book, page) for page in book.pages}
+
+    @staticmethod
+    def _script(book: "Book", page: int) -> str:
+        if script := book.scripts.get(page):
+            return script
+        if old := book.text_of(page):
+            return f"{tr('common-page-old-text')}\n{old}"
+        return tr("common-page-not-processed")
 
     def header(self, place: Place) -> str:
         """Where the reader is, in words. Nothing when the text itself says so."""

@@ -105,3 +105,13 @@ def test_a_page_is_only_the_same_when_it_reads_the_same(book: Any) -> None:
     after = WholeBook(book, labels=True)
     assert (after.same_page(before, 1), after.same_page(before, 3)) == (True, False)
     assert not WholeBook(book, labels=False).same_page(before, 1)
+
+
+def test_old_text_says_that_it_is_old(book: Any) -> None:
+    book.clear_pages([1])
+    view = PanelAtATime(book, labels=True)
+    assert view.text(Place(1)).split("\n")[2:] == [
+        "(This page is still to be processed again. This is its old text.)",
+        "Panel 1 (top): A door.",
+    ]
+    assert view.after(Place(1)) == Place(1, 1)

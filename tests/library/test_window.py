@@ -8,7 +8,7 @@ from gui.library import MainFrame
 from gui.settings import SettingsDialog
 from tests.conftest import Keep, MakeBook, Questions, answers_with, choose, let_closed_windows_go
 
-from .conftest import OpenApp, only_book, titles
+from .conftest import OpenApp, titles
 
 
 def press(
@@ -103,24 +103,6 @@ def test_keys_in_the_list(
     key(wx.WXK_DELETE)
     assert "these 3 items" in questions.asked[0]
     assert titles() == []
-
-
-def test_settings_that_moved_a_book_are_not_overwritten(
-    open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Settings can put books in a series, so the books held by the window are read again."""
-    make_book("A")
-    frame = open_app("A")
-
-    def move_the_book(_dialog: Any) -> int:
-        book = only_book()
-        book.series = "Harbour Lights"
-        book.save()
-        return int(wx.ID_CANCEL)
-
-    monkeypatch.setattr(SettingsDialog, "ShowModal", move_the_book)
-    choose(frame, "Settings...")
-    assert frame.book_list.books[0].series == "Harbour Lights"
 
 
 def test_changed_settings_are_saved(open_app: OpenApp, monkeypatch: pytest.MonkeyPatch) -> None:

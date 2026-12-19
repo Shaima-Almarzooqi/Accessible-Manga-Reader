@@ -133,7 +133,9 @@ By expected gain. Measure each with `quality/`.
    says, a place when it is new or matters, and never a word about panels, balloons or pictures. Not mechanical. The story prompt asks for prose, but also for a marker per panel and each balloon
    as a quote of its own, and that makes it a list in sentences. To try: first the script per panel, which can be
    checked, then a second request, of text only, that turns a whole scene into a story and invents nothing. The
-   script stays for questions and for who wants it. She judges samples of the books in `quality/books`.
+   script stays for questions and for who wants it. One point of view per scene, as a novelist would choose. How
+   much is described is the reader's choice: too much is as bad as too little. Others went this way per page, and
+   mostly mixed up people, changed the order and made things up: arxiv.org/abs/2503.23344. She judges samples of the books in `quality/books`.
 2. A cast list per book: looks first, a name once the story gives it, no plot.
 3. A tested model, prompt and effort per service as the default.
 4. The short prompt, 135 words instead of 3,034, after its spoiler is gone.

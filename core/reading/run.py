@@ -238,30 +238,22 @@ class _Run:
         """Into the book and onto the disk at once. They are paid for, whatever comes next."""
         for page in pages:
             if page in scripts:
-                self.book.scripts[page] = scripts[page]
+                self.book.store(page, scripts[page])
                 self.result.pages_done += 1
         _describe(self.book, self.settings, notes)
         self.book.save()
 
     def _keep_late_answer(self, batch: list[int], scripts: dict[int, str], notes: str) -> None:
-        """Save pages that came back after the reader stopped: they are paid for.
-
-        Into the book as it is on disk, and only where nothing is written: a newer
-        run may have been there since.
-        """
+        """Save pages that came back after the reader stopped: they are paid for. Only where
+        nothing is written, because a newer run may have been there since."""
+        late = [page for page in batch if page in scripts and page not in self.book.scripts]
+        if not late:
+            return
+        for page in late:
+            self.book.store(page, scripts[page])
+        _describe(self.book, self.settings, notes)
         try:
-            on_disk = library.Book.load(self.book.workspace)
-            late = [
-                page
-                for page in batch
-                if page in scripts and not (on_disk.scripts.get(page) or "").strip()
-            ]
-            if not late:
-                return
-            for page in late:
-                on_disk.scripts[page] = self.book.scripts[page] = scripts[page]
-            _describe(on_disk, self.settings, notes)
-            on_disk.save()
+            self.book.save()
         except OSError as error:
             diagnostics.failure("processing", "late answer not kept", error)
             return

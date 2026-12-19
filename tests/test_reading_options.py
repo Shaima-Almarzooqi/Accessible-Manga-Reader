@@ -3,10 +3,10 @@ from typing import Any
 import pytest
 import wx
 
-from core import library, series
+from core import series
 from gui import bank, reading_options
 
-from .conftest import Keep, MakeBook, Questions, click, find, inside
+from .conftest import Keep, MakeBook, Questions, books_on_disk, click, find, inside
 
 DIARY = "Riverside Diary"
 
@@ -35,7 +35,7 @@ def test_what_the_reader_chose_is_kept_with_the_book_and_the_series(
     dialog.use_bank.SetValue(True)
     dialog.instructions.SetValue("Call the dog Rex.")
     reading_options.apply_choices(dialog, book)
-    saved = library.list_books()[0]
+    saved = books_on_disk()[0]
     assert (
         saved.script_style,
         saved.series,
@@ -85,7 +85,7 @@ def test_changing_the_style_of_a_book_already_read_asks_first(
     book = make_book("Read", pages=2, read=2, script_style="panel")
     questions.answers = [answer]
     assert reading_options.confirm_conversion(None, book, "story") is goes_on
-    saved: Any = library.list_books()[0]
+    saved: Any = books_on_disk()[0]
     assert (saved.script_style, saved.processed_count()) == (style, pages_read)
 
 
@@ -122,7 +122,7 @@ def test_cancel_changes_nothing(
 
     monkeypatch.setattr(reading_options.ReadingOptionsDialog, "ShowModal", choose)
     assert reading_options.show(None, make_book("Volume 1"), before_processing=True) is bool(style)
-    (saved,) = library.list_books()
+    (saved,) = books_on_disk()
     assert (saved.script_style, saved.series) == ((style, DIARY) if style else ("", ""))
 
 
@@ -174,6 +174,6 @@ def test_keeping_the_old_style_keeps_the_rest_of_what_was_chosen(
     monkeypatch.setattr(reading_options.ReadingOptionsDialog, "ShowModal", choose)
     questions.answers = [wx.NO]
     assert reading_options.show(None, make_book("A", read=2, script_style="panel"))
-    (saved,) = library.list_books()
+    (saved,) = books_on_disk()
     assert (saved.script_style, saved.processed_count()) == ("panel", 2)
     assert saved.user_instructions == "Call the dog Rex."

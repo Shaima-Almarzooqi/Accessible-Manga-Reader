@@ -17,6 +17,7 @@ common-untitled = Untitled
 common-book = Book
 common-page-of = Page { $number } of { $page_count }
 common-panel-of = Panel { $index } of { $panels }
+common-page-old-text = (This page is still to be processed again. This is its old text.)
 common-page-not-processed = (This page has not been processed yet.)
 common-style-panel = panel-by-panel description
 common-style-story = continuous story narration

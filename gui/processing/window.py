@@ -117,7 +117,7 @@ class ProcessingWindow(WorkWindow):
             self._say(line)
         self.cancel_button.SetLabel(tr("common-close-button"))
         # Also after a cancel or a fault: what was saved can be read.
-        can_read = self.book.processed_count() > 0
+        can_read = self.book.can_be_read()
         if can_read:
             self._say(tr("processing-select-read-now-start"))
             self.read_button.Show()

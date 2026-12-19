@@ -2,7 +2,7 @@ import pytest
 import wx
 
 from core import jobs, library
-from tests.conftest import MakeBook, Questions, answers_with, choose, command
+from tests.conftest import MakeBook, Questions, answers_with, books_on_disk, choose, command
 
 from .conftest import OpenApp, only_book, selected_title, titles
 
@@ -133,7 +133,7 @@ def test_page_images_go_only_from_a_book_that_is_read(
     questions.answers = [wx.NO, wx.YES]
     choose(open_app("Done"), FREE_UP)
     choose(open_app("Done"), FREE_UP)
-    done, half = library.list_books()
+    done, half = books_on_disk()
     assert (done.has_page_images(), half.has_page_images()) == (False, True)
     choose(open_app("Done"), FREE_UP)
     assert "not fully processed yet" in questions.asked[0]
@@ -142,3 +142,17 @@ def test_page_images_go_only_from_a_book_that_is_read(
         "Removed 0.0 MB.",
         "This book's page images have already been removed.",
     ]
+
+
+def test_a_name_given_while_the_book_is_read_stays(
+    open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    make_book("A", pages=2)
+    frame = open_app("A")
+    running = frame.book_list.books[0]
+    frame.book_list.reload(running)
+    answers_with(monkeypatch, "TextEntryDialog", wx.ID_OK, GetValue="Another name")
+    choose(frame, "Rename...")
+    running.store(1, "Panel 1: A door.")
+    running.save()
+    assert (titles(), only_book().scripts) == (["Another name"], {1: "Panel 1: A door."})

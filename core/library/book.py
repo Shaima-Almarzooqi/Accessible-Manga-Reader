@@ -28,6 +28,8 @@ class Book:
     source_kind: str = "book"  # book, pdf, images, folder
     page_count: int = 0
     scripts: dict[int, str] = field(default_factory=dict)  # the text of each page that was read
+    # Of pages that are to be read again: shown until the new text is there.
+    old_scripts: dict[int, str] = field(default_factory=dict)
     character_notes: str = ""
     script_style: str = ""  # panel or story; empty until that is settled
     # What it was read in. An export is labelled with this: the setting may be another now.
@@ -44,6 +46,7 @@ class Book:
     def __post_init__(self) -> None:
         self.workspace = Path(self.workspace)
         self._saving = threading.Lock()
+        self.deleted = False  # a window or a run can still have it open
 
     # On disk.
 
@@ -53,9 +56,12 @@ class Book:
 
     def save(self) -> None:
         """Write beside the file and swap, so a crash never leaves half a file."""
+        if self.deleted:
+            return
         with self._saving:  # a run and a window can do so at once
             data = {each.name: getattr(self, each.name) for each in fields(self)[1:]}
-            data["scripts"] = {str(page): text for page, text in self.scripts.copy().items()}
+            # A copy, because the run adds pages meanwhile.
+            data |= {"scripts": self.scripts.copy(), "old_scripts": self.old_scripts.copy()}
             temporary = self.path.with_name(self.path.name + ".tmp")
             temporary.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
             temporary.replace(self.path)
@@ -83,6 +89,7 @@ class Book:
                 kind = type(getattr(book, each.name))
                 setattr(book, each.name, kind(data[each.name]))
         book.scripts = {int(page): text for page, text in book.scripts.items()}
+        book.old_scripts = {int(page): text for page, text in book.old_scripts.items()}
         book.script_style = book.style
         return book
 
@@ -116,19 +123,31 @@ class Book:
         """The whole book as one text, as the reader shows it."""
         return WholeBook(self, labels=True).text(Place(1))
 
+    def store(self, page: int, script: str) -> None:
+        self.scripts[page] = script
+        self.old_scripts.pop(page, None)
+
+    def text_of(self, page: int) -> str:
+        """What there is to read of a page: its script, or else the old one."""
+        return self.scripts.get(page) or self.old_scripts.get(page, "")
+
+    def can_be_read(self) -> bool:
+        return any(self.text_of(page) for page in self.pages)
+
     def start_over(self) -> None:
-        """Forget every script, and the notes made of them. The style stays: it was chosen."""
-        self.scripts = {}
+        """Have every page read again, with new notes. The style stays: it was chosen."""
+        self.clear_pages(self.pages)
         self.character_notes = ""
 
     def clear_pages(self, pages: Iterable[int]) -> list[int]:
-        """Forget the scripts of these pages. Returns which of them had one.
+        """Have these pages read again. Returns which of them were read.
 
-        The notes stay: in the middle of a book a model has to know the cast.
+        Their text stays to be read until the new one is there, also when the run fails. The
+        notes stay too: in the middle of a book a model has to know the cast.
         """
         cleared = [page for page in pages if page in self.scripts]
         for page in cleared:
-            del self.scripts[page]
+            self.old_scripts[page] = self.scripts.pop(page)
         return cleared
 
     # The images, which only a model needs.

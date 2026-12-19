@@ -127,9 +127,6 @@ class MainFrame(wx.Frame):
             # At once: a log is turned on for something that is happening now.
             diagnostics.start(self.settings)
         dialog.Destroy()
-        # Settings can move books to another series. The books held here would undo that.
-        selected = self.book_list.selected()
-        self.book_list.reload(select=selected[0] if selected else None)
 
     def _on_close(self, event: wx.CloseEvent) -> None:
         """Pages that are read are safe, but the run would end here."""

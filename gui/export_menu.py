@@ -47,7 +47,7 @@ def save_book_as(parent, book, settings, extension):
     label, _in_menu, files = FORMATS[extension]
     if book is None:
         return
-    if book.processed_count() == 0:
+    if not book.can_be_read():
         tell(parent, tr("export-book-has-no-processed"), tr("export-export"))
         return
     dialog = wx.FileDialog(
@@ -119,7 +119,7 @@ def save_book_as_audio(parent, book, settings):
 
     if book is None:
         return
-    if book.processed_count() == 0:
+    if not book.can_be_read():
         tell(parent, tr("export-book-has-no-processed-pages"), tr("common-save-as-audio"))
         return
     from . import audio_dialog

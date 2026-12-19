@@ -23,6 +23,7 @@ def test_everything_comes_back(tmp_path: Path) -> None:
         source_kind="images",
         page_count=3,
         scripts={1: 'Aiko: "ありがとう ♪"', 3: "Panel 1: x"},
+        old_scripts={2: "As it was."},
         character_notes="Ann: red hair",
         script_style="story",
         output_language="Frisian",
@@ -85,6 +86,7 @@ def test_pages_are_forgotten_one_by_one_or_all(tmp_path: Path) -> None:
     book = Book(tmp_path, page_count=3, scripts={1: "a", 2: "b"}, character_notes="Ann")
     assert book.clear_pages([2, 3, 99]) == [2]
     assert (book.scripts, book.character_notes) == ({1: "a"}, "Ann")
+    assert book.clear_pages([2]) == []
     book.script_style = "story"
     book.start_over()
     assert (book.scripts, book.character_notes, book.style) == ({}, "", "story")
@@ -116,3 +118,24 @@ def test_the_mark_of_the_reader_is_a_file_of_its_own(make_book: MakeBook) -> Non
 
 def test_a_mark_that_cannot_be_kept_is_not_there(tmp_path: Path) -> None:
     assert not Book(tmp_path / "gone").set_finished(True)
+
+
+def test_old_text_is_there_until_the_new_one_is(tmp_path: Path) -> None:
+    book = Book(tmp_path, page_count=3, scripts={1: "a", 2: "b"})
+    book.clear_pages([2])
+    book.save()
+    again = Book.load(tmp_path)
+    assert [again.text_of(page) for page in again.pages] == ["a", "b", ""]
+    assert (again.unprocessed_pages(), again.can_be_read()) == ([2, 3], True)
+    again.store(2, "new")
+    assert (again.text_of(2), again.old_scripts) == ("new", {})
+    again.start_over()
+    assert (again.processed_count(), again.text_of(2)) == (0, "new")
+    assert not Book(tmp_path, page_count=1).can_be_read()
+
+
+def test_a_deleted_book_is_not_made_again_by_who_still_has_it_open(tmp_path: Path) -> None:
+    book = Book(tmp_path / "gone", title="A")
+    book.deleted = True
+    book.save()
+    assert not book.workspace.exists()

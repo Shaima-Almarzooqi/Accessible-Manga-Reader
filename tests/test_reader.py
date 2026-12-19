@@ -21,6 +21,7 @@ from .conftest import (
     MakeBook,
     Questions,
     answers_with,
+    books_on_disk,
     choose,
     click,
     command,
@@ -296,11 +297,11 @@ def test_closing_keeps_the_place(open_reader: OpenReader) -> None:
     press(frame, wx.WXK_ESCAPE)
     let_closed_windows_go()
     assert not frame
-    (kept,) = library.list_books()
+    (kept,) = books_on_disk()
     assert (kept.last_position, kept.last_page) == (place, 2)
     choose(frame := open_reader("panel"), NEXT)
     click(frame, "Close")
-    (kept,) = library.list_books()
+    (kept,) = books_on_disk()
     assert (kept.last_position, kept.last_page, kept.last_panel) == (place, 3, 0)
 
 
@@ -596,3 +597,27 @@ def test_without_a_key_nothing_is_thrown_away(
     choose(open_reader(gemini_api_keys=[]), AGAIN)
     assert (len(book.scripts), runs.started) == (3, [])
     assert "Enter an API key in Settings" in questions.asked[0]
+
+
+def test_a_reader_of_a_book_that_was_deleted_can_be_closed(
+    open_reader: OpenReader, book: Any
+) -> None:
+    """It had nowhere to save the place, and stayed open for ever."""
+    frame = open_reader()
+    library.delete_book(book)
+    click(frame, "Close")
+    let_closed_windows_go()
+    assert not frame
+
+
+def test_a_book_can_be_read_while_it_is_read_again(
+    open_reader: OpenReader, runs: Runs, reprocess: Callable[..., list[int]]
+) -> None:
+    frame = open_reader("page")
+    reprocess(THE_WHOLE_BOOK, [])
+    choose(frame, AGAIN)
+    runs.finish()  # on a key that is used up, say
+    assert shown(frame)[2:4] == [
+        "(This page is still to be processed again. This is its old text.)",
+        "Panel 1 (top): A door.",
+    ]

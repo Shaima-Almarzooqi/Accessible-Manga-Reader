@@ -10,7 +10,7 @@ from core import app_settings, library, reading
 from core.services import connect
 from core.services.errors import ApiError, CancelledError
 
-from .conftest import MakeBook
+from .conftest import MakeBook, books_on_disk
 
 
 class Model:
@@ -254,9 +254,7 @@ def test_pages_that_come_back_after_the_reader_stopped_are_kept(
     model = StoppedWhileAsking(pages(1, 2) + NOTES)
 
     def newer_run() -> None:
-        newer = library.Book.load(book.workspace)
-        newer.scripts[1] = "newer"
-        newer.save()
+        book.scripts[1] = "newer"
 
     model.meanwhile = newer_run
     result = run(book, model, cancel=lambda: model.stopped, pages_per_request=2)
@@ -331,5 +329,20 @@ def test_pages_are_safe_before_anything_else_is_asked(run: Run, make_book: MakeB
 
     with pytest.raises(RuntimeError):
         run(make_book("Another", pages=2), Model(pages(1), RuntimeError("what?")))
-    (another,) = [book for book in library.list_books() if book.title == "Another"]
+    (another,) = [book for book in books_on_disk() if book.title == "Another"]
     assert another.scripts.keys() == {1}
+
+
+def test_text_is_not_lost_when_reading_again_fails(run: Run, make_book: MakeBook) -> None:
+    """A used up key halfway left a book with nothing in it, paid for and gone."""
+    book = make_book("A book", pages=3, read=3)
+    book.start_over()
+    book.save()
+    result = run(book, Model(pages(1), ApiError("No quota left.")), pages_per_request=1)
+    assert result.error == "No quota left."
+    saved = library.Book.load(book.workspace)
+    assert saved.text_of(1) == "Panel 1 (top): Page 1 as read."
+    assert 'Ann: "Page 3."' in saved.text_of(3)
+    assert saved.unprocessed_pages() == [2, 3]
+    run(book, Model(pages(2), pages(3)), pages_per_request=1)
+    assert (book.is_complete(), book.old_scripts) == (True, {})

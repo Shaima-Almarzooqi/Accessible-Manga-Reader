@@ -30,7 +30,7 @@ class JobRegistry:
     def finish(self, book: "Book | None" = None) -> bool:
         """Give the place back. With a book only its own: a late end must not end the next run."""
         with self._lock:
-            if book and (self._book is None or self._book.workspace != book.workspace):
+            if book and self._book is not book:
                 return False
             self._book = None
             return True
@@ -44,8 +44,7 @@ class JobRegistry:
         return (book.title or tr("common-book")) if book else ""
 
     def is_processing(self, book: "Book | None") -> bool:
-        current = self._book
-        return bool(current and book and current.workspace == book.workspace)
+        return book is not None and self._book is book
 
     # Why something has to wait, or None when it does not.
 

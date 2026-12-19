@@ -7,9 +7,8 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from core import library
 from gui.library import MainFrame, reading
-from tests.conftest import Keep
+from tests.conftest import Keep, books_on_disk
 
 OpenApp = Callable[..., Any]
 
@@ -64,7 +63,7 @@ def pages_on_the_web(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 
 def titles() -> list[str]:
-    return [book.title for book in library.list_books()]
+    return [book.title for book in books_on_disk()]
 
 
 def selected_title(frame: Any) -> str:
@@ -72,5 +71,5 @@ def selected_title(frame: Any) -> str:
 
 
 def only_book() -> Any:
-    (book,) = library.list_books()
+    (book,) = books_on_disk()
     return book

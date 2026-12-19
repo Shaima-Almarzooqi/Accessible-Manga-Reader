@@ -73,3 +73,25 @@ def test_a_book_that_cannot_be_read_is_left_out_and_left_alone() -> None:
 def test_a_deleted_book_is_gone() -> None:
     library.delete_book(library.list_books()[0])
     assert titles() == ["Banana", "Cherry"]
+
+
+def test_whoever_asks_for_a_book_gets_the_same_one() -> None:
+    """A run and a window each had a copy, and the last to save put the rest back."""
+    running = library.list_books()[0]
+    listed = library.list_books()[0]
+    listed.title = "Another name"
+    listed.save()
+    running.store(1, "Panel 1: A door.")
+    running.save()
+    saved = library.Book.load(running.workspace)
+    assert (saved.title, saved.scripts) == ("Another name", {1: "Panel 1: A door."})
+    assert library.create_book(running.workspace.name, "x", "source") is running
+
+
+def test_a_book_that_comes_back_is_another_one() -> None:
+    old = library.list_books()[0]
+    library.delete_book(old)
+    new = library.create_book(old.workspace.name, "New", "source")
+    old.save()
+    assert new is not old
+    assert library.Book.load(new.workspace).title == "New"

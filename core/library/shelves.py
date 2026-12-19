@@ -1,10 +1,23 @@
 """The list of books: their order, and adding and removing them."""
 
 import shutil
+from pathlib import Path
+from weakref import WeakValueDictionary
 
 from core import config, diagnostics, series
 
 from .book import Book
+
+# There is one Book of each folder, as long as somebody has it. Saving writes all of it, so with
+# two an older one would put back what the other changed.
+_in_use: WeakValueDictionary[Path, Book] = WeakValueDictionary()
+
+
+def _open(folder: Path) -> Book:
+    book = _in_use.get(folder)
+    if book is None:
+        book = _in_use[folder] = Book.load(folder)
+    return book
 
 
 def list_books() -> list[Book]:
@@ -15,7 +28,7 @@ def list_books() -> list[Book]:
     books = []
     for path in config.books_dir().glob("*/book.json"):
         try:
-            books.append(Book.load(path.parent))
+            books.append(_open(path.parent))
         except (OSError, ValueError) as error:
             diagnostics.failure("library", "book not read", error, folder=path.parent.name)
     return sorted(books, key=lambda book: (book.position, book.title.lower()))
@@ -28,7 +41,7 @@ def move_book(book: Book, direction: int) -> bool:
     saved.
     """
     books = list_books()
-    place = [other.workspace for other in books].index(book.workspace)
+    place = books.index(book)
     target = place + direction
     if not 0 <= target < len(books):
         return False
@@ -48,13 +61,14 @@ def create_book(folder: str, title: str, source: str, kind: str = "book") -> Boo
     """
     book = Book(config.books_dir() / folder)
     if book.path.exists():
-        return Book.load(book.workspace)
+        return _open(book.workspace)
     last = max((other.position for other in list_books()), default=0)
     book.title, book.source, book.source_kind = title, source, kind
     book.position = last + 1 if last else 0
     book.workspace.mkdir(exist_ok=True)
     book.set_finished(False)  # the mark of an older book, if deleting that left something
     book.save()
+    _in_use[book.workspace] = book
     diagnostics.write(
         "library", "book created", title=title, kind=kind, folder=folder, position=book.position
     )
@@ -63,6 +77,8 @@ def create_book(folder: str, title: str, source: str, kind: str = "book") -> Boo
 
 def delete_book(book: Book) -> None:
     diagnostics.write("library", "book deleted", title=book.title, folder=book.workspace.name)
+    book.deleted = True
+    _in_use.pop(book.workspace, None)
     shutil.rmtree(book.workspace, ignore_errors=True)
 
 

@@ -21,7 +21,11 @@ PATIENCE = Patience(attempts=2, first_wait=4.0)
 def build_ask_content(book, page_numbers, question, history=None):
     """The pages, and then the question about them."""
     text = prompts.build_question(
-        page_numbers, question, book.character_notes, book.scripts, history or []
+        page_numbers,
+        question,
+        book.character_notes,
+        {number: book.text_of(number) for number in page_numbers},
+        history or [],
     )
     image_paths = [book.page_image_path(number) for number in page_numbers]
     return build_content(page_numbers, image_paths, text)

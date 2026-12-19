@@ -68,7 +68,7 @@ def book_menu(window: "MainFrame") -> list[Entry]:
             reading.read,
             "Alt+R",
             label_for=lambda _book: tr("library-read"),
-            works_for=lambda book: book.processed_count() > 0,
+            works_for=Book.can_be_read,
         ),
         BookCommand(
             tr("library-process-or-resume"), reading.process, "Alt+P", label_for=_process_label

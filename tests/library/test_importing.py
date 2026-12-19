@@ -9,10 +9,9 @@ import pytest
 import wx
 from PIL import Image
 
-from core import library
 from gui import reading_options
 from gui.library.importing import Result, archive, folder, loose_images, summary
-from tests.conftest import Keep, Questions, answers_with, choose
+from tests.conftest import Keep, Questions, answers_with, books_on_disk, choose
 
 from .conftest import OpenApp, only_book, titles
 
@@ -96,11 +95,11 @@ def test_archives_and_loose_images_are_named_after_where_they_are_from(
     choose(frame, "Import archive or PDF...")
     dialog.GetPaths.return_value = [str(Path(folder) / "1.png"), str(Path(folder) / "0.png")]
     choose(frame, "Import image files...")
-    assert [(book.title, book.source_kind, book.page_count) for book in library.list_books()] == [
+    assert [(book.title, book.source_kind, book.page_count) for book in books_on_disk()] == [
         ("Loose pages", "images", 2),
         ("Volume 1", "book", 2),
     ]
-    assert library.list_books()[0].source.split("|")[0].endswith("0.png")
+    assert books_on_disk()[0].source.split("|")[0].endswith("0.png")
 
 
 @pytest.mark.usefixtures("at_once")
