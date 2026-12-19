@@ -5,7 +5,7 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 # Meant where they stand: comics and their readers use more than ASCII.
-allowed-confusables = ["’", "–", "，"]
+allowed-confusables = ["’", "–", "，", "！", "？"]
 
 # Debt: modules from before the refactor. A module leaves this list when its
 # package is refactored, and never returns. New files get no exceptions. Named
@@ -60,7 +60,15 @@ disallow_untyped_calls = false
 
 # These come without types.
 [[tool.mypy.overrides]]
-module = ["win32ctypes.*", "rustfluent", "fluent.*", "pypdfium2"]
+module = [
+    "win32ctypes.*",
+    "rustfluent",
+    "fluent.*",
+    "pypdfium2",
+    "lameenc",
+    "onnxruntime",
+    "espeakng_loader",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
