@@ -8,7 +8,7 @@ import threading
 
 import wx
 
-from core import ask, diagnostics
+from core import ask, conversation, diagnostics
 from core.app_settings import Settings
 from core.library import Book
 from core.services.errors import ApiError
@@ -103,14 +103,14 @@ class AskDialog(Dialog):
             first, last = max(1, here - 1), min(here + 1, self.book.page_count)
         else:
             first = last = here
-        return list(range(first, last + 1))[: ask.MAX_ASK_PAGES]
+        return list(range(first, last + 1))
 
     def _show(self, question: str = "", status: str = "") -> None:
         """The conversation, with a question that has no answer yet and how it is doing."""
         if self:
             title = self.book.title or tr("common-book")
-            pending = (question, status) if question else None
-            self.answers.SetPage(ask.conversation_html(title, self.history, pending), "")
+            pending = [(question, status)] if question else []
+            self.answers.SetPage(conversation.page(title, [*self.history, *pending]), "")
 
     # Asking.
 
@@ -125,7 +125,7 @@ class AskDialog(Dialog):
     def _ask(self, question: str) -> None:
         self.waiting = threading.Event()
         self.asked = question
-        self._show(question, ask.WAITING_TEXT)
+        self._show(question, tr("ask-waiting-answer-usually-takes"))
         self.ask_button.SetLabel(tr("ask-stop"))
         work = (question, self._pages(), self.history, self.waiting)
         threading.Thread(target=self._work, args=work, daemon=True).start()
@@ -172,7 +172,7 @@ class AskDialog(Dialog):
 
     def stop(self) -> None:
         self._wait_no_more()
-        self._show(self.asked, ask.STOPPED_TEXT)
+        self._show(self.asked, tr("ask-stopped-before-ai-answered"))
         self.question.SetFocus()
 
     def EndModal(self, code: int) -> None:

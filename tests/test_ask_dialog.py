@@ -118,7 +118,7 @@ def test_without_a_question_nothing_is_asked(
         (14, 1, None, [13, 14]),
         (2, 2, (4, 6), [4, 5, 6]),
         (2, 2, (6, 4), [4, 5, 6]),
-        (2, 2, (1, 14), list(range(1, 11))),
+        (2, 2, (1, 14), list(range(1, 15))),
     ],
 )
 def test_which_pages_it_looks_at(
