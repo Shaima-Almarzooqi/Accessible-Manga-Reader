@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import partial
 from typing import Any
 
 import wx
@@ -33,7 +34,7 @@ class ServicePage(wx.Panel):
             name: FilledIn(
                 keys=list(settings[f"{name}_api_keys"]),
                 model=settings[f"{name}_model"],
-                models=list(service.models.suggested),
+                models=catalog.suggested(name, settings.get(f"{name}_base_url", "")),
                 address=settings.get(f"{name}_base_url", ""),
             )
             for name, service in catalog.SERVICES.items()
@@ -95,13 +96,17 @@ class ServicePage(wx.Panel):
 
     def _show(self) -> None:
         current = self.current
-        self.model.Set([catalog.model_label(self.name, model) for model in current.models])
-        self.model.SetValue(catalog.model_label(self.name, current.model))
+        self._show_models()
         self.key_list.show(select=0)
         self.address.SetValue(current.address)
         self.address.Enable(self.needs_address)
         self.known_address.Enable(self.needs_address)
         self.known_address.SetSelection(0)
+
+    def _show_models(self) -> None:
+        label = partial(catalog.model_label, self.name)
+        self.model.Set([label(model) for model in self.current.models])
+        self.model.SetValue(label(self.current.model))
 
     def keep(self) -> None:
         """Put the model and the address with their service. The key list does so by itself."""
@@ -119,8 +124,14 @@ class ServicePage(wx.Panel):
     def _on_known_address(self, _event: wx.CommandEvent) -> None:
         if self.known_address.value:
             self.address.SetValue(self.known_address.value)
-            # The address decides in which environment variable the key is looked for.
+            # The address decides in which environment variable the key is looked for, and
+            # which models there are.
             self.keep()
+            current = self.current
+            current.models = catalog.suggested(self.name, current.address)
+            if current.models and current.model not in current.models:
+                current.model = current.models[0]
+            self._show_models()
             self.key_list.show()
 
     def refresh_models(self) -> None:

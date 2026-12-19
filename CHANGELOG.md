@@ -12,6 +12,7 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - The app can be translated: a folder in `locale/` per language.
 - Together as an endpoint preset.
 - Settings says whether new books are told panel by panel or as a story. Each book and series can differ.
+- The list of models says what each is good for, and Fireworks and Together offer those that were tried there.
 
 ### Changed
 
@@ -21,6 +22,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   hold, also where they are drawn very small. With Gemini, Claude, OpenAI and Together.
 - Pages are kept up to 2,576 pixels instead of 1,568, so a model sees more of what is drawn small. A strip to
   scroll through stays up to 1,200 pixels wide instead of shrinking to a thread. Import a book again to gain from it.
+- New readers start with Gemini 3.8 Flash, or at Claude with Sonnet 5.5, after a test of nearly forty models on
+  three comics. What you chose yourself stays.
 - API keys move from the settings file to the Windows Credential Manager. Older versions do not find them there.
 - Some Alt letters, so that each does one thing in its window.
 

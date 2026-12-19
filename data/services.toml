@@ -51,7 +51,17 @@ protocol = "openai"
 address = ""
 
 # Addresses offered next to that field. One with a key_variable of its own uses
-# that instead of CUSTOM_API_KEY; a server on this computer needs no key.
+# that instead of CUSTOM_API_KEY; a server on this computer needs no key. models is what to
+# offer there before the reader asks for the whole list.
+[[custom.addresses]]
+name = "Fireworks"
+url = "https://api.fireworks.ai/inference/v1"
+key_variable = "FIREWORKS_API_KEY"
+models = [
+    "accounts/fireworks/models/kimi-k3p1-pro",
+    "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+]
+
 [[custom.addresses]]
 name = "Groq"
 url = "https://api.groq.com/openai/v1"
@@ -66,6 +76,11 @@ key_variable = "MISTRAL_API_KEY"
 name = "Together"
 url = "https://api.together.xyz/v1"
 key_variable = "TOGETHER_API_KEY"
+models = [
+    "moonshotai/Kimi-K3.1-Pro",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "zai-org/GLM-5.3-Flash",
+]
 
 [[custom.addresses]]
 name = "Local Ollama"

@@ -22,11 +22,11 @@ Press F1 for the manual: every setting and key, the character bank, export to EP
 
 ## API keys
 
-A key you enter is kept in the Windows Credential Manager and sent only to its service. Without one, the app reads an environment variable: `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `TOGETHER_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, or `CUSTOM_API_KEY` for any other address.
+A key you enter is kept in the Windows Credential Manager and sent only to its service. Without one, the app reads an environment variable: `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `FIREWORKS_API_KEY`, `TOGETHER_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, or `CUSTOM_API_KEY` for any other address.
 
 ## Which model
 
-Models copy the words well, but not every model knows who says them, and few tell a good story. [How well models read a comic](quality/README.md) says which do.
+The app starts with Gemini 3.8 Flash, which is free within Google's limits. Claude Opus 5.5 told the best stories, and Kimi K3.1 Pro was the best open model. That was one test, on three comics in December 2026; another comic or a newer version can turn out differently. [How well models read a comic](quality/README.md) has the numbers.
 
 ## Translate
 

@@ -7,7 +7,15 @@ from urllib.parse import urlsplit
 from core import data
 from core.texts import tr
 
-RECOMMENDED = " " + tr("service-recommended")
+# What a model is known for, in a few words beside its name in Settings.
+KNOWN_FOR = {
+    "start": tr("service-model-start"),
+    "best": tr("service-model-best"),
+    "accurate": tr("service-model-accurate"),
+    "cheap": tr("service-model-cheap"),
+    "open": tr("service-model-open"),
+    "open-fast": tr("service-model-open-fast"),
+}
 
 
 @dataclass(frozen=True)
@@ -16,7 +24,7 @@ class Models:
 
     default: str
     suggested: list[str]
-    recommended: str = ""
+    known_for: dict[str, str] = field(default_factory=dict)
     retired: dict[str, str] = field(default_factory=dict)
     families: list[str] = field(default_factory=list)
     unfit: list[str] = field(default_factory=list)
@@ -48,6 +56,7 @@ class Address:
     name: str
     url: str
     key_variable: str = ""
+    models: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -70,13 +79,17 @@ class Service:
 _MODELS = {name: Models(**entry) for name, entry in data.load("models").items()}
 
 
+def _an_address(models: list[str] | None = None, **entry: str) -> Address:
+    return Address(**entry, models=tuple(models or ()))
+
+
 def _service(name: str, entry: dict[str, object]) -> Service:
     addresses = entry.pop("addresses", [])
     assert isinstance(addresses, list)
     return Service(
         **entry,  # type: ignore[arg-type]
         models=_MODELS[name],
-        addresses=tuple(Address(**address) for address in addresses),
+        addresses=tuple(_an_address(**address) for address in addresses),
     )
 
 
@@ -90,6 +103,12 @@ def _address(service: str, url: str) -> Address | None:
     host = urlsplit(url).hostname
     known = SERVICES[service].addresses
     return next((each for each in known if urlsplit(each.url).hostname == host), None)
+
+
+def suggested(service: str, url: str = "") -> list[str]:
+    """The models to offer before the reader asks the service itself for its list."""
+    address = _address(service, url)
+    return list(address.models if address else SERVICES[service].models.suggested)
 
 
 def key_variable(service: str, url: str = "") -> str:
@@ -124,11 +143,11 @@ def is_local(url: str) -> bool:
 
 
 def model_label(service: str, model: str) -> str:
-    """How a model is shown in Settings."""
-    marked = bool(model) and SERVICES[service].models.recommended == model
-    return model + RECOMMENDED if marked else model
+    """How a model is shown in Settings: its name, and what it is known for."""
+    reason = SERVICES[service].models.known_for.get(model)
+    return f"{model} ({KNOWN_FOR[reason]})" if reason else model
 
 
 def model_from_label(text: str) -> str:
     """The model behind a label. The box can be typed in, so it may be a plain name too."""
-    return (text or "").strip().removesuffix(RECOMMENDED).strip()
+    return (text or "").partition(" (")[0].strip()

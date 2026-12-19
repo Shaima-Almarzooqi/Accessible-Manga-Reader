@@ -182,8 +182,10 @@ def test_an_address_is_only_for_a_service_that_has_none(open_settings: OpenSetti
     pick(dialog, SERVICE, CUSTOM)
     assert [field.IsEnabled() for field in fields] == [True, True]
     pick(dialog, "Endpoint preset:", "Together")
+    assert find(dialog, MODEL).GetValue() == "moonshotai/Kimi-K3.1-Pro (the best open model)"
     click(dialog, "OK")
     assert dialog.settings["custom_base_url"] == TOGETHER
+    assert dialog.settings["custom_model"] == "moonshotai/Kimi-K3.1-Pro"
 
 
 @pytest.mark.parametrize(

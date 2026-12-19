@@ -51,6 +51,8 @@ one.</li>
 <p>Gemini limits are applied per Google Cloud project. If you use several
 keys, each key must belong to a different project to provide a separate
 allowance. Keys from the same project share one allowance.</p>
+<p>What you send with a free key, Google may use to improve its products. With
+a paid key it does not.</p>
 
 <h3>Anthropic</h3>
 <p>Anthropic API use requires prepaid credit. A Claude Pro or Max
@@ -114,8 +116,8 @@ that other programs use for it:</p>
 <li>Claude: ANTHROPIC_API_KEY</li>
 <li>ChatGPT: OPENAI_API_KEY</li>
 <li>OpenRouter: OPENROUTER_API_KEY</li>
-<li>Other OpenAI-compatible service: TOGETHER_API_KEY, GROQ_API_KEY or
-MISTRAL_API_KEY for those services, and CUSTOM_API_KEY for any other
+<li>Other OpenAI-compatible service: FIREWORKS_API_KEY, TOGETHER_API_KEY,
+GROQ_API_KEY or MISTRAL_API_KEY for those services, and CUSTOM_API_KEY for any other
 address</li>
 </ul>
 <p>To set one, open the Start menu, type "environment variables", and choose
@@ -167,9 +169,8 @@ come together in the sentences, the mood of the drawings is in how it is told,
 and panels and speech balloons are never mentioned. What people say stays in
 their own words. Both styles follow the selected comic
 type's reading order and layout rules.</p>
-<p>A story asks more of an AI model. In our test Claude Sonnet 5.5 and Claude
-Opus 5.5 told it best. Cheaper models gave words to the wrong person more
-often, left words out, or made things up.</p>
+<p>A story asks more of an AI model. Settings, under AI engine, says which
+ones did well.</p>
 <p>The choice belongs to the book, so different books can use different styles.
 Changing the style of a book that has processed pages means reading it again
 from page one, and the app asks first. The original page images must still be
@@ -335,6 +336,22 @@ it.</p>
 <p>Select the provider, model, API keys, pages per request, and delay
 between requests. Use Refresh model list to retrieve models available to
 the current account.</p>
+<p>The list says what some models are good for. That comes from our own test of
+December 2026, on three comics. It holds only for the versions we tried, and
+another comic can turn out differently. For 24 pages told as a story:</p>
+<ul>
+<li>Gemini 3.8 Flash: free within Google's limits, about 3 minutes. The one to
+begin with.</li>
+<li>Claude Opus 5.5: the fewest mistakes and the best told, about 5 minutes and
+1 dollar.</li>
+<li>Claude Sonnet 5.5: nearly as few mistakes, plainer, about 6 minutes and 65
+cents.</li>
+<li>Kimi K3.1 Pro, at Fireworks: the best open model, with a bad story now and
+then, about 5 minutes and 45 cents. Its ultra-fast version takes 3 minutes and
+costs three times as much.</li>
+</ul>
+<p>You can type the name of any other model your service has. It must accept
+images.</p>
 <p>Step 2 says how to add and change keys.</p>
 <p>Select How many keys are saved to report the number of API keys held for
 each service. Select Test these keys to check whether the service accepts

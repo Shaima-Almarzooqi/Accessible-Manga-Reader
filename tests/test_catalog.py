@@ -25,9 +25,10 @@ def test_the_suggestions_hold_together(service: str) -> None:
     assert len(set(models.suggested)) == len(models.suggested)
     if models.suggested:
         assert models.default in models.suggested
-    if models.recommended:
-        # Settings would otherwise recommend one model and start with another.
-        assert models.recommended == models.default
+    assert set(models.known_for.values()) <= set(catalog.KNOWN_FOR)
+    start = [model for model, reason in models.known_for.items() if reason == "start"]
+    # Settings would otherwise advise one model to begin with and begin with another.
+    assert start in ([], [models.default])
 
 
 @pytest.mark.parametrize(
@@ -60,12 +61,22 @@ def test_the_voice_model_of_a_new_reader_is_one_that_is_offered() -> None:
     assert catalog.SPEECH.default == tts.DEFAULT_TTS_MODEL
 
 
-def test_the_recommended_model_is_marked_and_the_mark_is_never_saved() -> None:
+def test_what_a_model_is_known_for_is_shown_and_never_saved() -> None:
     for name, models in MODELS.items():
-        for model in models.suggested:
+        offered = [*models.suggested, *models.known_for]
+        for model in offered:
             label = catalog.model_label(name, model)
-            assert (label != model) is (model == models.recommended)
+            assert (label != model) is (model in models.known_for)
             assert catalog.model_from_label(label) == model
+
+
+def test_an_address_of_your_own_offers_the_models_that_were_tried_there() -> None:
+    fireworks = "https://api.fireworks.ai/inference/v1"
+    offered = catalog.suggested("custom", fireworks)
+    assert offered
+    assert set(offered) <= set(MODELS["custom"].pictures)
+    assert catalog.suggested("custom", "https://example.org/v1") == []
+    assert catalog.suggested("gemini") == MODELS["gemini"].suggested
 
 
 def test_a_model_typed_by_hand_is_taken_as_it_is() -> None:

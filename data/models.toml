@@ -2,8 +2,8 @@
 # from the service itself, which is always the source of truth.
 #
 # default:      what a new reader starts with.
-# recommended:  marked as such in Settings, for somebody who does not follow
-#               model releases. Leave it out when there is no clear choice.
+# known_for:    why to choose a model, said beside its name in Settings: start, best, accurate,
+#               cheap, open or open-fast. Only what was measured, see quality/README.md.
 # retired:      old name = what a saved choice becomes. Without this the next
 #               book would stop with a message about a model nobody chose.
 # families:     how the names begin of the models that read pages, for a service that
@@ -16,15 +16,13 @@
 #               a word it does not know, so look at what it spends.
 
 [gemini]
-# 3.6 Flash leads, ahead of the newer 3.8. Read against real pages it found the
-# most dialogue of any Gemini model and never invented an inner thought, while
-# 3.8 answered one request in five: the rest came back as timeouts or as Google
-# reporting high demand.
-default = "gemini-3.6-flash"
-recommended = "gemini-3.6-flash"
+# 3.8 Flash is free within Google's limits, was as fast as any finalist, as often right as 3.6
+# and nicer to read (three comics, 19 December 2026).
+default = "gemini-3.8-flash"
+known_for = { "gemini-3.8-flash" = "start" }
 suggested = [
-    "gemini-3.6-flash",
     "gemini-3.8-flash",
+    "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
     # Google shuts this one down on 7 May 2027.
     "gemini-3.1-flash-lite",
@@ -42,9 +40,9 @@ unfit = ["embedding", "tts", "image-generation", "audio", "moderation"]
 "gemini-3.5-flash" = "gemini-3.6-flash"
 
 [anthropic]
-# Haiku 5.5 copies the lettering more faithfully than the Sonnet models, for a
-# fraction of the price. See quality/README.md for how they read.
-default = "claude-haiku-5-5"
+# Haiku 5.5 costs a twentieth of Sonnet 5.5, but left up to 18 of 43 lines out of a story.
+default = "claude-sonnet-5-5"
+known_for = { "claude-opus-5-5" = "best", "claude-sonnet-5-5" = "accurate", "claude-haiku-5-5" = "cheap" }
 suggested = [
     "claude-sonnet-5-5",
     "claude-opus-5-5",
@@ -106,8 +104,12 @@ suggested = [
 [custom]
 default = ""
 suggested = []
-# At Together. Qwen3.5 9B takes no more than 10 images, so only what was tried is here.
+# What was tried, at Together and at Fireworks. Others can take less: Qwen3.5 9B refuses more
+# than 10 images.
 pictures = [
+    "accounts/fireworks/models/kimi-k3p1-pro",
+    "accounts/fireworks/models/qwen4-max",
+    "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
     "deepseek-ai/DeepSeek-V4.1-Flash-1214",
     "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
     "elorian-labs/glimpse-1.0",
@@ -122,10 +124,18 @@ pictures = [
     "zai-org/GLM-5.3-Flash",
 ]
 
-# At Together, on four pages of a crime comic, 19 December 2026. By itself GLM-5.3-Flash
+[custom.known_for]
+"accounts/fireworks/models/kimi-k3p1-pro" = "open"
+"accounts/fireworks/routers/kimi-k3p1-pro-ultrafast" = "open-fast"
+"moonshotai/Kimi-K3.1-Pro" = "open"
+
+# On four pages of a crime comic, 19 December 2026. By itself GLM-5.3-Flash
 # thinks until its tokens are gone and writes nothing. Strangely it thinks less at high than
 # at medium, and turned off it thinks as if nothing was said.
 [custom.thinking]
+"accounts/fireworks/models/kimi-k3p1-pro" = "low"
+"accounts/fireworks/models/qwen4-max" = "low"
+"accounts/fireworks/routers/kimi-k3p1-pro-ultrafast" = "low"
 "zai-org/GLM-5.3-Flash" = "high"
 "meta-models/Muse-Spark-Open-816B-A42B" = "low"
 "deepseek-ai/DeepSeek-V4.1-Flash-1214" = "low"
