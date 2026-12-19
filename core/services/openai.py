@@ -8,7 +8,14 @@ from core.texts import tr
 
 from .client import THINKING_ROOM, ServiceClient
 from .content import Block, read_image
-from .errors import UNEXPLAINED_LIMIT, ApiError, RateLimitError, retry_after, service_error
+from .errors import (
+    UNEXPLAINED_LIMIT,
+    ApiError,
+    RateLimitError,
+    TryAgainError,
+    retry_after,
+    service_error,
+)
 
 if TYPE_CHECKING:
     from requests import Response
@@ -18,6 +25,12 @@ _NOT_CHATGPT_PLUS = " " + tr("service-note-chatgpt-plus-subscription")
 
 
 class OpenAIClient(ServiceClient):
+    def __init__(self, *args: Any, **options: Any) -> None:
+        super().__init__(*args, **options)
+        # To think, on top of the script. Only for a model that was tried: another can refuse a
+        # request for more than it can give.
+        self.room = THINKING_ROOM if self.thinking else 0
+
     @property
     def url(self) -> str:
         return f"{self.address}/chat/completions"
@@ -33,13 +46,20 @@ class OpenAIClient(ServiceClient):
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": [_part(block) for block in content]},
             ],
-            "max_completion_tokens": self.max_tokens,
+            "max_completion_tokens": self.max_tokens + self.room,
         }
-        # Only for models that were tried: another can refuse a request for more than it can give.
         if self.thinking:
             request["reasoning_effort"] = self.thinking
-            request["max_completion_tokens"] = self.max_tokens + THINKING_ROOM
         return request
+
+    def cut_off(self, text: str) -> ApiError:
+        """A model that nobody tried can think until it has no tokens left to write with. Then it
+        gets room for that too, from now on."""
+        problem = super().cut_off(text)
+        if text.strip() or self.room:
+            return problem
+        self.room = THINKING_ROOM
+        return TryAgainError(str(problem))
 
     def read_answer(self, data: dict[str, Any]) -> tuple[str, bool]:
         choices = data.get("choices") or [{}]
@@ -47,8 +67,11 @@ class OpenAIClient(ServiceClient):
         if finish == "content_filter":
             raise ApiError(tr("service-content-filter", name=self.name))
         text = (choices[0].get("message") or {}).get("content") or ""
-        # Some servers send along what the model thought, up to this sign.
-        return text.rpartition("</think>")[2], finish == "length"
+        # Some servers send along what the model thought, up to this sign, if it got that far.
+        _thought, sign, said = text.rpartition("</think>")
+        if not sign and said.lstrip().startswith("<think>"):
+            said = ""
+        return said, finish == "length"
 
     def rate_limit(self, response: "Response") -> ApiError:
         error = service_error(response)

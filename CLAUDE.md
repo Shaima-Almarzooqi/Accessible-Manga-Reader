@@ -123,8 +123,6 @@ push.
   requests a day for Gemini 4 Hydrogen, the default; Google names no number.
 - Google's terms let only paid use into an app that is offered to people in the EEA, Switzerland or the UK. Here every
   reader brings a key of their own; whether that rule means them is not clear.
-- A model at OpenAI's protocol that was not tried (`thinking` in `data/models.toml`) gets no room to think on top of
-  the script, so it can spend all its tokens and answer nothing.
 - Together does not say which models can see, so its list has blind ones.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.

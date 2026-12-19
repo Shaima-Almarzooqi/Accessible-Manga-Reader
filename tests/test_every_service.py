@@ -118,12 +118,13 @@ def test_a_key_without_credit_makes_way_for_another(
 
 
 @every_service
-def test_a_model_that_spent_everything_on_thinking_is_not_asked_again(
+def test_a_model_that_spends_everything_on_thinking_is_given_up(
     internet: Internet, service: str, name: str, protocol: str
 ) -> None:
     internet.answers = [answer(protocol, "", cut_off=True)]
     assert "before writing any of the script" in str(failure(service))
-    assert len(internet.asked) == 1
+    # At OpenAI's protocol once more, with room to think: see test_service_openai.py.
+    assert len(internet.asked) == (2 if protocol == "openai" else 1)
 
 
 @every_service

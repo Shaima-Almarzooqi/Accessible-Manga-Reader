@@ -29,6 +29,28 @@ def test_a_model_thinks_as_hard_as_is_good_for_it(
     assert asked["max_completion_tokens"] == room
 
 
+@pytest.mark.parametrize("thought", ["", "<think>Who holds the gun? Perhaps"])
+def test_a_model_that_thinks_until_it_cannot_write_gets_more_room(
+    internet: Internet, thought: str
+) -> None:
+    internet.answers = [answer("openai", thought, cut_off=True), answer("openai", "A door.")]
+    asking = client("custom")
+    for _page in range(2):
+        assert asking.request_scripts("Be exact.", []) == "A door."
+    given = [body["max_completion_tokens"] for _url, _headers, body in internet.asked]
+    assert given == [8_000, 32_000, 32_000]
+
+
+@pytest.mark.parametrize(("model", "times"), [("some-model", 2), ("zai-org/GLM-5.3-Flash", 1)])
+def test_a_model_that_never_gets_to_writing_is_given_up(
+    internet: Internet, model: str, times: int
+) -> None:
+    internet.answers = [answer("openai", "", cut_off=True)]
+    with pytest.raises(ApiError, match="token"):
+        client("custom", model=model).request_scripts("Be exact.", [])
+    assert len(internet.asked) == times
+
+
 @pytest.mark.parametrize("start", ["<think>Who holds the gun?", "Who holds the gun?"])
 def test_what_a_model_thinks_is_no_part_of_the_story(internet: Internet, start: str) -> None:
     """Some servers send it along in the answer, with or without the sign it begins with."""

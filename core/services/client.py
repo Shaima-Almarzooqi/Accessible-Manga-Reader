@@ -128,13 +128,12 @@ class ServiceClient(ABC):
         Without sit_out_limit a rate limit is handed back at once instead of
         waited for, because another key may be free.
         """
-        payload = self.payload(system_prompt, content)
         wait = self.patience.first_wait
         problem = TryAgainError("")
         for attempt in range(1, self.patience.attempts + 1):
             _stop_if(cancel_check)
             try:
-                return self._ask(payload)
+                return self._ask(self.payload(system_prompt, content))
             except TryAgainError as error:
                 if isinstance(error, RateLimitError) and not sit_out_limit:
                     raise ApiError(
@@ -179,13 +178,13 @@ class ServiceClient(ABC):
         except ValueError as error:
             raise ApiError(tr("service-returned-unreadable-response", name=self.name)) from error
         if cut_off:
-            raise self._cut_off(text)
+            raise self.cut_off(text)
         if not text.strip():
             # A hiccup: upstream saw Gemini answer well moments later.
             raise TryAgainError(tr("service-returned-empty-response", name=self.name))
         return text
 
-    def _cut_off(self, text: str) -> ApiError:
+    def cut_off(self, text: str) -> ApiError:
         """Half a script looks like a whole one: its pages would be saved and the rest lost
         without a word. Asking again would stop at the same place."""
         if text.strip():
