@@ -33,6 +33,8 @@ writes in `data/project.txt` which project it looks to for updates.
 - `core` never imports `gui` or wx. Windows show and ask; `core` decides.
 - Split a function over about 50 lines or a module over about 400 by subject.
 - A model may think as much as it wants, as long as it stays quick; what it thinks never reaches the text.
+- Who sees a comic takes in the picture and the words at once. In a story they come together too, with the mood of the
+  drawing, and never a word about panels, balloons or pictures.
 - Comments say why, in a line or two. What was measured or tried is in `quality/README.md` and nowhere else: no
   results, dates or stories in code, data or prompts.
 - Every control has a name, every action a key, focus lands where reading continues.
@@ -109,28 +111,15 @@ in the code itself, with its reason.
 
 ## To do
 
-Each with its checks green, documents true and a push.
+Nothing is left that can be done here. Open, for want of credit or an answer:
 
-### Open
+- Not tried: faster and cheaper answers at Google and OpenAI, what OpenAI keeps of a request, and its models at checking a
+  text.
+- Not known: how much Google allows a day without payment, and whether its terms, which want paid use in the EEA,
+  Switzerland and the UK, mean a reader with a key of their own.
 
-- Not tried, for want of credit: faster and cheaper answers at Google and OpenAI, what OpenAI keeps of a request, and
-  its models at checking a text.
-- Not known: how much Google allows a day without payment (others report 20 requests for Hydrogen), and whether its
-  terms, which want paid use in the EEA, Switzerland and the UK, mean a reader with a key of their own.
-
-### Improvements
-
-The aim of a story: who sees a comic takes in the picture and the words at once, and a blind reader should too. So they
-come together in the prose, with the mood of the drawing, and never a word about panels, balloons or pictures.
-
-By expected gain. Measure each with `quality/`.
-
-1. A cast list per book: looks first, a name once the story gives it, no plot.
-2. A short prompt for panels, 135 words instead of 3,034.
-3. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
-
-Left out: Japanese in Kokoro's voices. eSpeak cannot read kanji, and `pyopenjtalk-plus`, which can, has no build for
-ARM. Gemini speaks it.
+Decided against: `quality/README.md` has what was measured and did not help. And Japanese in Kokoro's voices: eSpeak cannot
+read kanji, and `pyopenjtalk-plus`, which can, has no build for ARM. Gemini speaks it.
 
 ## Upstream
 

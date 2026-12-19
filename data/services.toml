@@ -86,11 +86,7 @@ name = "Together"
 listing = "serverless=true"
 url = "https://api.together.xyz/v1"
 key_variable = "TOGETHER_API_KEY"
-models = [
-    "moonshotai/Kimi-K3.1-Pro",
-    "deepseek-ai/DeepSeek-V4.1-Flash-1214",
-    "zai-org/GLM-5.3-Flash",
-]
+models = ["moonshotai/Kimi-K3.1-Pro"]
 
 [[custom.addresses]]
 name = "Local Ollama"

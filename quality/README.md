@@ -54,29 +54,36 @@ try.
 - **Asking in words** for quotation marks and for who speaks, and saying when a gun fires.
 - **Thinking as hard as is good for a model.** Sonnet 5.5 gets worse with less. GLM-5.3-Flash thinks until its tokens are
   gone, unless told how hard.
-- **A look at the whole story afterwards**, with all the pages: `data/prompts/check.txt`. False things in a story went
-  from 0.6 to 0.2 with Hydrogen, 1.2 to 0.7 with Sonnet and 2.1 to 1.8 with Kimi. It costs half to two thirds more. Once
-  it took a spoken line away, so the app refuses that.
+- **A look at the whole text afterwards**, with all the pages: `data/prompts/check-story.txt` and `check-panel.txt`. False
+  things in a story went from 0.6 to 0.2 with Hydrogen, 1.2 to 0.7 with Sonnet and 2.1 to 1.8 with Kimi. It takes half
+  as many tokens again. Once it took a spoken line away, so the app refuses that.
 - **The end of the page before**, for a lesser model that reads panel by panel: DeepSeek V4.1 Flash had 6 instead of 3 of
   9 first lines right.
-- **A cast list**: five lines about who is in the story took Haiku 5.5 from 58% to 93% of the speakers. The app does not
-  do this yet.
 
-Fewer pages in a request, another temperature, a shorter prompt for stories, a look at the whole beforehand, and one model
-that looks with another that tells did not help.
+What did not help:
+
+- Fewer pages in a request, another temperature, a shorter prompt for stories, a look at the whole beforehand, and one
+  model that looks with another that tells.
+- A list beforehand of who is in the comic. Without the pictures cut out it took Haiku 5.5 from 58% to 93% of the
+  speakers. With them it brought Kimi nothing.
+- A prompt of 135 words for panels instead of 3,000. A third quicker, and more lines with the wrong person.
+- Answers as JSON. Kimi did as well, and DeepSeek left out up to 16 of 32 lines.
 
 ## Panel by panel
 
-Copying the words is solved, knowing who speaks is not. Two pages with 28 lines, whose speakers must be worked out from the
-talk, three rounds. Lines that went to somebody else:
+Copying the words is solved, knowing who speaks is not. Lines with the right person, three rounds, of four pages from one
+comic and five from another. After the arrow when the model had checked them:
 
-| Model | Wrong |
-| --- | --- |
-| Gemini 4 Hydrogen, medium | 0, 0, 0 |
-| DeepSeek V4.1 Flash | 0, 0, 1 |
-| Kimi K3.1 Pro, low | 1, 3, 4 |
-| Haiku 5.5, medium | 2, 3, 4 |
-| Sonnet 5.5, low | 3, 6, 10 |
+| Kimi K3.1 Pro, low | Of 43 | Of 32, where five hardly ever count |
+| --- | --- | --- |
+| As the app does it | 36, 38, 34 → 38, 39, 39 | 27, 27, 26 → 28, 28, 26 |
+| With a list of people beforehand | 38, 39, 33 → 39, 40, 41 | 27, 25, 27 → the same |
+| With the short prompt | 37, 38, 31 | 25, 26, 26 |
+| As JSON | 36, 34, 42 | 27, 27, 27 |
+
+Two other pages with 28 lines, whose speakers must be worked out from the talk. Lines that went to somebody else:
+Gemini 4 Hydrogen 0, 0, 0; DeepSeek V4.1 Flash 0, 0, 1; Kimi K3.1 Pro 1, 3, 4; Haiku 5.5 2, 3, 4; Sonnet 5.5 3, 6, 10.
+DeepSeek often thinks until its tokens are gone, so the app does not offer it.
 
 ## Characters
 

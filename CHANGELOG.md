@@ -40,7 +40,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 - A strip to scroll through goes in pieces, so a model sees more than a thread.
 - Pages are saved as soon as they come back, and keep their old text until a new one is there.
-- Long pages are no longer cut off, and what a model thinks never ends up in the text.
+- Long pages are no longer cut off, what a model thinks never ends up in the text, and what people say is always on a
+  line of its own.
 - Every service is asked again when it is overloaded, and a key without credit makes way for the next.
 - Claude reads books with a character bank.
 - Photographed, transparent and 16-bit pages come out right.

@@ -70,6 +70,29 @@ def test_a_label_is_the_word_of_this_answer_then_of_the_book_then_english(
     assert scripts[7] == f"{label}: click"
 
 
+def test_what_is_said_gets_a_line_of_its_own() -> None:
+    """A model can put a whole panel in one line. A listener then cannot go from line to line."""
+    page = (
+        'Panel 1 (top): Ann waits. Text: "BAR" -- on the door. Old Bob: "Come in!" '
+        "Ann Vale (thinking): Why? Narration: “It rained.”\nPanel 2 (bottom): Nobody is there."
+    )
+    scripts, _notes = prompts.parse_response(f"=== PAGE 1 ===\n{page}")
+    assert scripts[1].split("\n") == [
+        "Panel 1 (top): Ann waits.",
+        'Text: "BAR" -- on the door.',
+        'Old Bob: "Come in!"',
+        "Ann Vale (Thought): Why?",
+        "Narration: “It rained.”",
+        "Panel 2 (bottom): Nobody is there.",
+    ]
+
+
+def test_a_page_with_lines_of_its_own_is_left_alone() -> None:
+    page = 'Panel 1 (top): Ann reads. The sign says: "BAR"\nAnn: "A bar. He said: \'Go!\'"'
+    scripts, _notes = prompts.parse_response(f"=== PAGE 1 ===\n{page}")
+    assert scripts[1] == page
+
+
 def test_a_script_is_split_into_panels_with_their_dialogue() -> None:
     assert prompts.split_panels(SCRIPT) == [
         'Panel 1 (top right): A boy runs down the street.\nAiko: "Wait for me!"',

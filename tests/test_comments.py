@@ -3,8 +3,6 @@
 import re
 from pathlib import Path
 
-import pytest
-
 ROOT = Path(__file__).parent.parent
 FILES = [
     file
@@ -20,10 +18,12 @@ A_DATE = re.compile(
 A_SCORE = re.compile(r"\bin \d+ of (its |the )?\d+\b")
 
 
-@pytest.mark.parametrize("file", FILES, ids=lambda file: file.relative_to(ROOT).as_posix())
-def test_no_results_of_measuring_stand_in_the_code(file: Path) -> None:
-    text = file.read_text(encoding="utf-8")
-    if file.name == Path(__file__).name:
-        return
-    assert not A_DATE.search(text)
-    assert not A_SCORE.search(text)
+def test_no_results_of_measuring_stand_in_the_code() -> None:
+    found = [
+        f"{file.relative_to(ROOT)}: {match[0]}"
+        for file in FILES
+        if file.name != Path(__file__).name
+        for pattern in (A_DATE, A_SCORE)
+        if (match := pattern.search(file.read_text(encoding="utf-8")))
+    ]
+    assert found == []

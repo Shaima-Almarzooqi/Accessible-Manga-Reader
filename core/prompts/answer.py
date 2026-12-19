@@ -11,6 +11,12 @@ _NOTES = re.compile(r"^===\s*CHARACTER NOTES\s*===\s*$", re.MULTILINE)
 # "Panel 2 (top left): ", the place being optional in scripts of older versions.
 _PANEL = re.compile(r"^Panel\s+\d+\s*(?:\(([^)\n]*)\))?\s*:\s*", re.MULTILINE)
 
+# The place before what somebody says or thinks: Ann: "..." or Ann (thinking): ...
+_BEFORE_A_LINE = re.compile(
+    r"(?<=[.!?…\"”»」)])[ \t]+"
+    r"(?=[^\W\d_][^\s:\"“]*(?: [^\s:\"“]+){0,5}?(?: \([^)\n]{1,30}\):|: ?[\"“«「]))"
+)
+
 _JSON = json.JSONDecoder()
 
 # Characters: a sentence or two, the reader is listening.
@@ -47,9 +53,18 @@ def parse_response(text: str, previous_notes: str = "") -> tuple[dict[int, str],
     labels = labels_from_notes(notes) or labels_from_notes(previous_notes) or FALLBACK
     ends = [page.start() for page in pages[1:]] + [len(body)]
     return {
-        int(page[1]): apply_labels(body[page.end() : end].strip(), labels)
+        int(page[1]): apply_labels(_a_line_each(body[page.end() : end].strip()), labels)
         for page, end in zip(pages, ends, strict=True)
     }, notes
+
+
+def _a_line_each(script: str) -> str:
+    """Give what is said a line of its own, on a page where nothing has. Elsewhere such words
+    are in a description or in somebody's mouth."""
+    lines = [line for line in script.splitlines() if line.strip()]
+    if not all(_PANEL.match(line) for line in lines):
+        return script
+    return _BEFORE_A_LINE.sub("\n", script)
 
 
 def read_list(answer: str) -> list[Any] | None:
