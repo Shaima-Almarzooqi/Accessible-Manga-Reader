@@ -36,6 +36,12 @@ _BUSY = (500, 502, 503, 504, 529)
 # Each wait is twice as long as the one before, up to this many seconds.
 _LONGEST_WAIT = 120.0
 _ANSWER_TIMEOUT = 600
+
+# Thinking is paid from the same allowance as the script, so it gets this much on top. Nobody
+# is told to think less: who speaks takes a second look. In tokens; DeepSeek V4.1 Flash spent up
+# to 16,500 on four pages and Sonnet 5.5 19,200 on checking ten (19 December 2026). What is not
+# used costs nothing.
+THINKING_ROOM = 24_000
 _LIST_TIMEOUT = 30
 
 

@@ -25,8 +25,6 @@ OnProgress = Callable[[str, int, int], None]
 # What a script of one page may need, so that a batch is never cut off halfway.
 _TOKENS_PER_PAGE = {"concise": 700, "detailed": 1500, "extensive": 3200}
 _TOKENS_FOR_NOTES = 1000
-# Sonnet 5.5 once spent 19,191 on checking ten pages, nearly all of it on reasoning.
-_TOKENS_FOR_CHECKING = 24_000
 
 # How much of the last page goes along, so that a story reads on. Enough for the
 # final moment and who spoke, and no more than that to pay for.
@@ -137,8 +135,6 @@ class _Run:
     def _settings_for_client(self) -> dict[str, Any]:
         most_pages = max(1, int(self.settings["pages_per_request"]))
         needed = _TOKENS_PER_PAGE[self.settings["verbosity"]] * most_pages + _TOKENS_FOR_NOTES
-        if self.checks:
-            needed = max(needed, _TOKENS_FOR_CHECKING)
         return {**self.settings, "max_tokens": max(int(self.settings["max_tokens"]), needed)}
 
     # One batch.

@@ -29,6 +29,13 @@ def test_a_model_thinks_as_hard_as_is_good_for_it(
     assert asked["max_completion_tokens"] == room
 
 
+@pytest.mark.parametrize("start", ["<think>Who holds the gun?", "Who holds the gun?"])
+def test_what_a_model_thinks_is_no_part_of_the_story(internet: Internet, start: str) -> None:
+    """Some servers send it along in the answer, with or without the sign it begins with."""
+    internet.answers = [answer("openai", f"{start}\n=== PAGE 1 ===\nA draft.</think>\nA door.")]
+    assert client("custom").request_scripts("Be exact.", []).strip() == "A door."
+
+
 def test_an_account_without_credit_is_told_where_to_buy_it(internet: Internet) -> None:
     internet.answers = [refusal(429, "You exceeded your quota.", code="insufficient_quota")]
     error = failure("openai")

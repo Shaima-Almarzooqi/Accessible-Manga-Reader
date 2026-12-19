@@ -39,8 +39,9 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Renaming a series keeps its pictures and books.
 - Pages are saved as soon as they come back.
 - Every service is asked again when it is overloaded or answers nothing.
-- Claude has room to reason on top of what it writes, so long pages are not cut off. So have the open models at
-  Together that were tried, and they think as hard as is good for them; GLM-5.3-Flash wrote nothing at all.
+- Models have room to think on top of what they write, so long pages are not cut off. Gemini is no longer held to
+  1,024 tokens of it. Open models that were tried think as hard as is good for them; GLM-5.3-Flash wrote nothing.
+- What a model thinks never ends up in the text, also not with a server that sends it along.
 - The pause between requests also follows an answer that could not be read.
 - A mistake in the app itself is told and logged; before, the button seemed to do nothing.
 - OK in Settings brings the page with a wrong number to the front.

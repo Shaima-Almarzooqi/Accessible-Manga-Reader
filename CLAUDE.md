@@ -29,6 +29,7 @@ there, and `self_test.py` checks the packaged app from the inside.
   and is logged. The user hears one sentence: what happened, where, what to do.
 - `core` never imports `gui` or wx. Windows show and ask; `core` decides.
 - Split a function over about 50 lines or a module over about 400 by subject.
+- A model may think as much as it wants, as long as it stays quick; what it thinks never reaches the text.
 - Comments say why. A measurement names model, pages and date.
 - Every control has a name, every action a key, focus lands where reading continues.
 - Documents are short: what a reader needs now, no history and no argument. English everywhere.
@@ -111,8 +112,8 @@ Each in the step that touches its part, or in step 10.
   `data/services.toml` and `data/models.toml`), nor how well their default models read: OpenAI had no credit.
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
   `rmtree` in `core/export.py` ignores that.
-- A model that was not tried (`thinking` in `data/models.toml`) can spend all its tokens on reasoning and answer
-  nothing. Gemini and Claude have room for it.
+- A model at OpenAI's protocol that was not tried (`thinking` in `data/models.toml`) gets no room to think on top of
+  the script, so it can spend all its tokens and answer nothing.
 - Together does not say which models can see, so its list has blind ones.
 - An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.

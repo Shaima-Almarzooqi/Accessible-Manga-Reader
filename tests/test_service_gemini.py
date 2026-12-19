@@ -1,12 +1,14 @@
-"""What is particular to Gemini: the cap on reasoning, its filters and its limits."""
+"""What is particular to Gemini: how it thinks, its filters and its limits."""
 
 from typing import Any
 
 import pytest
 
+from core.services import catalog
+from core.services.client import THINKING_ROOM
 from core.services.errors import ApiError
 from core.services.gemini import read_limit
-from tests.internet import Internet, answer, client, refusal, reply
+from tests.internet import Internet, answer, client, reply
 
 SCRIPT = "=== PAGE 1 ===\nA door."
 
@@ -19,32 +21,27 @@ def allowance(internet: Internet, request: int = -1) -> Any:
     return internet.asked[request][2]["generationConfig"]
 
 
-def test_reasoning_is_capped_and_paid_on_top_of_the_allowance_for_the_script(
-    internet: Internet,
-) -> None:
-    internet.answers = [answer("gemini", SCRIPT)]
-    ask()
-    sent = allowance(internet)
-    cap = sent["thinkingConfig"]["thinkingBudget"]
-    # Twice the cap, since one model spent four times what it was given.
-    assert sent["maxOutputTokens"] >= 8000 + 2 * cap
-
-
-@pytest.mark.parametrize("model", ["gemini-3.5-flash-lite", "Gemini-3.1-Flash-Lite"])
-def test_a_model_that_does_not_reason_is_not_made_to(internet: Internet, model: str) -> None:
+@pytest.mark.parametrize("model", ["gemini-3.6-flash", "gemini-3.5-flash-lite"])
+def test_a_model_may_think_as_much_as_it_wants(internet: Internet, model: str) -> None:
+    """A cap of 1,024 tokens kept Gemini from looking twice at who speaks."""
     internet.answers = [answer("gemini", SCRIPT)]
     ask(model)
-    assert allowance(internet) == {"maxOutputTokens": 8000}
+    assert allowance(internet) == {"maxOutputTokens": 8000 + THINKING_ROOM}
 
 
-def test_a_model_that_refuses_the_cap_is_asked_without_it_from_then_on(internet: Internet) -> None:
-    internet.answers = [refusal(400, "Thinking budget is not supported."), answer("gemini", SCRIPT)]
-    reader = client("gemini", "gemini-3.6-flash")
-    assert reader.request_scripts("Be exact.", []) == SCRIPT
-    reader.request_scripts("Be exact.", [])
-    assert internet.waits == [0, 0, 0]
-    assert "thinkingConfig" in allowance(internet, 0)
-    assert allowance(internet, 1) == allowance(internet, 2) == {"maxOutputTokens": 8000}
+def test_a_model_that_was_tried_thinks_as_hard_as_is_good_for_it(internet: Internet) -> None:
+    internet.answers = [answer("gemini", SCRIPT)]
+    models = catalog.SERVICES["gemini"].models
+    model, level = next(iter(models.thinking.items()))
+    ask(model)
+    assert allowance(internet)["thinkingConfig"] == {"thinkingLevel": level}
+
+
+def test_what_it_thinks_is_no_part_of_the_story(internet: Internet) -> None:
+    parts = [{"text": "Who holds the gun?", "thought": True}, {"text": SCRIPT}]
+    candidate = {"finishReason": "STOP", "content": {"parts": parts}}
+    internet.answers = [reply(body={"candidates": [candidate]})]
+    assert ask() == SCRIPT
 
 
 @pytest.mark.parametrize(

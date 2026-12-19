@@ -8,9 +8,9 @@ from typing import TYPE_CHECKING, Any
 from core import diagnostics
 from core.texts import tr
 
-from .client import ServiceClient
+from .client import THINKING_ROOM, ServiceClient
 from .content import Block, read_image
-from .errors import UNEXPLAINED_LIMIT, ApiError, RateLimitError, service_message
+from .errors import UNEXPLAINED_LIMIT, ApiError, RateLimitError
 
 if TYPE_CHECKING:
     from requests import Response
@@ -21,25 +21,8 @@ _SAFETY = [
     for category in ("HARASSMENT", "HATE_SPEECH", "SEXUALLY_EXPLICIT", "DANGEROUS_CONTENT")
 ]
 
-# Reasoning is paid from the same allowance as the script. Upstream measured 3,000
-# to 5,700 tokens of it on real pages, out of 8,000, which left larger batches too
-# little for the script. A model may take the cap as a suggestion (one spent 2,063
-# with a cap of 512), so it gets room on top of what the script may use.
-_REASONING_CAP = 1024
-_REASONING_ROOM = 4096
-
-# These do not reason by themselves, and the cap would switch it on: 3.5 Flash-Lite
-# then took 13.7 seconds instead of 6.3 for the same five pages.
-_NOT_REASONING = "flash-lite"
-
-
-class _CapRefusedError(ApiError):
-    """The model does not know the cap on reasoning."""
-
 
 class GeminiClient(ServiceClient):
-    takes_cap = True
-
     @property
     def url(self) -> str:
         return f"{self.address}/models/{self.model}:generateContent"
@@ -61,27 +44,10 @@ class GeminiClient(ServiceClient):
         }
 
     def _allowance(self) -> dict[str, Any]:
-        if not self.takes_cap or _NOT_REASONING in self.model.lower():
-            return {"maxOutputTokens": self.max_tokens}
-        return {
-            "maxOutputTokens": self.max_tokens + _REASONING_ROOM,
-            "thinkingConfig": {"thinkingBudget": _REASONING_CAP},
-        }
-
-    def _ask(self, payload: dict[str, Any]) -> str:
-        try:
-            return super()._ask(payload)
-        except _CapRefusedError:
-            self.takes_cap = False
-            payload["generationConfig"] = self._allowance()
-            return super()._ask(payload)
-
-    def _refusal(self, response: "Response") -> ApiError:
-        error = super()._refusal(response)
-        about_the_cap = "thinking" in service_message(response).lower()
-        if response.status_code == 400 and self.takes_cap and about_the_cap:
-            return _CapRefusedError(str(error))
-        return error
+        allowance: dict[str, Any] = {"maxOutputTokens": self.max_tokens + THINKING_ROOM}
+        if self.thinking:
+            allowance["thinkingConfig"] = {"thinkingLevel": self.thinking}
+        return allowance
 
     def read_answer(self, data: dict[str, Any]) -> tuple[str, bool]:
         if reason := data.get("promptFeedback", {}).get("blockReason"):
@@ -91,7 +57,8 @@ class GeminiClient(ServiceClient):
         if finish == "SAFETY":
             raise ApiError(tr("service-stopped-mid-response-on", name=self.name))
         parts = candidate.get("content", {}).get("parts", [])
-        return "".join(part.get("text", "") for part in parts), finish == "MAX_TOKENS"
+        text = "".join(part.get("text", "") for part in parts if not part.get("thought"))
+        return text, finish == "MAX_TOKENS"
 
     def rate_limit(self, response: "Response") -> ApiError:
         try:

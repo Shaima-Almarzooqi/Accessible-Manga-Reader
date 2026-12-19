@@ -406,7 +406,6 @@ def test_a_story_is_checked_as_a_whole_when_it_is_told(run: Run, make_book: Make
         "The story is checked, and corrected in 1 place.",
     ]
     assert run.paused == 2  # the service counts this request as well
-    assert run.max_tokens == 24_000
     assert (result.pages_done, result.error) == (3, "")
 
 

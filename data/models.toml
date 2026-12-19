@@ -31,6 +31,7 @@ suggested = [
 ]
 families = ["gemini"]
 editors = ["gemini-3.8-flash"]
+thinking = { "gemini-helium" = "low" }
 unfit = ["embedding", "tts", "image-generation", "audio", "moderation"]
 
 [gemini.retired]

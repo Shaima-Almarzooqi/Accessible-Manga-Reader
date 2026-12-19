@@ -6,17 +6,12 @@ from typing import TYPE_CHECKING, Any
 
 from core.texts import tr
 
-from .client import ServiceClient
+from .client import THINKING_ROOM, ServiceClient
 from .content import Block, read_image
 from .errors import UNEXPLAINED_LIMIT, ApiError, RateLimitError, retry_after, service_error
 
 if TYPE_CHECKING:
     from requests import Response
-
-# Thinking is paid from the same allowance as the script. DeepSeek V4.1 Flash spent up to
-# 16,500 tokens on four pages with little thinking (19 December 2026). Only for models that
-# were tried: another can refuse a request that asks for more than it can give.
-_THINKING_ROOM = 24_000
 
 # Readers with a subscription expect it to cover this.
 _NOT_CHATGPT_PLUS = " " + tr("service-note-chatgpt-plus-subscription")
@@ -40,9 +35,10 @@ class OpenAIClient(ServiceClient):
             ],
             "max_completion_tokens": self.max_tokens,
         }
+        # Only for models that were tried: another can refuse a request for more than it can give.
         if self.thinking:
             request["reasoning_effort"] = self.thinking
-            request["max_completion_tokens"] = self.max_tokens + _THINKING_ROOM
+            request["max_completion_tokens"] = self.max_tokens + THINKING_ROOM
         return request
 
     def read_answer(self, data: dict[str, Any]) -> tuple[str, bool]:
@@ -50,7 +46,9 @@ class OpenAIClient(ServiceClient):
         finish = choices[0].get("finish_reason")
         if finish == "content_filter":
             raise ApiError(tr("service-content-filter", name=self.name))
-        return (choices[0].get("message") or {}).get("content") or "", finish == "length"
+        text = (choices[0].get("message") or {}).get("content") or ""
+        # Some servers send along what the model thought, up to this sign.
+        return text.rpartition("</think>")[2], finish == "length"
 
     def rate_limit(self, response: "Response") -> ApiError:
         error = service_error(response)
