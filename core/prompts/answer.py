@@ -11,6 +11,8 @@ _NOTES = re.compile(r"^===\s*CHARACTER NOTES\s*===\s*$", re.MULTILINE)
 # "Panel 2 (top left): ", the place being optional in scripts of older versions.
 _PANEL = re.compile(r"^Panel\s+\d+\s*(?:\(([^)\n]*)\))?\s*:\s*", re.MULTILINE)
 
+_JSON = json.JSONDecoder()
+
 # Characters: a sentence or two, the reader is listening.
 _ENOUGH = 200
 
@@ -50,17 +52,16 @@ def parse_response(text: str, previous_notes: str = "") -> tuple[dict[int, str],
     }, notes
 
 
-def read_list(answer: str) -> list[Any]:
-    """The JSON list in an answer. It often comes wrapped in talk, which is ignored. Empty when
-    there is none; what is in it can be anything."""
-    if fenced := re.search(r"```(?:json)?\s*(.+?)```", answer, re.DOTALL):
-        answer = fenced[1]
-    start, end = answer.find("["), answer.rfind("]")
-    try:
-        found = json.loads(answer[start : end + 1])
-    except ValueError:
-        return []
-    return found if isinstance(found, list) else []
+def read_list(answer: str) -> list[Any] | None:
+    """The last JSON list in an answer, or None when there is none. Models put talk around it,
+    and sometimes a draft before it. What is in it can be anything."""
+    found, place = None, 0
+    while (start := answer.find("[", place)) >= 0:
+        try:
+            found, place = _JSON.raw_decode(answer, start)
+        except ValueError:
+            place = start + 1
+    return found
 
 
 def _partition(pattern: re.Pattern[str], text: str) -> tuple[str, str, str]:

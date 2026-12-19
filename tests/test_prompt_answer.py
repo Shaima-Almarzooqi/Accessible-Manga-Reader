@@ -109,3 +109,20 @@ def test_a_story_reads_on_without_panel_numbers() -> None:
         "Silent. She stops.\n"
         "The sign says Panel 3 is next."
     )
+
+
+@pytest.mark.parametrize(
+    ("answer", "found"),
+    [
+        ('["a"]', ["a"]),
+        ('See [the notes].\n```json\n["a"]\n```\n[End]', ["a"]),
+        ("[]", []),
+        # Gemini 3.8 Flash, 19 December 2026: a draft, thinking aloud, and then what it meant.
+        ('```json\n["draft"]\n```\nWait, let us verify.```json\n["a"]\n```', ["a"]),
+        ('["draft"]\nOn second thought: []', []),
+        ('["cut off', None),
+        ("I see no pictures.", None),
+    ],
+)
+def test_the_last_list_in_an_answer_is_what_is_meant(answer: str, found: list[str] | None) -> None:
+    assert prompts.read_list(answer) == found

@@ -35,7 +35,7 @@ class Sighting:
 
 def read_sightings(answer: str) -> list[Sighting]:
     """The people in a model's answer."""
-    return [sighting for entry in read_list(answer) if (sighting := _sighting(entry))]
+    return [sighting for entry in read_list(answer) or [] if (sighting := _sighting(entry))]
 
 
 def _sighting(entry: Any) -> Sighting | None:
