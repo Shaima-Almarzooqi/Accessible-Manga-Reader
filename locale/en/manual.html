@@ -167,14 +167,13 @@ come together in the sentences, the mood of the drawings is in how it is told,
 and panels and speech balloons are never mentioned. What people say stays in
 their own words. Both styles follow the selected comic
 type's reading order and layout rules.</p>
-<p>A story asks more of an AI model. In our test Claude Opus 5.5 told it well,
-at 2.50 to 6 dollars per hundred pages. Smaller models gave words to the wrong
-person more often, or made things up.</p>
-<p>Settings, General, New books are told says which of the two a new book
-starts with. The choice then belongs to the book, so different books can use
-different styles. Changing the style of a book that has processed pages means reading
-it again from page one, and the app asks first. The original page images must
-still be stored.</p>
+<p>A story asks more of an AI model. In our test Claude Sonnet 5.5 and Claude
+Opus 5.5 told it best. Cheaper models gave words to the wrong person more
+often, left words out, or made things up.</p>
+<p>The choice belongs to the book, so different books can use different styles.
+Changing the style of a book that has processed pages means reading it again
+from page one, and the app asks first. The original page images must still be
+stored.</p>
 <p>A series remembers how its books are told, its character bank choice, and AI
 instructions. The next book assigned to that series opens with the choices
 already filled in, and they can be changed for that book.</p>
@@ -251,6 +250,9 @@ library and press Enter or Alt+R.</p>
 <li>One page at a time: one page with its position in the book</li>
 <li>One panel at a time: one panel with its page, number, and position</li>
 </ul>
+<p>In a book told as a story there are no panels, so the last one shows a page
+at a time too. The entire book then reads on from page to page without a line
+in between.</p>
 <p>In page and panel modes, use Page Down and Page Up to move between
 items. Ctrl+Page Down and Ctrl+Page Up move between full pages in every
 mode.</p>
@@ -258,8 +260,8 @@ mode.</p>
 <h3>Panel labels</h3>
 <p>Panel labels show the panel number and position. Press Ctrl+L or use
 View, Show panel labels to show or hide them. This setting changes the
-display only; it does not change the saved text. Story narration keeps its
-internal panel markers hidden.</p>
+display only; it does not change the saved text. A story has no panel
+labels.</p>
 
 <h3>Ask about a page</h3>
 <p>Press Ctrl+Q in the reader to ask a question about the current page.
@@ -333,10 +335,7 @@ it.</p>
 <p>Select the provider, model, API keys, pages per request, and delay
 between requests. Use Refresh model list to retrieve models available to
 the current account.</p>
-<p>The saved-key list identifies each key by its position and last four
-characters. Use Add a key, Edit the selected key, and Remove the selected
-key to manage the list. A new key is added at the end, and the app does not
-limit how many keys a service can hold.</p>
+<p>Step 2 says how to add and change keys.</p>
 <p>Select How many keys are saved to report the number of API keys held for
 each service. Select Test these keys to check whether the service accepts
 each key. This does not check how much quota a key has left.</p>
@@ -349,23 +348,16 @@ each key. This does not check how much quota a key has left.</p>
 effects</li>
 </ul>
 
-<h3>Reading options</h3>
-<p>Reading options belongs to the selected book and contains how it is
-told, its series, character bank choice, and optional instructions for the AI.
-Open it from the Book menu or press Ctrl+T. On the General tab, Show reading
-options before processing a book controls whether it opens automatically for
-a new book.</p>
-<p><strong>Panel by panel</strong> tells for each picture where it is, what it
-shows and which words are in it. Choose it to know what is drawn and where.
-<strong>As a story</strong> retells the comic like a novel: picture and words
-come together in the sentences, the mood of the drawings is in how it is told,
-and panels and speech balloons are never mentioned. What people say stays in
-their own words. Both styles keep the comic's reading
-order and layout rules.</p>
-<p>A series remembers these choices for its next book. They can still be
-changed for an individual book. Book instructions take priority over the
-instructions for its comic type. Instruction and verbosity changes affect
-pages processed afterwards; use Reprocess pages to replace existing text.</p>
+<h3>How new books are told</h3>
+<p>New books are told, on the General tab, says whether a new book starts panel
+by panel or as a story. Each book and series can differ, in its Reading
+options. See Step 4.</p>
+
+<h3>Instructions for the AI</h3>
+<p>Custom instructions on the General tab count for every book of a comic type.
+The instructions in the Reading options of a book go before them. A change in
+instructions or verbosity is for pages processed afterwards; use Reprocess
+pages to replace existing text.</p>
 
 <h3>Output language</h3>
 <p>Select a listed language or enter another language. All script content uses
@@ -424,6 +416,7 @@ downloaded voices.</p>
 <li>F2: rename the selected book</li>
 <li>Ctrl+, / Ctrl+.: move the selected book up / down</li>
 <li>Delete: remove the selected book</li>
+<li>F1: open this manual</li>
 <li>Ctrl+A: select all books</li>
 <li>Applications key: open the context menu</li>
 </ul>

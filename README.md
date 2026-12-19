@@ -26,7 +26,7 @@ A key you enter is kept in the Windows Credential Manager and sent only to its s
 
 ## Which model
 
-Models copy the words well, but often mistake who says them. [How well models read a comic](quality/README.md) compares fourteen.
+Models copy the words well, but not every model knows who says them, and few tell a good story. [How well models read a comic](quality/README.md) says which do.
 
 ## Translate
 
