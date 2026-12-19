@@ -34,7 +34,7 @@ library-exit = E&xit
 library-file = &File
 library-process-or-resume = &Process or resume
 library-reading-options-book = Reading &options for this book...
-library-script-style-series-character = Script style, series, character bank and AI instructions
+library-script-style-series-character = How this book is told, series, character bank and AI instructions
 library-character-bank-series = Character &bank for this series...
 library-characters-series-shares-between = The characters this series shares between its books
 library-reprocess-pages = Reprocess pa&ges...
@@ -92,7 +92,7 @@ library-enter-api-key-settings =
     Enter an API key in Settings first (File menu, then Settings, or Alt+S). Gemini keys are free at aistudio.google.com.
 library-api-key-required = API key required
 library-book-already-fully-processed =
-    This book is already fully processed. To apply new AI instructions, a new verbosity level, or another script style to it, use Reprocess pages in the Book menu.
+    This book is already fully processed. To apply new AI instructions, a new verbosity level, or another way of telling it, use Reprocess pages in the Book menu.
 library-has-unprocessed-pages-but =
     '{ $title }' has unprocessed pages but its page images were removed to free space. Delete the book and import the original file to continue.
 library-books-page-images-have = This book's page images have already been removed.

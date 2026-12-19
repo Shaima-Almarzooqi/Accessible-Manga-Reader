@@ -9,6 +9,7 @@ from core import diagnostics, languages
 from core.texts import tr
 from gui.fields import OneOf, button, labelled
 from gui.messages import tell
+from gui.reading_options import STYLE_LABELS
 
 VERBOSITY = {
     "concise": tr("settings-concise"),
@@ -46,6 +47,7 @@ class GeneralPage(wx.Panel):
                 style=wx.CB_DROPDOWN,
             ),
         )
+        self.style = self._one_of("script_style", tr("settings-new-books-are-told"), STYLE_LABELS)
         self.verbosity = self._one_of("verbosity", tr("settings-verbosity"), VERBOSITY)
         self.comic_type = self._one_of("comic_type", tr("settings-comic-type"), COMIC_TYPES)
         self.comic_type.Bind(wx.EVT_CHOICE, self._on_comic_type)
@@ -102,6 +104,7 @@ class GeneralPage(wx.Panel):
         self._keep_instructions()
         settings |= {
             "output_language": self.language.GetValue().strip() or "English",
+            "script_style": self.style.value,
             "verbosity": self.verbosity.value,
             "comic_type": self.comic_type.value,
             "custom_prompts": self._instructions,

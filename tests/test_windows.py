@@ -65,7 +65,9 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
     "UpdateDialog": lambda book, settings: update_dialog.UpdateDialog(None, UPDATE),
     "ProcessingWindow": lambda book, settings: ProcessingWindow(None, book, settings),
     "ReaderFrame": lambda book, settings: ReaderFrame(None, book, settings),
-    "ReadingOptionsDialog": lambda book, settings: reading_options.ReadingOptionsDialog(None, book),
+    "ReadingOptionsDialog": lambda book, settings: reading_options.ReadingOptionsDialog(
+        None, book, settings
+    ),
     "ReprocessDialog": lambda book, settings: reprocess_dialog.ReprocessDialog(None, book, 1),
     "SettingsDialog": lambda book, settings: SettingsDialog(None, settings),
     "AudioExportWindow": lambda book, settings: speech_window.AudioExportWindow(

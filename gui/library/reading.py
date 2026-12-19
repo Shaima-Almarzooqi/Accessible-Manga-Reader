@@ -86,7 +86,9 @@ class Reading:
         """Asked once, before the first page: afterwards the style cannot change."""
         if book.processed_count() or not self.window.settings["show_reading_options"]:
             return True
-        if not reading_options.show(self.window, book, before_processing=True):
+        if not reading_options.show(
+            self.window, book, self.window.settings, before_processing=True
+        ):
             return False
         self.list.reload(select=book)
         return True
@@ -126,7 +128,7 @@ class Reading:
         if not book or busy.this_book(self.window, book):
             return
         was_read = book.processed_count() > 0
-        if not reading_options.show(self.window, book):
+        if not reading_options.show(self.window, book, self.window.settings):
             return
         self.list.reload(select=book)
         if was_read and not book.processed_count():

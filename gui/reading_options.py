@@ -4,6 +4,9 @@ The answers belong to the book, so two books can be read in different styles. Th
 with the series too: the next volume opens with them.
 """
 
+from collections.abc import Mapping
+from typing import Any
+
 import wx
 
 from core import diagnostics, series
@@ -15,8 +18,11 @@ from .bases import Dialog
 from .fields import button
 from .messages import tell
 
-STYLES = ["panel", "story"]
-STYLE_LABELS = [tr("options-panel-by-panel-description"), tr("options-continuous-story-narration")]
+STYLE_LABELS = {
+    "panel": tr("options-panel-by-panel-description"),
+    "story": tr("options-continuous-story-narration"),
+}
+STYLES = list(STYLE_LABELS)
 # Within a sentence.
 STYLE_NAMES = {"panel": tr("common-style-panel"), "story": tr("common-style-story")}
 
@@ -37,13 +43,18 @@ def describe_series(name: str) -> str:
 
 
 class ReadingOptionsDialog(Dialog):
-    """Script style, series, character bank and instructions for the AI.
+    """How the book is told, series, character bank and instructions for the AI.
 
-    A book that was read keeps its own answers. Another starts with those of its series.
+    A book that was read keeps its own answers. Another starts with those of its series,
+    and without a series with the style from Settings.
     """
 
     def __init__(
-        self, parent: wx.Window | None, book: Book, before_processing: bool = False
+        self,
+        parent: wx.Window | None,
+        book: Book,
+        settings: Mapping[str, Any],
+        before_processing: bool = False,
     ) -> None:
         title = book.title or tr("options-this-book")
         super().__init__(
@@ -61,11 +72,13 @@ class ReadingOptionsDialog(Dialog):
         self.style = wx.RadioBox(
             panel,
             label=tr("options-script-style"),
-            choices=STYLE_LABELS,
+            choices=list(STYLE_LABELS.values()),
             majorDimension=1,
             style=wx.RA_SPECIFY_COLS,
         )
-        self._choose_style(self.settled_style or remembered["script_style"])
+        self._choose_style(
+            self.settled_style or remembered["script_style"] or settings["script_style"]
+        )
         series_label = wx.StaticText(panel, label=tr("options-series"))
         self.series_name = wx.TextCtrl(
             panel, value=series.suggested_series_name(book), size=(360, -1)
@@ -105,7 +118,7 @@ class ReadingOptionsDialog(Dialog):
         self.style.SetFocus()
 
     def _choose_style(self, style: str) -> None:
-        self.style.SetSelection(STYLES.index(style) if style in STYLES else 0)
+        self.style.SetSelection(STYLES.index(style))
 
     # What the reader chose.
 
@@ -207,9 +220,14 @@ def confirm_conversion(parent: wx.Window | None, book: Book, chosen: str) -> boo
     return True
 
 
-def show(parent: wx.Window | None, book: Book, before_processing: bool = False) -> bool:
+def show(
+    parent: wx.Window | None,
+    book: Book,
+    settings: Mapping[str, Any],
+    before_processing: bool = False,
+) -> bool:
     """Open the window and keep what was chosen. False when the reader thought better of it."""
-    dialog = ReadingOptionsDialog(parent, book, before_processing)
+    dialog = ReadingOptionsDialog(parent, book, settings, before_processing)
     chosen = dialog.ShowModal() == wx.ID_OK and confirm_conversion(
         parent, book, dialog.chosen_style
     )

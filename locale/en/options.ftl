@@ -14,7 +14,7 @@ options-has-saved-reference =
         [one] picture
        *[other] pictures
     }.
-options-script-style = Scrip&t style
+options-script-style = How this book is &told
 options-series = S&eries:
 options-choose-from-saved-series = Choose from sa&ved series...
 options-use-update-character-bank = &Use and update the character bank
@@ -25,8 +25,8 @@ options-cancel-processing = Cancel processing
 options-enter-series-name-use = Enter a series name to use a character bank.
 options-reading-options = Reading options
 options-books-processed-pages-use =
-    This book's processed pages use { $value }. Select Yes to replace every processed page and read the whole book again in { $value2 }. Select No to keep { $value }.
-options-change-books-script-style = Change this book's script style?
+    This book was processed { $value }. Select Yes to replace every processed page and process the whole book again { $value2 }. Select No to keep it as it is.
+options-change-books-script-style = Change how this book is told?
 options-changing-script-style-needs =
-    Changing the script style needs the original page images. At least one of this book's images is missing, so import the original book again before changing the style.
+    Telling this book another way needs the original page images. At least one of them is missing, so import the original book again first.
 options-page-images-required = Page images required

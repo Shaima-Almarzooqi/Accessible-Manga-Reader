@@ -67,6 +67,7 @@ CHANGED = {
     "request_delay_seconds": 2.5,
     "output_language": "Frisian",
     "verbosity": "extensive",
+    "script_style": "story",
     "comic_type": "webtoon",
     "custom_prompts": {"manga": "", "manhwa": "", "webtoon": "Name the sounds.", "western": "Hm"},
     "reader_view": "panel",
@@ -97,6 +98,7 @@ def test_what_is_chosen_is_in_the_settings(open_settings: OpenSettings) -> None:
     find(dialog, "Output language").SetValue(" ")
     find(dialog, INSTRUCTIONS).SetValue("Keep the honorifics.")
     pick(dialog, "Verbosity:", "Extensive (maximum detail)")
+    pick(dialog, "New books are told:", "As a story: one flowing whole, like a novel")
     pick(dialog, "Reader displays:", "One panel at a time")
     boxes = {
         "Show panel numbers": "show_panel_labels",
@@ -123,6 +125,7 @@ def test_what_is_chosen_is_in_the_settings(open_settings: OpenSettings) -> None:
             "western": "",
         },
         "verbosity": "extensive",
+        "script_style": "story",
         "reader_view": "panel",
     }.items() <= dialog.settings.items()
     for setting in boxes.values():

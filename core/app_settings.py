@@ -35,6 +35,7 @@ class Settings(TypedDict):
 
     output_language: str
     verbosity: str  # concise, detailed, extensive
+    script_style: str  # panel or story, for a book that has none of its own yet
     comic_type: str  # manga, manhwa, webtoon, western
     custom_prompts: dict[str, str]  # extra instructions per comic type
     show_reading_options: bool  # ask before a book is read for the first time
@@ -78,6 +79,7 @@ DEFAULTS: Settings = {
     "image_jpeg_quality": 85,
     "output_language": "English",
     "verbosity": "detailed",
+    "script_style": "panel",
     "comic_type": "manga",
     "custom_prompts": {"manga": "", "manhwa": "", "webtoon": "", "western": ""},
     "show_reading_options": True,

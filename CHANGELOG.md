@@ -11,6 +11,7 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - API keys can come from environment variables, such as `GEMINI_API_KEY`.
 - The app can be translated: a folder in `locale/` per language.
 - Together as an endpoint preset.
+- Settings says whether new books are told panel by panel or as a story. Each book and series can differ.
 
 ### Changed
 

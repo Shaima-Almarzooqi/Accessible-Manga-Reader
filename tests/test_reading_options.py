@@ -9,6 +9,8 @@ from gui import bank, reading_options
 from .conftest import Keep, MakeBook, Questions, books_on_disk, click, find, inside
 
 DIARY = "Riverside Diary"
+TOLD = "How this book is told"
+PANELS, STORY = {"script_style": "panel"}, {"script_style": "story"}
 
 
 def test_a_new_volume_opens_with_what_its_series_settled(keep: Keep, make_book: MakeBook) -> None:
@@ -18,18 +20,41 @@ def test_a_new_volume_opens_with_what_its_series_settled(keep: Keep, make_book: 
     )
     series.save_series(record)
     dialog = keep(
-        reading_options.ReadingOptionsDialog(None, make_book("Riverside Diary v2", series=DIARY))
+        reading_options.ReadingOptionsDialog(
+            None, make_book("Riverside Diary v2", series=DIARY), PANELS
+        )
     )
     assert dialog.chosen_style == "story"
     assert dialog.chosen_series == DIARY
     assert dialog.chosen_instructions == "Skip the ads."
 
 
+@pytest.mark.parametrize(
+    ("book", "expected"),
+    [
+        ({}, "story"),
+        ({"series": DIARY}, "panel"),
+        ({"read": 1, "script_style": "panel"}, "panel"),
+    ],
+)
+def test_a_new_book_opens_with_the_style_from_settings(
+    keep: Keep, make_book: MakeBook, book: dict[str, Any], expected: str
+) -> None:
+    """Unless its series or the book itself says otherwise."""
+    record = series.blank_series(DIARY)
+    series.remember_options(
+        record, script_style="panel", use_character_bank=False, user_instructions=""
+    )
+    series.save_series(record)
+    dialog = keep(reading_options.ReadingOptionsDialog(None, make_book("01", **book), STORY))
+    assert dialog.chosen_style == expected
+
+
 def test_what_the_reader_chose_is_kept_with_the_book_and_the_series(
     keep: Keep, make_book: MakeBook
 ) -> None:
     book = make_book("Volume 1")
-    dialog = keep(reading_options.ReadingOptionsDialog(None, book))
+    dialog = keep(reading_options.ReadingOptionsDialog(None, book, PANELS))
     dialog.style.SetSelection(reading_options.STYLES.index("story"))
     dialog.series_name.SetValue(DIARY)
     dialog.use_bank.SetValue(True)
@@ -61,7 +86,7 @@ def test_a_bank_needs_a_series(
     name: str,
     closed_with: list[int],
 ) -> None:
-    dialog = keep(reading_options.ReadingOptionsDialog(None, make_book("01")))
+    dialog = keep(reading_options.ReadingOptionsDialog(None, make_book("01"), PANELS))
     dialog.series_name.SetValue(name)
     dialog.use_bank.SetValue(True)
     click(dialog, "Save")
@@ -116,12 +141,13 @@ def test_cancel_changes_nothing(
     keep: Keep, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch, result: int, style: str
 ) -> None:
     def choose(dialog: Any) -> int:
-        find(dialog, "Script style").SetSelection(1)
+        find(dialog, TOLD).SetSelection(1)
         find(dialog, "Series:").SetValue(DIARY)
         return result
 
     monkeypatch.setattr(reading_options.ReadingOptionsDialog, "ShowModal", choose)
-    assert reading_options.show(None, make_book("Volume 1"), before_processing=True) is bool(style)
+    book = make_book("Volume 1")
+    assert reading_options.show(None, book, PANELS, before_processing=True) is bool(style)
     (saved,) = books_on_disk()
     assert (saved.script_style, saved.series) == ((style, DIARY) if style else ("", ""))
 
@@ -137,11 +163,11 @@ def test_a_series_that_is_picked_brings_its_choices_along(
     series.save_series(record)
     names = iter(["", DIARY])
     monkeypatch.setattr(bank, "choose_series", lambda *_: next(names))
-    dialog = keep(reading_options.ReadingOptionsDialog(None, make_book("01")))
+    dialog = keep(reading_options.ReadingOptionsDialog(None, make_book("01"), PANELS))
     for _ in range(2):
         click(dialog, "Choose from saved series")
     assert find(dialog, "Series:").GetValue() == DIARY
-    assert find(dialog, "Script style").GetSelection() == 1
+    assert find(dialog, TOLD).GetSelection() == 1
     assert not find(dialog, "Use and update the character bank").GetValue()
     assert find(dialog, "Instructions for the AI").GetValue() == "Skip the ads."
     assert any("has 1 saved character" in control.GetLabel() for control in inside(dialog))
@@ -157,9 +183,9 @@ def test_a_series_that_is_picked_changes_nothing_that_is_settled(
     series.save_series(record)
     monkeypatch.setattr(bank, "choose_series", lambda *_: DIARY)
     read = make_book("01", read=1, script_style="panel", user_instructions="Call the dog Rex.")
-    dialog = keep(reading_options.ReadingOptionsDialog(None, read))
+    dialog = keep(reading_options.ReadingOptionsDialog(None, read, PANELS))
     click(dialog, "Choose from saved series")
-    assert find(dialog, "Script style").GetSelection() == 0
+    assert find(dialog, TOLD).GetSelection() == 0
     assert find(dialog, "Instructions for the AI").GetValue() == "Call the dog Rex."
 
 
@@ -167,13 +193,13 @@ def test_keeping_the_old_style_keeps_the_rest_of_what_was_chosen(
     keep: Keep, make_book: MakeBook, questions: Questions, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def choose(dialog: Any) -> int:
-        find(dialog, "Script style").SetSelection(1)
+        find(dialog, TOLD).SetSelection(1)
         find(dialog, "Instructions for the AI").SetValue("Call the dog Rex.")
         return int(wx.ID_OK)
 
     monkeypatch.setattr(reading_options.ReadingOptionsDialog, "ShowModal", choose)
     questions.answers = [wx.NO]
-    assert reading_options.show(None, make_book("A", read=2, script_style="panel"))
+    assert reading_options.show(None, make_book("A", read=2, script_style="panel"), STORY)
     (saved,) = books_on_disk()
     assert (saved.script_style, saved.processed_count()) == ("panel", 2)
     assert saved.user_instructions == "Call the dog Rex."

@@ -118,7 +118,7 @@ def test_what_was_read_is_in_the_book_on_disk(run: Run, make_book: MakeBook) -> 
     saved = library.Book.load(book.workspace)
     assert saved.scripts == {n: f"Panel 1 (top): Page {n} as read." for n in (1, 2, 3)}
     assert saved.character_notes == "Ann: red hair"
-    assert (saved.script_style, saved.output_language) == ("panel", "Dutch")
+    assert (saved.script_style, saved.output_language) == ("story", "Dutch")
     assert (result.pages_done, result.pages_failed, result.error) == (3, [], "")
 
 
@@ -132,6 +132,12 @@ def test_the_reader_hears_how_far_it_is(run: Run, make_book: MakeBook) -> None:
         "Processing pages 3 to 3 (batch 2 of 2)...",
         "Saved pages 3 to 3. 3 of 3 pages done, 100 percent.",
     ]
+
+
+def test_a_book_that_is_partly_read_keeps_its_style(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=2, read=1, script_style="panel")
+    run(book, Model(pages(2)), script_style="story")
+    assert library.Book.load(book.workspace).script_style == "panel"
 
 
 def test_a_story_goes_on_from_the_page_before(run: Run, make_book: MakeBook) -> None:

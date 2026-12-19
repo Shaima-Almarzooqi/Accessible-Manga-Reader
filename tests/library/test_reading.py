@@ -25,7 +25,7 @@ def test_a_new_book_gets_its_reading_options_first(
     make_book("New")
     asked = []
 
-    def show(_parent: Any, book: Any, before_processing: bool) -> str:
+    def show(_parent: Any, book: Any, _settings: Any, before_processing: bool) -> str:
         asked.append((book.title, before_processing))
         return "panel"
 
@@ -187,7 +187,7 @@ def test_another_style_means_reading_the_book_again(
 ) -> None:
     make_book("A", pages=2, read=2)
 
-    def to_a_story(_parent: Any, book: Any) -> str:
+    def to_a_story(_parent: Any, book: Any, _settings: Any) -> str:
         """Not called as before_processing: the same questions are not asked twice."""
         book.scripts, book.script_style = {}, "story"
         book.save()
@@ -305,7 +305,7 @@ def test_changing_the_options_of_an_unread_book_does_not_start_reading_it(
 ) -> None:
     make_book("A", script_style="panel")
 
-    def to_a_story(_parent: Any, book: Any, before_processing: bool = False) -> str:
+    def to_a_story(_parent: Any, book: Any, _settings: Any, before_processing: bool = False) -> str:
         book.script_style = "story"
         book.save()
         return "story"
