@@ -14,11 +14,17 @@ from .copies import Kind
 # A batch file, because it outlives the app. The old copy is only deleted when the new one is in
 # its place, and is put back when that fails.
 _SWAP = """@echo off
-rem Wait for the app to close its own files.
-ping -n 4 127.0.0.1 >nul
 if exist "%AMR_OLD%" rmdir /s /q "%AMR_OLD%"
-move "%AMR_FOLDER%" "%AMR_OLD%" >nul
-if errorlevel 1 goto :failed
+rem The folder cannot move until the app has closed. Try for half a minute.
+set AMR_TRIES=30
+:again
+ping -n 2 127.0.0.1 >nul
+move "%AMR_FOLDER%" "%AMR_OLD%" >nul 2>nul
+if not errorlevel 1 goto :moved
+set /a AMR_TRIES-=1
+if %AMR_TRIES% gtr 0 goto :again
+goto :failed
+:moved
 move "%AMR_NEW%" "%AMR_FOLDER%" >nul
 if errorlevel 1 goto :restore
 rmdir /s /q "%AMR_OLD%"

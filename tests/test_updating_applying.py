@@ -1,6 +1,7 @@
 """Putting an update in the place of this copy, which keeps working until that is done."""
 
 import subprocess
+import threading
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -44,11 +45,11 @@ def run_the_script(monkeypatch: pytest.MonkeyPatch, started_in: Path) -> None:
     start = subprocess.Popen
 
     def popen(command: Any, cwd: Path = started_in, **rest: Any) -> None:
-        start(command, cwd=cwd, **rest).wait(timeout=30)
+        start(command, cwd=cwd, **rest).wait(timeout=120)
 
     monkeypatch.setattr(subprocess, "Popen", popen)
-    quick = applying._SWAP.replace("ping -n 4", "ping -n 1").replace('start ""', "echo>started")
-    monkeypatch.setattr(applying, "_SWAP", quick)
+    noted = applying._SWAP.replace('start ""', "echo>started")
+    monkeypatch.setattr(applying, "_SWAP", noted)
 
 
 @pytest.mark.parametrize("name", ["amr", "José & Zoë", "漫画", "100% amr"])
@@ -63,6 +64,18 @@ def test_a_folder_is_swapped_whatever_it_is_called_and_from_where_it_was_started
     assert program.read_text() == "new"
     assert {path.name for path in tmp_path.iterdir()} == {name, "updates"}
     assert {path.name for path in downloads.iterdir()} == {"update.zip", "started"}
+
+
+def test_it_waits_until_the_app_has_let_go_of_its_files(
+    program: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On a busy computer that takes longer than a few seconds."""
+    run_the_script(monkeypatch, started_in=tmp_path)
+    held = program.open()
+    threading.Timer(3, held.close).start()
+    applying.swap_folder(update(tmp_path, app="new"), program)
+    assert held.closed
+    assert program.read_text() == "new"
 
 
 def test_when_the_new_copy_cannot_be_moved_the_old_one_is_put_back(
