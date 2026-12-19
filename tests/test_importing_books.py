@@ -6,13 +6,11 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from core import app_settings, config, library
+from core import config, library
 from core.importing import add_images, folder, import_book
 from core.library import Book
 
 from .conftest import books_on_disk
-
-SETTINGS = app_settings.DEFAULTS
 
 
 @pytest.fixture
@@ -28,20 +26,20 @@ def comic(app_data: Path, tmp_path: Path) -> Callable[[int], str]:
 
 
 def test_a_book_is_made_once(comic: Callable[[int], str]) -> None:
-    book, was_there = import_book(folder(comic(3)), SETTINGS)
+    book, was_there = import_book(folder(comic(3)))
     assert (book.title, book.page_count, book.source_kind) == ("Harbour Lights", 3, "folder")
     assert not was_there
-    assert import_book(folder(comic(3)), SETTINGS) == (book, True)
+    assert import_book(folder(comic(3))) == (book, True)
     assert [(b.title, b.page_count) for b in books_on_disk()] == [("Harbour Lights", 3)]
 
 
 def test_a_book_without_images_gets_them_again_and_keeps_its_text(
     comic: Callable[[int], str],
 ) -> None:
-    book, _ = import_book(folder(comic(2)), SETTINGS)
+    book, _ = import_book(folder(comic(2)))
     book.scripts = {1: "Panel 1: A door.", 2: "Panel 1: Rain."}
     book.delete_page_images()
-    again, was_there = import_book(folder(comic(2)), SETTINGS)
+    again, was_there = import_book(folder(comic(2)))
     assert (again is book, was_there, book.has_all_page_images()) == (True, False, True)
     assert book.is_complete()
 
@@ -49,13 +47,13 @@ def test_a_book_without_images_gets_them_again_and_keeps_its_text(
 def test_when_that_fails_the_text_is_still_there(comic: Callable[[int], str]) -> None:
     """The book was counted again first: without images it had no pages, and no text."""
     path = comic(2)
-    book, _ = import_book(folder(path), SETTINGS)
+    book, _ = import_book(folder(path))
     book.scripts = {1: "Panel 1: A door.", 2: "Panel 1: Rain."}
     book.save()
     book.delete_page_images()
     (Path(path) / "2.png").write_bytes(b"not an image")
     with pytest.raises(OSError):
-        import_book(folder(path), SETTINGS)
+        import_book(folder(path))
     (kept,) = books_on_disk()
     assert (kept.is_complete(), kept.page_count, book.page_count) == (True, 2, 2)
 
@@ -64,19 +62,19 @@ def test_a_new_book_that_fails_leaves_no_folder(comic: Callable[[int], str]) -> 
     path = comic(1)
     (Path(path) / "2.png").write_bytes(b"not an image")
     with pytest.raises(OSError):
-        import_book(folder(path), SETTINGS)
+        import_book(folder(path))
     assert list(config.books_dir().iterdir()) == []
 
 
 def test_a_book_can_grow_also_without_its_first_images(
     comic: Callable[[int], str], tmp_path: Path
 ) -> None:
-    book, _ = import_book(folder(comic(2)), SETTINGS)
+    book, _ = import_book(folder(comic(2)))
     book.scripts = {1: "a", 2: "b"}
     source, files = book.source, [str(tmp_path / "Harbour Lights" / f"{n}.png") for n in (1, 2)]
-    assert add_images(book, files, SETTINGS) == 2
+    assert add_images(book, files) == 2
     book.delete_page_images()
-    assert add_images(book, files[:1], SETTINGS) == 1
+    assert add_images(book, files[:1]) == 1
     saved = Book.load(book.workspace)
     assert (saved.page_count, saved.unprocessed_pages(), saved.source) == (5, [3, 4, 5], source)
     assert Path(saved.page_image_path(5)).exists()

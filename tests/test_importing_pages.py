@@ -10,8 +10,6 @@ from PIL import Image
 from core.importing.copying import NoPagesError, copy_pages
 from core.importing.images import in_order, pages_of
 
-SETTINGS = {"image_max_dimension": 1568, "image_jpeg_quality": 85}
-
 # A PDF of two pages, by hand: pypdfium2 only reads them.
 TWO_PAGES = (
     b"%PDF-1.4\n"
@@ -85,21 +83,29 @@ def test_something_else_is_refused(tmp_path: Path) -> None:
 
 
 def test_pages_are_numbered_and_no_larger_than_wanted(tmp_path: Path) -> None:
-    large, small = image(tmp_path / "2.png", (3000, 1000)), image(tmp_path / "1.png", (8, 9))
+    large, small = image(tmp_path / "2.png", (5152, 1000)), image(tmp_path / "1.png", (8, 9))
     seen: list[tuple[int, int]] = []
     pages = tmp_path / "book" / "pages"
-    count = copy_pages([str(large), str(small)], pages, SETTINGS, lambda *done: seen.append(done))
+    count = copy_pages([str(large), str(small)], pages, lambda *done: seen.append(done))
     assert (count, seen) == (2, [(1, 2), (2, 2)])
     assert copied(pages) == ["0001.jpg", "0002.jpg"]
     sizes = [Image.open(pages / name).size for name in copied(pages)]
-    assert sizes == [(8, 9), (1568, 523)]
+    assert sizes == [(8, 9), (2576, 500)]
     assert copied(tmp_path / "book") == ["pages"]
+
+
+def test_a_strip_to_scroll_through_stays_wide_enough_to_read(tmp_path: Path) -> None:
+    """At the size of a page, a strip of 800 by 12000 was a hundred pixels wide."""
+    strips = [image(tmp_path / "1.png", (800, 12000)), image(tmp_path / "2.png", (2400, 9000))]
+    copy_pages([str(strip) for strip in strips], tmp_path / "pages")
+    sizes = [Image.open(tmp_path / "pages" / f"000{n}.jpg").size for n in (1, 2)]
+    assert sizes == [(800, 12000), (1200, 4500)]
 
 
 def test_more_pages_come_after_those_that_are_there(tmp_path: Path) -> None:
     pages = tmp_path / "pages"
-    copy_pages([str(image(tmp_path / "1.png", color="white"))], pages, SETTINGS)
-    copy_pages([str(image(tmp_path / "2.png", color="black"))], pages, SETTINGS, first=2)
+    copy_pages([str(image(tmp_path / "1.png", color="white"))], pages)
+    copy_pages([str(image(tmp_path / "2.png", color="black"))], pages, first=2)
     assert copied(pages) == ["0001.jpg", "0002.jpg"]
     colors: list[Any] = [Image.open(pages / name).getpixel((0, 0)) for name in copied(pages)]
     assert colors == [(255, 255, 255), (0, 0, 0)]
@@ -108,12 +114,12 @@ def test_more_pages_come_after_those_that_are_there(tmp_path: Path) -> None:
 def test_what_fails_halfway_leaves_what_was_there(tmp_path: Path) -> None:
     pages = tmp_path / "pages"
     good = image(tmp_path / "1.png")
-    copy_pages([str(good)], pages, SETTINGS)
+    copy_pages([str(good)], pages)
     (tmp_path / "2.png").write_bytes(b"not an image")
     with pytest.raises(OSError):
-        copy_pages([str(good), str(tmp_path / "2.png")], pages, SETTINGS, first=2)
+        copy_pages([str(good), str(tmp_path / "2.png")], pages, first=2)
     with pytest.raises(NoPagesError):
-        copy_pages([], pages, SETTINGS)
+        copy_pages([], pages)
     assert copied(pages) == ["0001.jpg"]
     assert not (tmp_path / "pages.new").exists()
 
@@ -124,7 +130,7 @@ def test_a_transparent_page_is_put_on_white_paper(tmp_path: Path, mode: str) -> 
     page = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
     page.paste((0, 0, 0, 255), (0, 0, 20, 40))
     page.convert(mode).save(tmp_path / "1.png")
-    copy_pages([str(tmp_path / "1.png")], tmp_path / "pages", SETTINGS)
+    copy_pages([str(tmp_path / "1.png")], tmp_path / "pages")
     kept = Image.open(tmp_path / "pages" / "0001.jpg").convert("L")
     letter, paper = kept.getpixel((5, 20)), kept.getpixel((35, 20))
     assert isinstance(letter, int) and isinstance(paper, int)

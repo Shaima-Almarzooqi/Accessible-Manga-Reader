@@ -1,15 +1,23 @@
 """Copying pages into the folder of a book: all of them, or none."""
 
 import shutil
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 from PIL import Image
 
 from core.texts import tr
 
 from .images import pages_of
+
+# The longest side of a page in pixels, which is the most that the sharpest models look at.
+# At 1568, Opus 5.5 saw a scroll as a horn in 8 of 8, and at the size it was drawn never
+# (19 December 2026, quality/README.md). A service that looks at less shrinks it itself.
+LONGEST = 2576
+# A strip to scroll through is kept this wide instead, however long it is.
+STRIP_WIDTH = 1200
+_A_STRIP = 3  # times as high as it is wide
+_QUALITY = 92
 
 # Called with how many pages are done, and how many there are.
 OnProgress = Callable[[int, int], None]
@@ -23,7 +31,6 @@ class NoPagesError(ValueError):
 def copy_pages(
     files: str | list[str],
     target: Path,
-    settings: Mapping[str, Any],
     on_progress: OnProgress | None = None,
     first: int = 1,
 ) -> int:
@@ -32,16 +39,15 @@ def copy_pages(
     They are made beside it and moved when all are there. With the first half of a book it
     would look complete, and importing it again would say that it is there already.
     """
-    longest = settings["image_max_dimension"]
     beside = target.with_name(target.name + ".new")
     shutil.rmtree(beside, ignore_errors=True)
     beside.mkdir(parents=True)
     count = 0
     try:
-        for count, (total, image) in enumerate(pages_of(files, longest), start=1):
-            page = _smaller(_on_white(image), longest)
+        for count, (total, image) in enumerate(pages_of(files, LONGEST), start=1):
+            page = _smaller(_on_white(image))
             file = beside / f"{first + count - 1:04d}.jpg"
-            page.save(file, "JPEG", quality=settings["image_jpeg_quality"])
+            page.save(file, "JPEG", quality=_QUALITY)
             if on_progress:
                 on_progress(count, total)
         if not count:
@@ -65,9 +71,12 @@ def _on_white(image: Image.Image) -> Image.Image:
     return paper
 
 
-def _smaller(image: Image.Image, longest: int) -> Image.Image:
-    """The longest side fits what a model looks at. More only costs more."""
-    scale = longest / max(image.size)
+def _smaller(image: Image.Image) -> Image.Image:
+    """No larger than a model looks at. More only costs more."""
+    if image.height >= _A_STRIP * image.width:
+        scale = STRIP_WIDTH / image.width
+    else:
+        scale = LONGEST / max(image.size)
     if scale >= 1:
         return image
     width, height = (max(1, round(side * scale)) for side in image.size)

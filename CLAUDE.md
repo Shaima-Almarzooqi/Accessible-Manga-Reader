@@ -102,7 +102,7 @@ Each in the step that touches its part, or in step 10.
 - The model that mixes people up also picks their reference picture, and the first one is never replaced.
 - The prompt has the model use the reader's names before the story reveals them: a spoiler.
 - The western prompt says such comics are mostly in colour.
-- Pages are shrunk to 1568 px and saved as JPEG again. A webtoon strip of 800 x 12000 becomes unreadable.
+- A webtoon strip is kept readable, but goes to a model as one long image, which the service shrinks again.
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
   `rmtree` in `core/export.py` ignores that.
 - Only Gemini and Claude have room to reason on top of the script; elsewhere a model can spend everything on

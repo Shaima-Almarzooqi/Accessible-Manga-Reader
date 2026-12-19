@@ -5,7 +5,6 @@ from typing import TYPE_CHECKING, NamedTuple
 
 import wx
 
-from core.app_settings import Settings
 from core.importing import Source, archive, folder, import_book, loose_images
 from core.library import Book
 from core.texts import tr
@@ -122,7 +121,7 @@ class Import:
             parent=window,
             style=wx.PD_APP_MODAL | wx.PD_AUTO_HIDE,
         )
-        work = threading.Thread(target=self._work, args=(source, window.settings), daemon=True)
+        work = threading.Thread(target=self._work, args=(source,), daemon=True)
         work.start()
         while work.is_alive():
             wx.MilliSleep(100)
@@ -134,9 +133,9 @@ class Import:
         progress.Update(100)
         progress.Destroy()
 
-    def _work(self, source: Source, settings: Settings) -> None:
+    def _work(self, source: Source) -> None:
         try:
-            self.book, self.was_there = import_book(source, settings, self._count)
+            self.book, self.was_there = import_book(source, self._count)
         except Exception as error:  # noqa: BLE001 the reader hears it, and the log has it
             self.error = str(error) or type(error).__name__
 

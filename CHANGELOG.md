@@ -17,6 +17,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 - The story style reads like a novel. Picture and words come together in one telling, with the mood of the drawings,
   and no page or panel lines in between.
+- Pages are kept up to 2,576 pixels instead of 1,568, so a model sees more of what is drawn small. A strip to
+  scroll through stays up to 1,200 pixels wide instead of shrinking to a thread. Import a book again to gain from it.
 - API keys move from the settings file to the Windows Credential Manager. Older versions do not find them there.
 - Some Alt letters, so that each does one thing in its window.
 

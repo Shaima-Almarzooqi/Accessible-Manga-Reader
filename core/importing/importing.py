@@ -2,8 +2,6 @@
 
 import shutil
 import time
-from collections.abc import Mapping
-from typing import Any
 
 from core import config, diagnostics, library
 from core.library import Book
@@ -12,9 +10,7 @@ from .copying import OnProgress, copy_pages
 from .sources import Source
 
 
-def import_book(
-    source: Source, settings: Mapping[str, Any], on_progress: OnProgress | None = None
-) -> tuple[Book, bool]:
+def import_book(source: Source, on_progress: OnProgress | None = None) -> tuple[Book, bool]:
     """The book, and whether it was there already. Whatever goes wrong is raised, and then
     nothing is left of it.
 
@@ -26,7 +22,7 @@ def import_book(
         return book, True
     started = time.time()
     try:
-        pages = copy_pages(source.files, folder / "pages", settings, on_progress)
+        pages = copy_pages(source.files, folder / "pages", on_progress)
     except Exception as error:
         diagnostics.failure("library", "pages not read", error, kind=source.kind)
         if not book:
@@ -41,12 +37,12 @@ def import_book(
     return book, False
 
 
-def add_images(book: Book, files: list[str], settings: Mapping[str, Any]) -> int:
+def add_images(book: Book, files: list[str]) -> int:
     """Add images to the end of a book, and return how many.
 
     Not to book.source: the folder of the book is named after that.
     """
-    added = copy_pages(files, book.images, settings, first=book.page_count + 1)
+    added = copy_pages(files, book.images, first=book.page_count + 1)
     book.page_count += added
     book.save()
     return added

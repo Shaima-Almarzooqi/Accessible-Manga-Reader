@@ -30,8 +30,6 @@ class Settings(TypedDict):
     pages_per_request: int
     max_tokens: int
     request_delay_seconds: float
-    image_max_dimension: int
-    image_jpeg_quality: int
 
     output_language: str
     verbosity: str  # concise, detailed, extensive
@@ -75,8 +73,6 @@ DEFAULTS: Settings = {
     "max_tokens": 8000,
     # Stays under the requests per minute Gemini allows without payment.
     "request_delay_seconds": 7.0,
-    "image_max_dimension": 1568,
-    "image_jpeg_quality": 85,
     "output_language": "English",
     "verbosity": "detailed",
     "script_style": "panel",
