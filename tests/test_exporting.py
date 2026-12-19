@@ -6,7 +6,7 @@ from xml.dom import minidom
 
 import pytest
 
-from core import diagnostics, exporting
+from core import diagnostics, exporting, languages
 from core.exporting.outline import outline
 from core.library import Book
 
@@ -89,7 +89,7 @@ def test_a_web_page_has_the_headings_and_nothing_of_the_script_is_markup(book: B
         ("Arabic", '<html lang="ar" dir="rtl">'),
         ("pt-BR", '<html lang="pt-BR" dir="ltr">'),
         # What it is we do not know, and English would be read in the wrong voice.
-        ("Original (same as the comic)", '<html dir="ltr">'),
+        (languages.ORIGINAL, '<html dir="ltr">'),
     ],
 )
 def test_a_web_page_says_its_language(book: Book, language: str, opening: str) -> None:
@@ -131,7 +131,22 @@ def test_an_epub_has_the_headings_the_language_and_the_direction(book: Book) -> 
     assert "<dc:language>ar</dc:language>" in inside(path, "OEBPS/package.opf")
 
 
+def test_an_epub_in_a_language_we_do_not_know_says_so(book: Book) -> None:
+    """The standard wants one, and "und" is the word for one that is not known."""
+    path = saved(book, ".epub", language=languages.ORIGINAL)
+    assert "<dc:language>und</dc:language>" in inside(path, "OEBPS/package.opf")
+    for name in ("nav", "content"):
+        page = inside(path, f"OEBPS/{name}.xhtml")
+        assert "lang=" not in page
+        assert 'dir="ltr"' in page
+
+
 # Word.
+
+
+def test_word_is_not_told_a_language_we_do_not_know(book: Book) -> None:
+    path = saved(book, ".docx", language=languages.ORIGINAL)
+    assert "<w:lang" not in inside(path, "word/document.xml")
 
 
 def test_word_gets_its_own_heading_styles(book: Book) -> None:

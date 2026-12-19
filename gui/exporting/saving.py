@@ -63,8 +63,7 @@ def save_as(parent: wx.Window, book: Book, settings: Settings, ending: str) -> N
     path = ask_where(parent, question, f"{book.title or 'book'}{ending}", kind.files)
     if not path:
         return
-    # The language it was read in, when that is known: the setting can be another by now.
-    language = book.output_language or settings["output_language"]
+    language = exporting.language_of(book, settings)
     try:
         exporting.save(book, path, settings["show_panel_labels"], language)
     except Exception as error:  # noqa: BLE001 it is in the log, and the reader has to hear it

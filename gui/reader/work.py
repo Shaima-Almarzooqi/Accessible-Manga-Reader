@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 import wx
 
 from core import diagnostics
-from core.exporting import web
+from core.exporting import language_of, web
 from core.importing import add_images
 from core.texts import tr
 from gui import busy
@@ -89,7 +89,8 @@ class Work:
     # Other ways to read it.
 
     def show_html(self) -> None:
-        html = web.build(self.book, self.window.pages.labels, "English")
+        language = language_of(self.book, self.settings)
+        html = web.build(self.book, self.window.pages.labels, language)
         title = tr("reader-html-view-of", title=self.book.title or "Book")
         show_html_view(self.window, title, html, f"{self.book.title or 'book'}.html")
 

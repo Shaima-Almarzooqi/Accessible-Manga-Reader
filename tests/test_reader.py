@@ -477,14 +477,17 @@ def test_a_question_is_about_the_page_that_is_open(
 # Other ways to read it.
 
 
-def test_the_book_opens_as_a_web_page(
-    open_reader: OpenReader, monkeypatch: pytest.MonkeyPatch
+def test_the_book_opens_as_a_web_page_in_its_own_language(
+    open_reader: OpenReader, book: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    """The language decides in which voice it is read."""
+    book.output_language = "Arabic"
     opened: list[tuple[str, str]] = []
 
     def view(_parent: Any, title: str, html: str, name: str) -> MagicMock:
         opened.append((title, name))
         assert "A door." in html
+        assert '<html lang="ar" dir="rtl">' in html
         return MagicMock()
 
     monkeypatch.setattr(html_view, "HtmlViewFrame", view)

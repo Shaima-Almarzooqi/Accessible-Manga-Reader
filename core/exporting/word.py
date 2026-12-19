@@ -59,11 +59,11 @@ def _paragraph(item: Item, language: str) -> str:
     style = "" if item.tag == "p" else f'<w:pStyle w:val="Heading{item.tag[1]}"/>'
     layout = style + ("<w:bidi/>" if rtl else "")
     tag = escape(language)
-    spoken = (
-        f'<w:lang w:val="{tag}" w:bidi="{tag}"/><w:rtl/>' if rtl else f'<w:lang w:val="{tag}"/>'
-    )
+    both = f' w:bidi="{tag}"' if rtl else ""
+    spoken = (f'<w:lang w:val="{tag}"{both}/>' if tag else "") + ("<w:rtl/>" if rtl else "")
     return (
-        f"<w:p>{f'<w:pPr>{layout}</w:pPr>' if layout else ''}<w:r><w:rPr>{spoken}</w:rPr>"
+        f"<w:p>{f'<w:pPr>{layout}</w:pPr>' if layout else ''}"
+        f"<w:r>{f'<w:rPr>{spoken}</w:rPr>' if spoken else ''}"
         f'<w:t xml:space="preserve">{escape(item.text)}</w:t></w:r></w:p>'
     )
 

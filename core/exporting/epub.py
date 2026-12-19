@@ -24,7 +24,8 @@ _CONTAINER = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def _language(tag: str) -> str:
-    return f'lang="{tag}" xml:lang="{tag}" dir="{direction(tag)}"'
+    named = f'lang="{tag}" xml:lang="{tag}" ' if tag else ""
+    return f'{named}dir="{direction(tag)}"'
 
 
 def _content(title: str, items: list[Item], language: str) -> str:
@@ -70,13 +71,14 @@ def _contents(items: list[Item], language: str) -> str:
 
 
 def _package(book: Book, language: str) -> str:
+    """A language is obligatory here. "und" is the word for one that is not known."""
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0"
          unique-identifier="bookid">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="bookid">{escape(f"amr-{book.workspace.name}")}</dc:identifier>
     <dc:title>{escape(title_of(book))}</dc:title>
-    <dc:language>{language}</dc:language>
+    <dc:language>{language or "und"}</dc:language>
     <meta property="dcterms:modified">2000-01-01T00:00:00Z</meta>
   </metadata>
   <manifest>

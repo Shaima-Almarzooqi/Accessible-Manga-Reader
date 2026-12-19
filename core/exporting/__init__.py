@@ -9,6 +9,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from core import diagnostics
+from core.app_settings import Settings
 from core.library import Book
 
 from . import epub, pdf, text, web, word
@@ -47,4 +48,9 @@ def save(book: Book, path: Path, labels: bool, language: str) -> None:
     diagnostics.write("export", "finished", format=kind, bytes=path.stat().st_size, seconds=seconds)
 
 
-__all__ = ["WRITERS", "save"]
+def language_of(book: Book, settings: Settings) -> str:
+    """What it was read in, when that is known: the setting can be another by now."""
+    return book.output_language or settings["output_language"]
+
+
+__all__ = ["WRITERS", "language_of", "save"]
