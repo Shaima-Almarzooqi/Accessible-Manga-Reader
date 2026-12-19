@@ -13,6 +13,11 @@ from .errors import UNEXPLAINED_LIMIT, ApiError, RateLimitError, retry_after, se
 if TYPE_CHECKING:
     from requests import Response
 
+# Thinking is paid from the same allowance as the script. DeepSeek V4.1 Flash spent up to
+# 16,500 tokens on four pages with little thinking (19 December 2026). Only for models that
+# were tried: another can refuse a request that asks for more than it can give.
+_THINKING_ROOM = 24_000
+
 # Readers with a subscription expect it to cover this.
 _NOT_CHATGPT_PLUS = " " + tr("service-note-chatgpt-plus-subscription")
 
@@ -27,7 +32,7 @@ class OpenAIClient(ServiceClient):
         return {"Authorization": f"Bearer {self.key}"}
 
     def payload(self, system_prompt: str, content: Sequence[Block]) -> dict[str, Any]:
-        return {
+        request = {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -35,6 +40,10 @@ class OpenAIClient(ServiceClient):
             ],
             "max_completion_tokens": self.max_tokens,
         }
+        if self.thinking:
+            request["reasoning_effort"] = self.thinking
+            request["max_completion_tokens"] = self.max_tokens + _THINKING_ROOM
+        return request
 
     def read_answer(self, data: dict[str, Any]) -> tuple[str, bool]:
         choices = data.get("choices") or [{}]

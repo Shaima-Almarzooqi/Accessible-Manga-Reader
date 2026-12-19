@@ -10,6 +10,9 @@
 #               lists a lot more. Leave it out to take all that the service lists.
 # unfit:        words in the names of family members that cannot. Only what is certain:
 #               a model left out wrongly is one a reader cannot find.
+# thinking:     how hard a model should think, where that was tried: its name = low, medium
+#               or high. Any other model does what it does by itself. A service may ignore
+#               a word it does not know, so look at what it spends.
 
 [gemini]
 # 3.6 Flash leads, ahead of the newer 3.8. Read against real pages it found the
@@ -102,6 +105,16 @@ suggested = [
 [custom]
 default = ""
 suggested = []
+
+# At Together, on four pages of a crime comic, 19 December 2026. By itself GLM-5.3-Flash
+# thinks until its tokens are gone and writes nothing. Strangely it thinks less at high than
+# at medium, and turned off it thinks as if nothing was said.
+[custom.thinking]
+"zai-org/GLM-5.3-Flash" = "high"
+"meta-models/Muse-Spark-Open-816B-A42B" = "low"
+"deepseek-ai/DeepSeek-V4.1-Flash-1214" = "low"
+"moonshotai/Kimi-K3.1-Pro" = "low"
+"elorian-labs/glimpse-1.0" = "low"
 
 # The voice model for saving a book as audio.
 [speech]

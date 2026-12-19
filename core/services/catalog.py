@@ -20,6 +20,7 @@ class Models:
     retired: dict[str, str] = field(default_factory=dict)
     families: list[str] = field(default_factory=list)
     unfit: list[str] = field(default_factory=list)
+    thinking: dict[str, str] = field(default_factory=dict)
 
     def usable(self, listed: list[str]) -> list[str]:
         """The models in a service's own list that can read a page, newest first."""

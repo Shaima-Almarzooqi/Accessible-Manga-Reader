@@ -108,8 +108,8 @@ Each in the step that touches its part, or in step 10.
 - Which services take many images is only tried with Claude and Together (`pictures` in `data/services.toml`).
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
   `rmtree` in `core/export.py` ignores that.
-- Only Gemini and Claude have room to reason on top of the script; elsewhere a model can spend everything on
-  it and answer nothing.
+- A model that was not tried (`thinking` in `data/models.toml`) can spend all its tokens on reasoning and answer
+  nothing. Gemini and Claude have room for it.
 - Together does not say which models can see, so its list has blind ones.
 - An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.

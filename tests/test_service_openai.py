@@ -14,6 +14,21 @@ def failure(service: str, keys: int = 1) -> ApiError:
     return caught.value
 
 
+@pytest.mark.parametrize(
+    ("model", "thinking", "room"),
+    [("zai-org/GLM-5.3-Flash", "high", 32_000), ("some-model", None, 8_000)],
+)
+def test_a_model_thinks_as_hard_as_is_good_for_it(
+    internet: Internet, model: str, thinking: str | None, room: int
+) -> None:
+    """Left to itself, GLM-5.3-Flash thought until its tokens were gone and wrote nothing."""
+    internet.answers = [answer("openai", "A door.")]
+    client("custom", model=model).request_scripts("Be exact.", [])
+    asked = internet.asked[0][2]
+    assert asked.get("reasoning_effort") == thinking
+    assert asked["max_completion_tokens"] == room
+
+
 def test_an_account_without_credit_is_told_where_to_buy_it(internet: Internet) -> None:
     internet.answers = [refusal(429, "You exceeded your quota.", code="insufficient_quota")]
     error = failure("openai")

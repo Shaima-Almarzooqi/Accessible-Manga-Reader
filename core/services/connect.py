@@ -63,6 +63,7 @@ def create_client(settings: Mapping[str, Any], patience: Patience | None = None)
                 model=model,
                 max_tokens=int(settings["max_tokens"]),
                 patience=patience,
+                thinking=chosen.models.thinking.get(model, ""),
             )
             for key in keys
         ]

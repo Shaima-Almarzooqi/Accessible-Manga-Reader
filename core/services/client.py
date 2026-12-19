@@ -61,6 +61,7 @@ class ServiceClient(ABC):
         model: str = "",
         max_tokens: int = 8000,
         patience: Patience | None = None,
+        thinking: str = "",
     ) -> None:
         self.name = name
         self.address = address.strip().rstrip("/")
@@ -68,6 +69,7 @@ class ServiceClient(ABC):
         self.model = model
         self.max_tokens = max_tokens
         self.patience = patience or Patience()
+        self.thinking = thinking  # how hard to think; empty: what the model does by itself
 
     # What each protocol says for itself.
 
