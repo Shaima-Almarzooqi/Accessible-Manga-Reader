@@ -107,7 +107,8 @@ Each in the step that touches its part, or in step 10.
 - Pages are shrunk to 1568 px and saved as JPEG again. A webtoon strip of 800 x 12000 becomes unreadable.
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
   `rmtree` in `core/export.py` ignores that.
-- Only Gemini has a cap on reasoning; elsewhere a model can spend everything on it and answer nothing.
+- Only Gemini and Claude have room to reason on top of the script; elsewhere a model can spend everything on
+  it and answer nothing.
 - Together does not say which models can see, so its list has blind ones.
 - An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.

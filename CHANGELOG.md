@@ -27,6 +27,7 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Renaming a series keeps its pictures and books.
 - Pages are saved as soon as they come back.
 - Every service is asked again when it is overloaded or answers nothing.
+- Claude has room to reason on top of what it writes, so long pages are not cut off.
 - The pause between requests also follows an answer that could not be read.
 - A mistake in the app itself is told and logged; before, the button seemed to do nothing.
 - OK in Settings brings the page with a wrong number to the front.
