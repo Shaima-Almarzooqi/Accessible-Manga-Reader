@@ -35,9 +35,6 @@ class JobRegistry:
             self._book = None
             return True
 
-    def is_busy(self) -> bool:
-        return self._book is not None
-
     def current_title(self) -> str:
         """The title of the book that is read, or "" without one."""
         book = self._book

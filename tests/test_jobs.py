@@ -21,13 +21,13 @@ class TestJobRegistry(unittest.TestCase):
         self.b = self.FakeBook("/ws/b", "Book B")
 
     def test_starts_idle(self):
-        self.assertFalse(self.reg.is_busy())
+        self.assertFalse(self.reg.busy_reason())
         self.assertIsNone(self.reg.busy_reason())
         self.assertIsNone(self.reg.blocked_reason(self.a))
 
     def test_start_claims_the_slot(self):
         self.assertTrue(self.reg.start(self.a))
-        self.assertTrue(self.reg.is_busy())
+        self.assertTrue(self.reg.busy_reason())
         self.assertTrue(self.reg.is_processing(self.a))
         self.assertFalse(self.reg.is_processing(self.b))
 
@@ -44,7 +44,7 @@ class TestJobRegistry(unittest.TestCase):
     def test_finish_frees_the_slot(self):
         self.reg.start(self.a)
         self.assertTrue(self.reg.finish(self.a))
-        self.assertFalse(self.reg.is_busy())
+        self.assertFalse(self.reg.busy_reason())
         self.assertTrue(self.reg.start(self.b))
 
     def test_a_late_finish_cannot_clear_a_newer_job(self):

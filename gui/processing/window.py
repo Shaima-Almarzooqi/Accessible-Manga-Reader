@@ -165,10 +165,15 @@ class ProcessingWindow(WorkWindow):
         self.on_closed(read_now)
         self.Destroy()
 
-    def _on_close(self, _event: wx.CloseEvent) -> None:
+    def question_before_quitting(self) -> str:
+        title = self.book.title or tr("library-a-book")
+        return "" if self._over else tr("library-still-being-processed-quit", title=title)
+
+    def _on_close(self, event: wx.CloseEvent) -> None:
         title = self.book.title or "This book"
         question = tr("processing-still-being-processed-stop", title=title)
-        if self._over or ask(self, question, tr("processing-stop-processing")):
+        wanted = self._over or not event.CanVeto()
+        if wanted or ask(self, question, tr("processing-stop-processing")):
             self._shut(False)
 
     def _on_char_hook(self, event: wx.KeyEvent) -> None:

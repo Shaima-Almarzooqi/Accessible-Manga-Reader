@@ -11,8 +11,8 @@ update-download-another-file =
 update-update-did-not-unpack = The update did not unpack, so nothing was changed.
 update-stopping = Stopping.
 update-update = Update
-update-still-being-processed-update =
-    '{ $current_title }' is still being processed. The update needs the app to close, so let it finish first.
+update-still-at-work =
+    Still busy: { $work }. The update needs the app to close, so let it finish first.
 update-downloading-version = Downloading version { $version }
 update-downloading = Downloading { $name }.
 update-cancelled-nothing-was-changed = Cancelled. Nothing was changed.

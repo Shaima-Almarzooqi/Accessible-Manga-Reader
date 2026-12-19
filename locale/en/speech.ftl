@@ -25,6 +25,8 @@ speech-save-audio-parts-have =
     Save the audio parts that have finished in their original order?
 
     Saving keeps the completed beginning of the chosen book or page range. Stopping without saving leaves the destination unchanged.
+speech-still-being-saved-quit =
+    '{ $title }' is still being saved as audio. Quit anyway? Nothing of the recording is kept.
 speech-stop-saving-audio = Stop saving audio
 speech-save-completed-audio = &Save completed audio
 speech-stop-without-saving = Stop &without saving

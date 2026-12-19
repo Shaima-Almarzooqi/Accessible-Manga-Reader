@@ -233,7 +233,7 @@ def test_it_says_how_it_ended_and_offers_to_read(
         *said,
         "Select Read now to start reading, or Close to return to your library.",
     ]
-    assert not jobs.registry.is_busy()
+    assert not jobs.registry.busy_reason()
     assert find(job.window, "Read now").IsShown()
     click(job.window, "Read now")
     click(job.window, "Read now")
@@ -259,7 +259,7 @@ def test_a_mistake_of_ours_ends_the_run_too(open_job: OpenJob) -> None:
     job.work = work
     job.run()
     assert "Stopped: Unexpected error: no such thing" in job.log
-    assert not jobs.registry.is_busy()
+    assert not jobs.registry.busy_reason()
 
 
 @pytest.mark.parametrize(("read", "label"), [(1, "&Read now"), (0, "&Close")])
@@ -313,7 +313,7 @@ def test_cancel_first_stops_the_run_and_then_closes(
     job.work = work
     job.run()
     assert job.ended == [False]
-    assert not jobs.registry.is_busy()
+    assert not jobs.registry.busy_reason()
 
 
 def test_closing_the_window_while_it_runs_asks_first(

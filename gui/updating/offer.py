@@ -6,9 +6,10 @@ from typing import TYPE_CHECKING
 
 import wx
 
-from core import app_settings, config, jobs, updating
+from core import app_settings, config, updating
 from core.texts import tr
 from core.updating import Asset, Kind, Update
+from gui.bases import work_windows
 from gui.messages import tell
 
 from .dialog import UpdateDialog
@@ -46,13 +47,10 @@ def _offer(window: "MainFrame", update: Update) -> None:
 
 
 def _install(window: "MainFrame", update: Update, asset: Asset, kind: Kind) -> None:
-    """Installing closes the app, so not while a book is being read."""
-    if jobs.registry.is_busy():
-        title = jobs.registry.current_title() or tr("library-a-book")
-        tell(
-            window,
-            tr("update-still-being-processed-update", current_title=title),
-            tr("update-update"),
-        )
-        return
+    """Installing closes the app, so not while it would break something off."""
+    for work in work_windows(window):
+        if work.question_before_quitting():
+            busy = tr("update-still-at-work", work=work.GetTitle())
+            tell(window, busy, tr("update-update"))
+            return
     UpdateDownloadWindow(window, update, asset, kind).Show()

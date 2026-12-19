@@ -127,8 +127,14 @@ class RecordingWindow(LogWindow):
         self._stopped.set()
         self.button.SetLabel(tr("speech-stopping"))
 
-    def _on_close(self, _event: wx.CloseEvent) -> None:
+    def question_before_quitting(self) -> str:
+        over = self._finished or self._stopped.is_set()
+        return "" if over else tr("speech-still-being-saved-quit", title=self.title)
+
+    def _on_close(self, event: wx.CloseEvent) -> None:
         """Once it was told to stop it does so by itself, with or without a window."""
+        if not event.CanVeto():  # the app closes
+            self._stopped.set()
         if self._finished or self._stopped.is_set():
             self.shut()
         else:

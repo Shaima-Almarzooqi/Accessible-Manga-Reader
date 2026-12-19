@@ -3,8 +3,9 @@ from typing import Any
 import pytest
 import wx
 
-from core import app_settings, jobs
+from core import app_settings
 from gui.library import MainFrame
+from gui.processing import ProcessingWindow
 from gui.settings import SettingsDialog
 from tests.conftest import Keep, MakeBook, Questions, answers_with, choose, let_closed_windows_go
 
@@ -127,13 +128,13 @@ def test_closing_settings_with_an_empty_library_says_nothing(
 @pytest.mark.parametrize(("answer", "closes"), [(wx.YES, True), (wx.NO, False)])
 def test_closing_while_a_book_is_read_asks_first(
     open_app: OpenApp,
+    make_book: MakeBook,
     questions: Questions,
-    monkeypatch: pytest.MonkeyPatch,
     answer: int,
     closes: bool,
 ) -> None:
     frame = open_app()
-    monkeypatch.setattr(jobs.registry, "is_busy", lambda: True)
+    ProcessingWindow(frame, make_book("A"), frame.settings)
     questions.answers = [answer]
     frame.Close()
     let_closed_windows_go()

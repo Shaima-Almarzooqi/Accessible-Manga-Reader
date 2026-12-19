@@ -54,8 +54,9 @@ class Work:
         )
 
     def _show_result(self) -> None:
-        self.window.pages.reload()
-        self.window.bar.refresh()
+        if self.window:  # it can be closed by now, and then the library still shows it
+            self.window.pages.reload()
+            self.window.bar.refresh()
         self.window.refresh_library()
 
     def add_pages(self) -> None:

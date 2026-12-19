@@ -21,8 +21,8 @@ library-library = &Library:
 library-read = &Read
 library-process = &Process
 library-still-being-processed-quit =
-    '{ $current_title }' is still being processed. Quit anyway? Pages already converted are saved, and you can carry on later with Process again.
-library-still-processing = Still processing
+    '{ $title }' is still being processed. Quit anyway? Pages already converted are saved, and you can carry on later with Process again.
+library-still-at-work = Still at work
 library-import-archive-or-pdf = Import &archive or PDF...
 library-import-cbz-zip-or = Import a CBZ, ZIP, or PDF file
 library-import-image-files = Import &image files...

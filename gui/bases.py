@@ -66,13 +66,30 @@ class Dialog(wx.Dialog):
 
 
 class WorkWindow(wx.Frame):
-    """Shows what a thread is doing. It can be closed while the thread goes on."""
+    """Shows what a thread is doing. It can be closed while the thread goes on.
+
+    It belongs to the main window, also when it was started from another: the reader can be
+    closed meanwhile, and would take it along.
+    """
 
     closed = False
+
+    def __init__(self, parent: wx.Window | None, **options: Any) -> None:
+        while parent and parent.GetParent():
+            parent = parent.GetParent()
+        super().__init__(parent, **options)
+
+    def question_before_quitting(self) -> str:
+        """What the reader loses when the app closes now. Empty when that is nothing."""
+        return ""
 
     def shut(self) -> None:
         self.closed = True
         self.Destroy()
+
+
+def work_windows(main: wx.Window) -> list[WorkWindow]:
+    return [window for window in main.GetChildren() if isinstance(window, WorkWindow)]
 
 
 def post(window: Dialog | WorkWindow, function: Callable[..., object], *args: object) -> None:

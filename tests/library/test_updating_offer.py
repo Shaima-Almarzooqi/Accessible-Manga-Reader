@@ -6,10 +6,9 @@ from unittest.mock import MagicMock
 import pytest
 import wx
 
-from core import app_settings, jobs, updating
+from core import app_settings, updating
 from core.updating import Asset, Update
 from gui.updating import offer as offering
-from tests.conftest import Questions
 
 from .conftest import OpenApp
 
@@ -55,12 +54,3 @@ def test_a_version_the_reader_does_not_want_is_not_offered_again(
     assert app_settings.load()["dismissed_update_version"] == "9.9.9"
     offer(wx.ID_NO)
     assert offering.UpdateDialog.call_count == 0  # type: ignore[attr-defined]
-
-
-def test_an_update_waits_for_the_book_that_is_read(
-    offer: Callable[..., Any], questions: Questions, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr(jobs.registry, "is_busy", lambda: True)
-    offer(wx.ID_OK)
-    assert offering.UpdateDownloadWindow.call_count == 0  # type: ignore[attr-defined]
-    assert "let it finish first" in questions.asked[0]

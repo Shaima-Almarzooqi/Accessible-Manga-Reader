@@ -4,10 +4,11 @@ from collections.abc import Callable
 
 import wx
 
-from core import app_settings, config, diagnostics, jobs
+from core import app_settings, config, diagnostics
 from core.services import api_keys
 from core.texts import tr
 from gui import appicon, keys, updating
+from gui.bases import work_windows
 from gui.commands import MenuBar
 from gui.fields import button
 from gui.messages import ask, tell
@@ -128,10 +129,12 @@ class MainFrame(wx.Frame):
         dialog.Destroy()
 
     def _on_close(self, event: wx.CloseEvent) -> None:
-        """Pages that are read are safe, but the run would end here."""
-        if jobs.registry.is_busy():
-            title = jobs.registry.current_title() or tr("library-a-book")
-            question = tr("library-still-being-processed-quit", current_title=title)
-            if not ask(self, question, tr("library-still-processing")):
+        """What is at work ends here. Told to close, it stops its thread too: a recording would
+        otherwise go on to the end, without a window."""
+        for window in work_windows(self):
+            question = window.question_before_quitting()
+            if question and not ask(self, question, tr("library-still-at-work")):
                 return
+        for window in work_windows(self):  # fewer, if one was closed during the question
+            window.Close(force=True)
         event.Skip()
