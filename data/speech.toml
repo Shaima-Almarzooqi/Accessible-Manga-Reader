@@ -1,0 +1,156 @@
+# The voices a book can be read aloud in.
+
+# Gemini's own names, with what Google says of each.
+[gemini]
+default = "Kore"
+
+[gemini.voices]
+Zephyr = "Bright"
+Puck = "Upbeat"
+Charon = "Informative"
+Kore = "Firm"
+Fenrir = "Excitable"
+Leda = "Youthful"
+Orus = "Firm"
+Aoede = "Breezy"
+Callirrhoe = "Easy-going"
+Autonoe = "Bright"
+Enceladus = "Breathy"
+Iapetus = "Clear"
+Umbriel = "Easy-going"
+Algieba = "Smooth"
+Despina = "Smooth"
+Erinome = "Clear"
+Algenib = "Gravelly"
+Rasalgethi = "Informative"
+Laomedeia = "Upbeat"
+Achernar = "Soft"
+Alnilam = "Firm"
+Schedar = "Even"
+Gacrux = "Mature"
+Pulcherrima = "Forward"
+Achird = "Friendly"
+Zubenelgenubi = "Casual"
+Vindemiatrix = "Gentle"
+Sadachbia = "Lively"
+Sadaltager = "Knowledgeable"
+Sulafat = "Warm"
+
+# Kokoro speaks on this computer, without a key. Its files are downloaded once, and used only when
+# they are the ones below.
+[kokoro]
+version = "1.0"
+default = "en-us"
+
+[[kokoro.files]]
+name = "kokoro-v1.0.fp16.onnx"
+size = 177_464_787
+sha256 = "c1610a859f3bdea01107e73e50100685af38fff88f5cd8e5c56df109ec880204"
+url = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.fp16.onnx"
+
+[[kokoro.files]]
+name = "voices-v1.0.bin"
+size = 28_214_398
+sha256 = "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
+url = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
+
+# label:   in the list of languages.
+# espeak:  what the program that writes out the sounds calls it.
+# books:   the languages of Settings that it reads.
+# voice:   the first choice.
+# voices:  the second letter says whether it is a female or a male one.
+# sample:  what a voice says when the reader tries it.
+
+[kokoro.languages.en-us]
+label = "American English"
+espeak = "en-us"
+books = ["english"]
+voice = "af_heart"
+voices = [
+    "af_heart", "af_alloy", "af_aoede", "af_bella", "af_jessica", "af_kore", "af_nicole",
+    "af_nova", "af_river", "af_sarah", "af_sky", "am_adam", "am_echo", "am_eric", "am_fenrir",
+    "am_liam", "am_michael", "am_onyx", "am_puck", "am_santa",
+]
+sample = "This is how I sound. A street at dusk, with two characters facing each other."
+
+[kokoro.languages.en-gb]
+label = "British English"
+espeak = "en-gb"
+books = []
+voice = "bf_emma"
+voices = [
+    "bf_alice", "bf_emma", "bf_isabella", "bf_lily", "bm_daniel", "bm_fable", "bm_george",
+    "bm_lewis",
+]
+sample = "This is how I sound. A street at dusk, with two characters facing each other."
+
+[kokoro.languages.ja]
+label = "Japanese"
+espeak = "ja"
+books = ["japanese"]
+voice = "jf_alpha"
+voices = [
+    "jf_alpha", "jf_gongitsune", "jf_nezumi", "jf_tebukuro", "jm_kumo",
+]
+sample = "これは声のサンプルです。夕暮れの通りで、二人の登場人物が向き合っています。"
+
+[kokoro.languages.zh]
+label = "Mandarin Chinese"
+espeak = "cmn"
+books = ["chinese (simplified)", "chinese (traditional)", "mandarin chinese", "chinese"]
+voice = "zf_xiaobei"
+voices = [
+    "zf_xiaobei", "zf_xiaoni", "zf_xiaoxiao", "zf_xiaoyi", "zm_yunjian", "zm_yunxi", "zm_yunxia",
+    "zm_yunyang",
+]
+sample = "这是声音示例。黄昏的街道上，两个人物面对面站着。"
+
+[kokoro.languages.es]
+label = "Spanish"
+espeak = "es"
+books = ["spanish"]
+voice = "ef_dora"
+voices = [
+    "ef_dora", "em_alex", "em_santa",
+]
+sample = "Esta es una muestra de voz. Una calle al atardecer, con dos personajes frente a frente."
+
+[kokoro.languages.fr-fr]
+label = "French"
+espeak = "fr-fr"
+books = ["french"]
+voice = "ff_siwis"
+voices = [
+    "ff_siwis",
+]
+sample = "Voici un exemple de voix. Une rue au crépuscule, avec deux personnages face à face."
+
+[kokoro.languages.hi]
+label = "Hindi"
+espeak = "hi"
+books = ["hindi"]
+voice = "hf_alpha"
+voices = [
+    "hf_alpha", "hf_beta", "hm_omega", "hm_psi",
+]
+sample = "यह आवाज़ का एक नमूना है। शाम की सड़क पर दो पात्र आमने-सामने खड़े हैं।"
+
+[kokoro.languages.it]
+label = "Italian"
+espeak = "it"
+books = ["italian"]
+voice = "if_sara"
+voices = [
+    "if_sara", "im_nicola",
+]
+sample = "Questo è un esempio di voce. Una strada al tramonto, con due personaggi uno di fronte all'altro."
+
+[kokoro.languages.pt-br]
+label = "Brazilian Portuguese"
+espeak = "pt-br"
+books = ["portuguese", "brazilian portuguese"]
+voice = "pf_dora"
+voices = [
+    "pf_dora", "pm_alex", "pm_santa",
+]
+sample = "Esta é uma amostra de voz. Uma rua ao entardecer, com dois personagens frente a frente."

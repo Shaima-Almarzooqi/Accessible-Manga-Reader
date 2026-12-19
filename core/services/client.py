@@ -76,6 +76,8 @@ class ServiceClient(ABC):
         self.max_tokens = max_tokens
         self.patience = patience or Patience()
         self.thinking = thinking  # how hard to think; empty: what the model does by itself
+        # Called with the seconds, before it waits to ask again.
+        self.on_wait: Callable[[float], None] | None = None
 
     # What each protocol says for itself.
 
@@ -143,7 +145,10 @@ class ServiceClient(ABC):
                     ) from error
                 problem = error
             if attempt < self.patience.attempts:
-                _sleep(min(max(wait, problem.wait), _LONGEST_WAIT), cancel_check)
+                seconds = min(max(wait, problem.wait), _LONGEST_WAIT)
+                if self.on_wait:
+                    self.on_wait(seconds)
+                _sleep(seconds, cancel_check)
                 wait *= 2
         raise ApiError(
             tr(
