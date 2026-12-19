@@ -87,6 +87,24 @@ def test_what_is_said_gets_a_line_of_its_own() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    ("said", "lines"),
+    [
+        ('Two men meet. Mr. Smith: "Hello."', ['Mr. Smith: "Hello."']),
+        ("It rains. Dr. Strange (thinking): Why?", ["Dr. Strange (Thought): Why?"]),
+        (
+            'He turns. St. John: "No." J. J. Jameson: "Yes!"',
+            ['St. John: "No."', 'J. J. Jameson: "Yes!"'],
+        ),
+        ('A bar. He sees Ann. Bob: "Hi."', ['Bob: "Hi."']),
+        ('He runs! Old Bob Jr.: "Wait!"', ['Old Bob Jr.: "Wait!"']),
+    ],
+)
+def test_a_title_stays_with_its_name(said: str, lines: list[str]) -> None:
+    scripts, _notes = prompts.parse_response(f"=== PAGE 1 ===\nPanel 1 (top): {said}")
+    assert scripts[1].split("\n")[1:] == lines
+
+
 def test_a_page_with_lines_of_its_own_is_left_alone() -> None:
     page = 'Panel 1 (top): Ann reads. The sign says: "BAR"\nAnn: "A bar. He said: \'Go!\'"'
     scripts, _notes = prompts.parse_response(f"=== PAGE 1 ===\n{page}")

@@ -7,6 +7,7 @@ settings-model = &Model:
 settings-refresh-model-list-from = Refresh model &list from service
 settings-api-keys-service-when =
     API &keys for this service. When a key runs out of quota the next one is used automatically. Keys from the same project share one quota, so only keys from separate projects add capacity:
+settings-model-renewed = { $old } has a newer model that does not cost more. From now on that is used: { $new }.
 settings-test-model = C&heck that this model can see
 settings-testing-model = Asking the model, please wait...
 settings-test-model-title = Check that this model can see

@@ -140,3 +140,11 @@ def test_a_line_that_is_there_twice_is_left_alone(make_book: MakeBook) -> None:
     asked = json.dumps([{"page": 1, "old": 'Ann: "No."', "new": 'Bob: "No."', "why": ""}])
     assert checking.correct(book, [1], asked) == 0
     assert book.scripts[1] == twice
+
+
+def test_two_people_who_say_the_same_can_be_exchanged(make_book: MakeBook) -> None:
+    book = make_book("A book", pages=1, scripts={1: 'Ann: "Hi"\nBob: "Hi"'}, script_style="panel")
+    swap = [("Ann", "Bob"), ("Bob", "Ann")]
+    asked = [{"page": 1, "old": f'{a}: "Hi"', "new": f'{b}: "Hi"', "why": ""} for a, b in swap]
+    assert checking.correct(book, [1], json.dumps(asked)) == 2
+    assert book.scripts[1] == 'Bob: "Hi"\nAnn: "Hi"'

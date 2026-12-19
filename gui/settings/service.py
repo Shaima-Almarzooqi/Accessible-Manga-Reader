@@ -187,6 +187,7 @@ class ServicePage(wx.Panel):
         if delay is None:
             return False
         self.keep()
+        self._renew_model()
         if self.needs_address and self.current.keys and not self.current.address:
             complain(
                 self.TopLevelParent,
@@ -208,6 +209,15 @@ class ServicePage(wx.Panel):
             if service.needs_address:
                 settings[f"{name}_base_url"] = filled_in.address
         return True
+
+    def _renew_model(self) -> None:
+        """As the app does with a model it finds in the settings, but here somebody chose it."""
+        old = self.current.model
+        new = catalog.SERVICES[self.name].models.retired.get(old)
+        if new:
+            self.current.model = new
+            said = tr("settings-model-renewed", old=old, new=new)
+            tell(self.TopLevelParent, said, tr("settings-settings"))
 
     def _number[Number: (int, float)](
         self,

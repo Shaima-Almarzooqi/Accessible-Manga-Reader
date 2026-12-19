@@ -58,9 +58,11 @@ def create_client(settings: Mapping[str, Any], patience: Patience | None = None)
         raise ApiError(tr("service-no-model-set-service"))
     if chosen.needs_address and not address:
         raise ApiError(tr("service-service-needs-endpoint-url"))
-    says = catalog.pace(service, model, settings["pace"])
-    if says and settings["pace"] == "cheaper":
-        patience = patience or _FOR_LESS
+    # Who brings patience of their own has somebody waiting for the answer: not for a slow one.
+    cheaper = settings["pace"] == "cheaper"
+    says = {} if cheaper and patience else catalog.pace(service, model, settings["pace"])
+    if cheaper and says:
+        patience = _FOR_LESS
     return RotatingClient(
         [
             _client(

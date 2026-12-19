@@ -218,6 +218,19 @@ def test_going_to_a_page(
     assert questions.asked == said
 
 
+def test_going_to_a_page_that_is_left_out_says_so(
+    open_reader: OpenReader, book: Any, questions: Questions, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    book.choose_pages([1, 2, 4])
+    frame = open_reader("page")
+    answers_with(monkeypatch, "TextEntryDialog", wx.ID_OK, GetValue="3")
+    choose(frame, "Go to page...")
+    assert line(frame) == "Page 1 of 4"
+    assert questions.asked == [
+        "Page 3 is left out of this book. Reading options in the library can bring it back."
+    ]
+
+
 def test_finding_goes_on_from_here_and_starts_over(
     open_reader: OpenReader, questions: Questions, monkeypatch: pytest.MonkeyPatch
 ) -> None:

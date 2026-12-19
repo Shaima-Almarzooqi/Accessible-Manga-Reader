@@ -60,11 +60,34 @@ def _picture() -> str:
     return f"{sum(dark)} dark pixels"
 
 
+def _archive() -> str:
+    """Windows itself unpacks a CBR. On another processor its library has to answer as well."""
+    import io
+    import tarfile
+
+    from PIL import Image
+
+    from core.importing.archives import from_windows
+
+    with tempfile.TemporaryDirectory() as folder:
+        page = io.BytesIO()
+        Image.new("RGB", (7, 9), "white").save(page, "PNG")
+        told = tarfile.TarInfo("漫画/1.png")
+        told.size = len(page.getvalue())
+        with tarfile.open(Path(folder) / "comic.cbr", "w") as packed:
+            packed.addfile(told, io.BytesIO(page.getvalue()))
+        (size,) = [image.size for _total, image in from_windows(Path(folder) / "comic.cbr")]
+        if size != (7, 9):
+            raise RuntimeError(f"a page of {size}")
+        return f"a page of {size}"
+
+
 CHECKS: dict[str, Callable[[], str]] = {
     "start": _start,
     "pdf": _pdf,
     "kokoro": _kokoro,
     "picture": _picture,
+    "archive": _archive,
 }
 
 

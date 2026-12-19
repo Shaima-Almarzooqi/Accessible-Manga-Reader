@@ -165,6 +165,19 @@ def test_every_comic_type_keeps_its_own_instructions(open_settings: OpenSettings
     }
 
 
+def test_a_model_that_has_a_newer_one_is_replaced_and_told(
+    open_settings: OpenSettings, questions: Questions
+) -> None:
+    dialog = open_settings()
+    find(dialog, MODEL).SetValue("gemini-3.8-flash")
+    click(dialog, "OK")
+    assert dialog.settings["gemini_model"] == "gemini-4-hydrogen"
+    assert questions.asked == [
+        "gemini-3.8-flash has a newer model that does not cost more. "
+        "From now on that is used: gemini-4-hydrogen."
+    ]
+
+
 def test_every_service_keeps_its_own_model_and_keys(open_settings: OpenSettings) -> None:
     dialog = open_settings(anthropic_api_keys=["claude-key-9999"])
     find(dialog, MODEL).SetValue("my-own-gemini")

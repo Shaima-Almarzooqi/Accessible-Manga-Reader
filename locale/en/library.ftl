@@ -94,13 +94,18 @@ library-api-key-required = API key required
 library-book-already-fully-processed =
     This book is already fully processed. To apply new AI instructions, a new verbosity level, or another way of telling it, use Reprocess pages in the Book menu.
 library-has-unprocessed-pages-but =
-    '{ $title }' has unprocessed pages but its page images were removed to free space. Delete the book and import the original file to continue.
+    '{ $title }' has unprocessed pages but its page images were removed to free space. Import the original file again to get them back. What was read stays.
 library-books-page-images-have = This book's page images have already been removed.
 library-free-up-space = Free up space
 library-not-fully-processed-yet =
     '{ $title }' is not fully processed yet. The page images are needed to finish processing, so finish (or delete the book) before removing them.
 library-remove-stored-page-images =
     Remove the stored page images of '{ $title }' to free about { $size_mb } MB? Reading is unaffected -- the text is kept. Processing it again later (for example Reprocess after changing settings) would require importing the original file again.
+library-left-out-unread =
+    { $count ->
+        [one] One page that you left out was never read. It
+       *[other] { $count } pages that you left out were never read. They
+    } can then only come back when you import the original file again.
 library-removed-mb = Removed { $size_mb } MB.
 library-has-not-been-processed =
     '{ $title }' has not been processed yet, so there is nothing to read. Process it now?

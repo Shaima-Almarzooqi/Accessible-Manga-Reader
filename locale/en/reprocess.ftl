@@ -15,6 +15,6 @@ reprocess-reprocess-whole-book-replaces =
     }.
 reprocess-reprocess-whole-book = Reprocess the whole book
 reprocess-needs-images =
-    '{ $title }' has no stored page images (they were removed to free space), so it cannot be processed again. Delete the book and import the original file to reprocess.
+    '{ $title }' has no stored page images (they were removed to free space), so it cannot be processed again. Import the original file again to get them back. What was read stays.
 reprocess-not-read-yet =
     Those pages have not been processed yet, so there is nothing to replace. Use Process in the library to work through the pages that are still waiting.

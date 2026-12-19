@@ -1,7 +1,9 @@
 """Getting the pages out of what the reader picked, into the folder of a book."""
 
 import io
+import os
 import struct
+import subprocess
 import zipfile
 import zlib
 from pathlib import Path
@@ -119,6 +121,41 @@ def test_a_rar_gives_its_images_in_order(tmp_path: Path, name: str) -> None:
     assert widths(str(rar(tmp_path / name, COMIC))) == [1, 2, 3]
 
 
+def test_pages_that_have_the_same_name_are_all_there(tmp_path: Path) -> None:
+    twice = rar(tmp_path / "1.cbr", {"a.png": picture(1), "b.png": picture(2)}).read_bytes()
+    more = rar(tmp_path / "2.cbr", {"a.png": picture(3), "c.png": picture(4)}).read_bytes()
+    start = 7 + 13  # what is in front of the first file
+    (tmp_path / "book.cbr").write_bytes(twice + more[start:])
+    assert widths(str(tmp_path / "book.cbr")) == [1, 3, 2, 4]
+
+
+@pytest.mark.parametrize("name", ["book.cbz", "book.cb7"])
+def test_a_folder_that_is_called_an_image_is_none(tmp_path: Path, name: str) -> None:
+    image(tmp_path / "pages" / "Comic 01.jpg" / "1.png", (6, 5))
+    pack(tmp_path / name, tmp_path / "pages")
+    assert widths(str(tmp_path / name)) == [6]
+
+
+def pack(archive: Path, folder: Path) -> None:
+    """With the program of Windows, which writes ZIP and 7z. Nothing is made smaller."""
+    kind = "zip" if archive.suffix == ".cbz" else "7zip"
+    tar = Path(os.environ["SYSTEMROOT"], "System32", "tar.exe")
+    how = ["--format", kind, "--options", "compression=store"]
+    names = [file.name for file in sorted(folder.iterdir())]
+    subprocess.run([tar, *how, "-cf", archive, "-C", folder, *names], check=True)
+
+
+def test_a_page_that_is_damaged_is_not_taken_for_the_one_before(tmp_path: Path) -> None:
+    for number in (1, 2, 3):
+        image(tmp_path / "pages" / f"{number}.png", (number, 5))
+    pack(tmp_path / "book.cb7", tmp_path / "pages")
+    packed = bytearray((tmp_path / "book.cb7").read_bytes())
+    packed[packed.index(b"IHDR", packed.index(b"IHDR") + 1) + 5] ^= 1
+    (tmp_path / "book.cb7").write_bytes(packed)
+    with pytest.raises(UnpackError):
+        widths(str(tmp_path / "book.cb7"))
+
+
 def test_a_zip_that_is_called_a_rar_is_still_a_zip(tmp_path: Path) -> None:
     with zipfile.ZipFile(tmp_path / "book.cbr", "w") as archive:
         archive.writestr("1.png", picture(7))
@@ -134,6 +171,7 @@ def test_a_rar_that_is_damaged_or_none_at_all_is_told(tmp_path: Path) -> None:
             widths(str(tmp_path / "damaged.cbr"))
 
 
+NAMES = ("unused", "cover", "one é", "two", "bare", "Bob's Q&A")
 CONTAINER = """<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
 <rootfiles><rootfile full-path="OEBPS/book.opf"/></rootfiles></container>"""
 PACKAGE = """<package xmlns="http://www.idpf.org/2007/opf">
@@ -147,7 +185,7 @@ PACKAGE = """<package xmlns="http://www.idpf.org/2007/opf">
 </package>"""
 
 
-def epub(path: Path, container: str = CONTAINER) -> Path:
+def epub(path: Path, container: str = CONTAINER, last: str = "") -> Path:
     """A cover that is there twice, two pages and a bare image, in an order that only the list
     knows."""
     files = {
@@ -156,18 +194,37 @@ def epub(path: Path, container: str = CONTAINER) -> Path:
         "OEBPS/c.xhtml": '<img alt="" src="art/cover.png"/>',
         "OEBPS/z.xhtml": """<img class='x' src='art/cover.png' />
             <svg><image xlink:href="art/one%20é.png"/></svg>""",
-        "OEBPS/text/a.xhtml": '<img src="../art/two.png"><img src="https://x.org/ad.png">',
+        "OEBPS/text/a.xhtml": last or '<img src="../art/two.png"><img src="https://x.org/ad.png">',
     }
     with zipfile.ZipFile(path, "w") as archive:
         for name, text in files.items():
             archive.writestr(name, text)
-        for width, name in enumerate(("unused", "cover", "one é", "two", "bare"), start=1):
+        for width, name in enumerate(NAMES, start=1):
             archive.writestr(f"OEBPS/art/{name}.png", picture(width))
     return path
 
 
 def test_an_epub_gives_its_images_in_the_order_of_the_book(tmp_path: Path) -> None:
     assert widths(str(epub(tmp_path / "book.epub"))) == [2, 3, 4, 5]
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        '<img src="../art/Bob\'s Q&amp;A.png"/>',
+        "<IMG alt='A -> B' SRC='../art/Bob&#39;s%20Q&amp;A.png'>",
+        '<svg:svg><svg:image xlink:href="../art/Bob\'s%20Q%26A.png#whole"/></svg:svg>',
+        '<!-- <img src="old.png"> --><image href="../art/Bob\'s Q&amp;A.png"></image>',
+    ],
+)
+def test_a_link_in_an_epub_can_be_written_in_many_ways(tmp_path: Path, page: str) -> None:
+    assert widths(str(epub(tmp_path / "book.epub", last=page))) == [2, 3, 6, 5]
+
+
+def test_a_page_that_is_not_in_the_epub_is_told(tmp_path: Path) -> None:
+    missing = epub(tmp_path / "book.epub", last='<img src="../art/three.png">')
+    with pytest.raises(UnpackError, match=r"three\.png"):
+        widths(str(missing))
 
 
 @pytest.mark.parametrize("broken", ["<container/>", "no xml"])

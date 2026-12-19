@@ -17,6 +17,12 @@ def test_a_window_proposes_the_page_that_is_open_or_was_last(
     assert current_page_of(book, SimpleNamespace(current_page=reader)) == page
 
 
+@pytest.mark.parametrize(("left_at", "page"), [(1, 2), (4, 3), (9, 8)])
+def test_a_page_that_is_left_out_is_not_proposed(left_at: int, page: int) -> None:
+    book = Book(Path("nowhere"), page_count=9, last_page=left_at, left_out=[1, 4, 5, 9])
+    assert current_page_of(book) == page
+
+
 @pytest.mark.parametrize(
     ("scope", "page", "pages", "span"),
     [

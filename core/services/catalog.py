@@ -38,13 +38,15 @@ class Models:
     thinking: dict[str, str] = field(default_factory=dict)
 
     def usable(self, listed: list[str]) -> list[str]:
-        """The models in a service's own list that can read a page, newest first."""
+        """The models in a service's own list that can read a page, newest first. Without those
+        that would be replaced by a newer one at once."""
         if not self.families:
             return listed
         kept = {
             name
             for name in listed
-            if name.lower().startswith(tuple(self.families))
+            if name not in self.retired
+            and name.lower().startswith(tuple(self.families))
             and not any(word in name.lower() for word in self.unfit)
         }
         return sorted(kept, key=_by_version, reverse=True)

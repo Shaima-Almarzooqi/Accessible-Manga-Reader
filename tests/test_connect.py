@@ -10,6 +10,7 @@ from PIL import Image
 
 from core import app_settings
 from core.services import catalog, connect
+from core.services.client import Patience
 from core.services.content import build_content, read_image
 from core.services.errors import ApiError, http_hint
 from tests.internet import TOGETHER, Internet, answer, refusal, reply
@@ -75,8 +76,8 @@ def names(*models: str) -> requests.Response:
         ),
         (
             "anthropic",
-            ["claude-opus-5", "claude-opus-5-5"],
-            ["claude-opus-5-5", "claude-opus-5"],
+            ["claude-opus-5-5", "claude-opus-5-6"],
+            ["claude-opus-5-6", "claude-opus-5-5"],
         ),
         ("openrouter", ["z/y", "b/c", "x/y:free"], ["x/y:free", "b/c", "z/y"]),
         ("custom", ["llama", "any-name"], ["any-name", "llama"]),
@@ -166,6 +167,21 @@ def test_the_cheaper_pace_waits_longer(internet: Internet) -> None:
     internet.answers = [*[refusal(503)] * 7, answer("gemini", "A door.")]
     patient = connect.create_client({**settings, "pace": "cheaper"})
     assert patient.request_scripts("Be exact.", []) == "A door."
+
+
+def test_somebody_who_waits_for_an_answer_gets_no_slow_one(internet: Internet) -> None:
+    """Who asks about a page or tries a model, and not who has a whole book read."""
+    internet.answers = [answer("gemini", "A door.")]
+    settings = {**app_settings.DEFAULTS, "gemini_api_keys": ["key"], "pace": "cheaper"}
+    connect.create_client(settings, Patience(attempts=2)).request_scripts("What is it?", [])
+    assert "service_tier" not in internet.asked[0][2]
+
+
+def test_a_model_that_has_a_newer_one_is_not_in_the_list(internet: Internet) -> None:
+    """It would be replaced at once."""
+    listed = [{"id": "claude-opus-5"}, {"id": "claude-opus-5-5"}]
+    internet.answers = [reply(body={"data": listed})]
+    assert connect.fetch_models("anthropic", "key") == ["claude-opus-5-5"]
 
 
 @pytest.mark.parametrize(

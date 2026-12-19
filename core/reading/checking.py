@@ -69,18 +69,21 @@ def _correct_story(book: library.Book, part: Sequence[int], asked: list[Any]) ->
 
 
 def _correct_speakers(book: library.Book, part: Sequence[int], asked: list[Any]) -> int:
-    """A line that is there once on its page, and only who it is with: the words stay."""
+    """A line that is there once on its page, and only who it is with: the words stay. As the
+    page was when it was looked at: two people can be exchanged."""
     made = 0
+    before = {page: book.scripts[page].split("\n") for page in part}
+    after = {page: list(lines) for page, lines in before.items()}
     for entry in asked:
         match entry:
-            case {"page": int(page), "old": str(old), "new": str(new)} if page in part:
+            case {"page": int(page), "old": str(old), "new": str(new)} if page in before:
                 who, _colon, said = new.strip().partition(":")
-                lines = book.scripts[page].split("\n")
                 same = said.strip() == old.partition(":")[2].strip()
-                if who and said and same and old != new and lines.count(old.strip()) == 1:
-                    lines[lines.index(old.strip())] = new.strip()
-                    book.scripts[page] = "\n".join(lines)
+                if who and said and same and old != new and before[page].count(old.strip()) == 1:
+                    after[page][before[page].index(old.strip())] = new.strip()
                     made += 1
+    for page, lines in after.items():
+        book.scripts[page] = "\n".join(lines)
     return made
 
 

@@ -76,6 +76,8 @@ class Shelf:
             return
         size = f"{book.page_images_size() / 1024**2:.1f}"
         question = tr("library-remove-stored-page-images", title=book.title, size_mb=size)
+        if unread := [page for page in book.left_out if page not in book.scripts]:
+            question += "\n\n" + tr("library-left-out-unread", count=len(unread))
         if ask(self.window, question, title):
             book.delete_page_images()
             tell(self.window, tr("library-removed-mb", size_mb=size), title)

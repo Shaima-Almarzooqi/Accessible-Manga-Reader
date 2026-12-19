@@ -119,8 +119,11 @@ class Pages:
         typed = ask_text(self.window, question, title)
         if typed is None:
             return
-        if typed.isdecimal() and 1 <= int(typed) <= self.book.page_count:
-            self._go(Place(int(typed)))
+        page = int(typed) if typed.isdecimal() else 0
+        if page in self.book.wanted_pages:
+            self._go(Place(page))
+        elif page in self.book.pages:
+            tell(self.window, tr("reader-page-left-out", page=page), title)
         else:
             tell(self.window, tr("reader-no-such-page", typed=typed), title)
 

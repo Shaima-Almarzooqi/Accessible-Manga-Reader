@@ -7,8 +7,9 @@ import re
 import tempfile
 import zipfile
 from collections.abc import Iterable, Iterator
+from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
 from PIL import Image
@@ -33,9 +34,10 @@ def in_order(name: str) -> list[str | int]:
 
 
 def _is_image(name: str) -> bool:
-    """With a dot in front it is of macOS, and none."""
+    """A folder is none, whatever it is called, and with a dot in front it is of macOS."""
     path = PurePosixPath(name)
-    return path.suffix.lower() in SUFFIXES and not path.name.startswith(".")
+    wanted = path.suffix.lower() in SUFFIXES and not path.name.startswith(".")
+    return wanted and not name.endswith("/")
 
 
 def _pages_among(names: Iterable[str]) -> list[str]:
@@ -77,11 +79,31 @@ def _in_reading_order(archive: zipfile.ZipFile) -> list[str]:
         if _is_image(page):
             images[page] = None
             continue
-        text = archive.read(page).decode("utf-8", errors="replace")
-        for link in re.findall(r"<(?:img|image)\b[^>]*?(?:src|href)\s*=\s*[\"']([^\"']+)", text):
+        found = _Images()
+        found.feed(archive.read(page).decode("utf-8", errors="replace"))
+        for link in found.links:
             images[_beside(page, link)] = None
-    there = set(archive.namelist())
-    return [name for name in images if name in there and _is_image(name)]
+    wanted = list(filter(_is_image, images))
+    if missing := set(wanted) - set(archive.namelist()):
+        raise UnpackError(", ".join(sorted(missing)))
+    return wanted
+
+
+class _Images(HTMLParser):
+    """The links to images on a page, without those to the internet."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.links: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag.rpartition(":")[2] not in ("img", "image"):  # svg:image
+            return
+        for name, value in attrs:
+            if name in ("src", "href", "xlink:href") and value:
+                link = urlsplit(value)
+                if not link.scheme:
+                    self.links.append(link.path)
 
 
 def _beside(file: str, link: str) -> str:
@@ -93,17 +115,17 @@ def _beside(file: str, link: str) -> str:
 
 _AT_ONCE = 1 << 20
 _OK, _END, _WARNING = 0, 1, -20
+_FOLDER = 0o040000
 
 
 def from_windows(path: Path) -> Iterator[Page]:
     """Everything is unpacked first: these can only be read from front to back, and the pages
     can stand in any order."""
     with tempfile.TemporaryDirectory() as folder:
-        files = _unpack(path, Path(folder))
-        names = _pages_among(files)
-        for name in names:
-            with Image.open(files[name]) as image:
-                yield len(names), image
+        files = sorted(_unpack(path, Path(folder)), key=lambda file: in_order(file[0]))
+        for _name, file in files:
+            with Image.open(file) as image:
+                yield len(files), image
 
 
 def _library() -> ctypes.CDLL:
@@ -120,18 +142,19 @@ def _library() -> ctypes.CDLL:
     return library
 
 
-def _unpack(path: Path, folder: Path) -> dict[str, Path]:
-    """The images, under numbers, and which is which: a name in an archive can point anywhere."""
+def _unpack(path: Path, folder: Path) -> list[tuple[str, Path]]:
+    """The name of each image, and where it is now: under a number, because a name in an archive
+    can point anywhere and can be there twice."""
     library = _library()
     archive = ctypes.c_void_p(library.archive_read_new())
 
-    def checked(result: int) -> int:
-        if result < _WARNING:
+    def checked(result: int, lowest: int = _WARNING) -> int:
+        if result < lowest:
             reason = library.archive_error_string(archive) or b""
             raise UnpackError(reason.decode(errors="replace"))
         return result
 
-    files: dict[str, Path] = {}
+    files: list[tuple[str, Path]] = []
     try:
         library.archive_read_support_filter_all(archive)
         library.archive_read_support_format_all(archive)
@@ -140,11 +163,12 @@ def _unpack(path: Path, folder: Path) -> dict[str, Path]:
         part = ctypes.create_string_buffer(_AT_ONCE)
         while checked(library.archive_read_next_header(archive, ctypes.byref(entry))) != _END:
             name = (library.archive_entry_pathname_w(entry) or "").replace("\\", "/")
-            if not _is_image(name):
+            if library.archive_entry_filetype(entry) == _FOLDER or not _is_image(name):
                 continue
-            files[name] = folder / str(len(files))
-            with files[name].open("wb") as file:
-                while size := checked(library.archive_read_data(archive, part, _AT_ONCE)):
+            files.append((name, folder / str(len(files))))
+            with files[-1][1].open("wb") as file:
+                # A warning here is a page that is damaged.
+                while size := checked(library.archive_read_data(archive, part, _AT_ONCE), _OK):
                     file.write(part.raw[:size])
     finally:
         library.archive_read_free(archive)

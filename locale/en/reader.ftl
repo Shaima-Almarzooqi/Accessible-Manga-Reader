@@ -38,6 +38,7 @@ reader-page-panel =
     Page { $current_page } of { $page_count }, panel { $current_panel } of { $panel_count }
 reader-page-number = Page number (1 to { $page_count }):
 reader-go-page-title = Go to page
+reader-page-left-out = Page { $page } is left out of this book. Reading options in the library can bring it back.
 reader-no-such-page = There is no page { $typed }.
 reader-find-searches-whole-book =
     Find searches the whole book, so switch the View menu to Entire book first.

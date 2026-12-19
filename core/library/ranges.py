@@ -8,9 +8,10 @@ from .book import Book
 
 
 def current_page_of(book: Book, reader: Any = None) -> int:
-    """The page that is open in the reader, or else where the book was left."""
-    page = getattr(reader, "current_page", None) or book.last_page
-    return max(1, min(page, book.page_count))
+    """The page that is open in the reader, or else where the book was left, or else the nearest
+    that was not left out."""
+    here = getattr(reader, "current_page", None) or book.last_page
+    return min(book.wanted_pages, key=lambda page: abs(page - here), default=1)
 
 
 def range_for_scope(scope: str, current_page: int, page_count: int) -> tuple[int, int]:

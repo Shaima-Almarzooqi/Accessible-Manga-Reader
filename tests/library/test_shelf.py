@@ -144,6 +144,16 @@ def test_page_images_go_only_from_a_book_that_is_read(
     ]
 
 
+def test_pages_that_were_left_out_are_named_before_their_images_go(
+    open_app: OpenApp, make_book: MakeBook, questions: Questions
+) -> None:
+    """The text of the others is complete, so nothing else would say that these are lost."""
+    make_book("A", pages=5, read=3, left_out=[3, 4, 5])
+    questions.answers = [wx.NO]
+    choose(open_app("A"), FREE_UP)
+    assert "2 pages that you left out were never read." in questions.asked[0]
+
+
 def test_a_name_given_while_the_book_is_read_stays(
     open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
 ) -> None:

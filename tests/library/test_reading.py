@@ -91,8 +91,8 @@ def test_a_book_without_its_images_cannot_go_on(
     choose(open_app("Half"), "Process or resume")
     choose(open_app("Half"), "Reprocess pages...")
     assert runs == []
-    assert "import the original file to continue" in questions.asked[0]
-    assert "import the original file to reprocess" in questions.asked[1]
+    assert all("Import the original file again" in said for said in questions.asked)
+    assert len(questions.asked) == 2
 
 
 @pytest.mark.parametrize("label", ["Process or resume", "Reprocess pages..."])

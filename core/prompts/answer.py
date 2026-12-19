@@ -11,10 +11,13 @@ _NOTES = re.compile(r"^===\s*CHARACTER NOTES\s*===\s*$", re.MULTILINE)
 # "Panel 2 (top left): ", the place being optional in scripts of older versions.
 _PANEL = re.compile(r"^Panel\s+\d+\s*(?:\(([^)\n]*)\))?\s*:\s*", re.MULTILINE)
 
-# The place before what somebody says or thinks: Ann: "..." or Ann (thinking): ...
-_BEFORE_A_LINE = re.compile(
+# After a sentence, who says or thinks something: Ann: "..." or Ann (thinking): ... A word in
+# a name has no full stop after it, but for a title or an initial in front.
+_SOMEBODY = re.compile(
     r"(?<=[.!?…\"”»」)])[ \t]+"
-    r"(?=[^\W\d_][^\s:\"“]*(?: [^\s:\"“]+){0,5}?(?: \([^)\n]{1,30}\):|: ?[\"“«「]))"
+    r"((?:(?:[^\W\d_]{1,4}\.)+ ){0,2}"
+    r"(?=[^\W\d_])(?:[^\s:\"“]*[^\s:\"“.!?…] ){0,5}?[^\s:\"“]+"
+    r"(?: \([^)\n]{1,30}\):|:(?= ?[\"“«「])))"
 )
 
 _JSON = json.JSONDecoder()
@@ -64,7 +67,7 @@ def _a_line_each(script: str) -> str:
     lines = [line for line in script.splitlines() if line.strip()]
     if not all(_PANEL.match(line) for line in lines):
         return script
-    return _BEFORE_A_LINE.sub("\n", script)
+    return _SOMEBODY.sub(r"\n\1", script)
 
 
 def read_list(answer: str) -> list[Any] | None:
