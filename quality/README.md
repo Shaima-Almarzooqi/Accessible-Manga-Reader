@@ -14,7 +14,7 @@ with words from the story. Two or three stories of every comic per model; each c
 
 *True*: how much is told right, of 100; something false costs twice as much as something left out. *Worst*: the
 worst story. *Reads*: flow, voice and craft. Minutes and dollars are for 24 pages, four to a request, at the prices
-that hold from January 2027.
+that hold from January 2027. Prices change.
 
 | Model, and how hard it thinks | True | Worst | Reads | Minutes | Price | Where, and is it open |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ that hold from January 2027.
 | Gemini 4 Hydrogen, medium | 98 | 87 | 69 | 3.2 | $0.50 or free | Google |
 | Claude Opus 5.5, low | 99 | 95 | 74 | 4.3 | $0.88 | Anthropic |
 | Claude Opus 5.5, medium | 98 | 92 | 75 | 5 | $0.97 | Anthropic |
-| Claude Opus 5.5, medium, fast mode | as above | | | 3 | $2.68 | Anthropic |
+| Claude Opus 5.5, medium, fast mode | as above | | | 3 | $1.94 | Anthropic |
 | Gemini 4 Carbon, medium | 99 | 94 | 69 | 6 | $1.12 | Google |
 | Gemini 4 Neon, low | 98 | 85 | 71 | 4.3 | $0.91 | Google |
 | Gemini Helium, high | 98 | 89 | 63 | 6 | $0.74 or free | Google |
@@ -47,6 +47,28 @@ glimpse 1.0, GLM-5.3-Flash and FlashX, GLM-5.4, Grok 4.7, Hy4 and Hy4 Flash, Ink
 MiniMax M3, M3.1 Flash and M4 1209, Mistral Large 4, Muse Ember 1.1, Glimmer 30B and 1.5, Spark Open and Spark 1.3,
 Nemotron 3.5 Super VL, Qwen3.8 Flash, 27B and 2.4T, Step 5. Qwen3.5 9B takes no more than ten images, and Command A
 Plus no more than twenty.
+
+### OpenAI beside Gemini
+
+Told by the app itself through OpenRouter, up to five pages in a request, and judged by GLM-5.4 and Kimi K3.1 Pro. So
+these numbers go beside each other and not beside those above. The crime comic was told twice, the others once; Haiku
+only told two of the three, once. *Speakers*: lines with the right one, panel by panel, of 43 in the crime comic and 32 in
+*Pepper*, where five are in two balloons and never count.
+
+| Model, and how hard it thinks | True | Worst | Reads | Speakers | Minutes | Price |
+| --- | --- | --- | --- | --- | --- | --- |
+| GPT-6.1 Terra, medium | 99 | 97 | 75 | 42, 25 | 4.6 | $0.17 |
+| GPT-6.2 Sol, medium | 99 | 96 | 78 | 43, 27 | 4.0 | $0.36 |
+| GPT-6.1 Terra, high | 98 | 96 | 77 | 42, 26 | | |
+| Gemini 4 Hydrogen, medium | 97 | 92 | 80 | 43, 28 | 3.9 | $0.59 or free |
+| GPT-6.1 Terra, low | 97 | 87 | 78 | 42, 26 | 4.1 | $0.16 |
+| GPT-6 Luna, medium | 76 | 74 | 64 | 30, 22 | 4.0 | $0.02 |
+| GPT-6 Luna, high | 71 | 56 | 65 | 32, 24 | | |
+| Claude Haiku 5.5, medium | 55 | 36 | 59 | | | |
+
+The first five are equally good, as far as this can tell. Thinking harder brought nothing. Minutes and dollars are those of
+the crime comic, where a story is longer than most. GPT-6.3 Astra, at four times the price of Sol, was not tried. The GPT-6
+models take no temperature.
 
 ### What helps a story
 
