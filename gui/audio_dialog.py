@@ -7,7 +7,8 @@ import threading
 import wx
 import wx.adv
 
-from core import config, export, kokoro, library, tts
+from core import config, kokoro, library, tts
+from core.exporting.outline import outline
 from core.texts import tr
 
 from . import keys as keyhelp
@@ -286,11 +287,7 @@ class AudioOptionsDialog(wx.Dialog):
         pages = self.chosen_pages()
         words = sum(
             len(text.split())
-            for _, text in export.book_outline(
-                self.book,
-                show_panel_labels=bool(self.settings.get("show_panel_labels", True)),
-                pages=pages,
-            )
+            for _, text in outline(self.book, self.settings["show_panel_labels"], pages=pages)
         )
         if not words:
             self.estimate.SetLabel(tr("audio-nothing-processed-range-yet"))

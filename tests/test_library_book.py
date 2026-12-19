@@ -6,7 +6,8 @@ from typing import Any
 
 import pytest
 
-from core import ask, export, html_export, tts
+from core import ask, tts
+from core.exporting import web
 from core.library import Book
 
 from .conftest import MakeBook
@@ -97,8 +98,7 @@ def test_old_text_goes_wherever_the_book_goes(tmp_path: Path) -> None:
     """Into an export, a web page, a recording, and along with a question about the page."""
     book = Book(tmp_path, title="A", page_count=1, scripts={1: "Panel 1 (top): A door."})
     book.start_over()
-    assert "A door." in html_export.build_html(book)
-    assert ("p", "A door.") in export.book_outline(book)
+    assert "A door." in web.build(book, labels=True, language="English")
     assert "A door." in "\n".join(tts.book_text(book))
     asked = ask.build_ask_content(book, [1], "What?")
     assert "A door." in "\n".join(block.get("text", "") for block in asked)

@@ -10,7 +10,6 @@ import tempfile
 import traceback
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
 
 
 def _start() -> str:
@@ -23,10 +22,9 @@ def _start() -> str:
 
 def _pdf() -> str:
     """A book of several pages in Arabic and English, since one page hides most failures."""
-    from core import export
+    from core.exporting import pdf, web
     from core.library import Book
 
-    details: dict[str, Any] = {}
     with tempfile.TemporaryDirectory() as folder:
         book = Book(Path(folder), title="كتاب الاختبار", page_count=12)
         for page in book.pages:
@@ -39,13 +37,10 @@ def _pdf() -> str:
                 ),
             )
         target = Path(folder) / "book.pdf"
-        try:
-            export.write_pdf(
-                book, str(target), show_panel_labels=True, language="Arabic", diagnostics=details
-            )
-        except Exception as error:
-            raise RuntimeError(f"the steps so far: {details}") from error
-        return f"{target.stat().st_size} bytes, {details}"
+        tried = pdf.print_page(web.build(book, labels=True, language="Arabic"), target)
+        if not target.exists():
+            raise RuntimeError(f"no PDF; the browsers found: {pdf.browsers()}, tried: {tried}")
+        return f"{target.stat().st_size} bytes, {tried}"
 
 
 def _kokoro() -> str:

@@ -32,7 +32,8 @@ import urllib.error
 import urllib.request
 import wave
 
-from . import diagnostics, export
+from . import diagnostics
+from .exporting.outline import outline
 from .services import api_keys
 from .services.gemini import read_limit
 from .texts import tr
@@ -194,7 +195,7 @@ def book_text(book, show_panel_labels=True, pages=None, say_page_numbers=False):
     if not ready:
         return []
     lines = []
-    for kind, text in export.book_outline(book, show_panel_labels=show_panel_labels, pages=ready):
+    for kind, text in outline(book, show_panel_labels, pages=ready):
         text = text.strip()
         if not text:
             continue

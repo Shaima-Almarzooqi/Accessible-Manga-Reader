@@ -139,31 +139,3 @@ class TestTheDetailedLog(unittest.TestCase):
         text = self._text()
         self.assertIn("book saved", text)
         self.assertIn("pages=12", text)
-
-    def test_an_export_records_its_start_and_its_end(self):
-        from core import export
-
-        self.diagnostics.start({"detailed_log": True})
-        workspace = os.path.join(self.appdata, "exported")
-        os.makedirs(workspace, exist_ok=True)
-        book = library.Book(workspace)
-        book.title = "Harbour Lights"
-        book.page_count = 1
-        book.scripts = {1: "Page 1\nA quiet street."}
-        target = os.path.join(self.appdata, "out.txt")
-        export.write_text(book, target)
-        text = self._text()
-        self.assertIn("started", text)
-        self.assertIn("finished", text)
-        self.assertIn("format=text", text)
-
-    def test_an_export_that_fails_is_recorded_and_still_raises(self):
-        from core import export
-
-        self.diagnostics.start({"detailed_log": True})
-        workspace = os.path.join(self.appdata, "unexported")
-        os.makedirs(workspace, exist_ok=True)
-        book = library.Book(workspace)
-        with self.assertRaises(Exception):
-            export.write_text(book, os.path.join(self.appdata, "no-folder", "out.txt"))
-        self.assertIn("failed", self._text())

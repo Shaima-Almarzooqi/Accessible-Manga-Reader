@@ -10,7 +10,7 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 - API keys can come from environment variables, such as `GEMINI_API_KEY`.
 - The app can be translated: a folder in `locale/` per language.
-- Together as an endpoint preset.
+- Fireworks and Together as endpoint presets.
 - Settings says whether new books are told panel by panel or as a story. Each book and series can differ.
 - A story is checked when it is told: the model lays the whole text beside all the pictures and corrects what is
   wrong, such as words that went to somebody else. Only models that were tried do it, such as Gemini 4 Hydrogen,
@@ -22,7 +22,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - The story style reads like a novel. Picture and words come together in one telling, with the mood of the drawings,
   and no page or panel lines in between.
 - A model gets every picture of a page cut out, beside the page itself. It sees better who speaks and what people
-  hold, also where they are drawn very small. With Gemini, Claude, OpenAI and Together.
+  hold, also where they are drawn very small. With Gemini, Claude, OpenAI, and the models at OpenRouter, Fireworks
+  and Together that were tried.
 - Pages are kept up to 2,576 pixels instead of 1,568, so a model sees more of what is drawn small. A strip to
   scroll through stays up to 1,200 pixels wide instead of shrinking to a thread. Import a book again to gain from it.
 - New readers start with Gemini 4 Hydrogen, or at Claude with Sonnet 5.5, after a test of over forty models on three
@@ -33,8 +34,9 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 ### Fixed
 
 - An update is only installed when it is the file that was published: its SHA-256 is compared with GitHub's.
-- The zip version updates itself when it was opened from Explorer, and in a folder with letters such as é in its path.
-  Before, it closed and came back as the old version, or not at all.
+- The zip version updates itself when it was opened from Explorer, on a busy computer, and in a folder with letters
+  such as é in its path. Before, it closed and came back as the old version, or not at all.
+- A web page saved from a comic that is kept in its own language no longer says that it is English.
 - Claude reads books with a character bank.
 - The bank recognises names in every script; Arabic and Japanese names were added again after every request.
 - "The man" and "the old man" are no longer one person.

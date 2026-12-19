@@ -52,16 +52,21 @@ there, and `self_test.py` checks the packaged app from the inside.
     core/library/     the books: book (one, with its file), shelves (the list), status, ranges. Everybody who has
                       a book open has the same Book
     core/importing/   sources, images (the pages in them), copying (all or none), importing
+    core/exporting/   outline: a book as headings and lines; a module per format made from that. web is also what
+                      the reader shows as a web page and what the PDF is printed from
+    core/updating/    releases: what is on GitHub; copies: which kind of copy this is; download; applying
     core/book_view.py the text of a book and the way through it: whole, by page, by panel
     data/             services, models and languages in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
     gui/library/      the main window: window (list and keys), menus (every command once), importing,
-                      reading, shelf (keeping order), about (help), updating
+                      reading, shelf (keeping order), about (help)
     gui/bank/         the character bank: characters, pictures, books, choose (a series)
     gui/processing/   the window a book is processed in: window (the run), pages (those that are done)
     gui/reader/       the window a book is read in: window, pages (going through the text), work (all
                       else that can be done with the book), menus
     gui/settings/     the settings window: dialog, a module per page
+    gui/exporting/    the Export menu, and saving (where to, and how it went)
+    gui/updating/     offer (when the app starts), dialog, download
     gui/              every other window, one per module; bases, commands, fields, messages, busy,
                       mistakes, keys and file_types are what they share
     quality/          measures how well a model reads and tells; not shipped
@@ -93,13 +98,14 @@ when it is done, and a new one never joins it.
 
 Steps, each with its checks green, documents true and a push:
 
-9. Speech, export and update, a package each, with the windows that belong to them: those three in `gui/` that
-   are still an exception in `pyproject.toml`. Objects that hold each other, no mixins.
-10. The defects and improvements below.
+9. Speech, a package with its windows: `core/tts.py`, `core/kokoro.py`, `gui/audio_dialog.py`, `gui/speech_window.py`
+   and `gui/export_menu.py`. Objects that hold each other, no mixins.
+10. What else is an exception in `pyproject.toml`: `core/ask.py`, `core/diagnostics.py` and their tests.
+11. The defects and improvements below.
 
 ### Defects
 
-Each in the step that touches its part, or in step 10.
+Each in the step that touches its part, or in step 11.
 
 - In panel style a request knows nothing of the page before, so a scene loses who was talking.
   `_ending_before`, `core/reading/run.py`.
@@ -115,7 +121,9 @@ Each in the step that touches its part, or in step 10.
 - Google's terms let only paid use into an app that is offered to people in the EEA, Switzerland or the UK. Here every
   reader brings a key of their own; whether that rule means them is not clear.
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
-  `rmtree` in `core/export.py` ignores that.
+  `rmtree` in `core/exporting/pdf.py` ignores that.
+- The web page in the reader says a book is English, whatever it is in: `show_html`, `gui/reader/work.py`.
+- An EPUB or Word file of a comic in its own language has an empty language, which an EPUB may not have.
 - A model at OpenAI's protocol that was not tried (`thinking` in `data/models.toml`) gets no room to think on top of
   the script, so it can spend all its tokens and answer nothing.
 - Together does not say which models can see, so its list has blind ones.

@@ -16,7 +16,6 @@ export-book-has-no-processed =
     This book has no processed pages yet, so there is nothing to save. Process it first.
 export-export = Export
 export-save-as = Save as { $lower }
-export-saving-as-not-available = Saving as { $label } is not available in this build.
 export-saved = Saved to { $basename }
 export-save-book-as = Save this book as { $label }
 export-audio-mp3 = &Audio (MP3)...
@@ -27,7 +26,6 @@ export-gemini-requires-gemini-api =
     Gemini requires a Gemini API key in Settings before it can generate audio.
 export-tagged-pdf-created-using =
     a tagged PDF is created using Microsoft Edge, which comes with Windows, and Edge or Chrome could not be found. Try saving as EPUB or as a Word document instead.
-export-browser = The browser
 export-created-pdf-but-app =
     { $browser_list } created a PDF, but this app build could not verify its heading structure ({ $reason }). It was not saved. Try saving as EPUB or as a Word document instead.
 export-created-pdf-but-did =
@@ -36,5 +34,3 @@ export-reported-success-but-produced = { $last_browser } reported success but pr
 export-returned-exit-code = { $last_browser } returned exit code { $return_code }
 export-could-not-create-pdf =
     { $browser_list } could not create the PDF ({ $detail }). Try saving as EPUB or as a Word document instead.
-export-browser-could-not-create =
-    The browser could not create a tagged PDF. Try saving as EPUB or as a Word document instead.

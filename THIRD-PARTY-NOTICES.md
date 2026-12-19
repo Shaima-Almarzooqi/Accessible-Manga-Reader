@@ -15,7 +15,10 @@ are compatible with GPL v3.
 | [Requests](https://requests.readthedocs.io/) | API requests | Apache 2.0 |
 | [Pillow](https://python-pillow.org/) | Image processing | MIT-CMU |
 | [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) | PDF import and export validation | Apache 2.0 / BSD-3-Clause |
-| [lameenc](https://github.com/chrisstaite/lameenc) | Writing MP3 files | LGPL 2.1 (LAME) |
+| [lameenc](https://github.com/chrisstaite/lameenc) | Writing MP3 files | LGPL v3 or later |
+| [rustfluent](https://github.com/kraken-tech/python-rustfluent) | The app's sentences | BSD-3-Clause |
+| [pywin32-ctypes](https://github.com/enthought/pywin32-ctypes) | API keys in the Windows Credential Manager | BSD-3-Clause |
+| [NumPy](https://numpy.org/) | Offline speech generation | BSD-3-Clause |
 | [kokoro-onnx](https://github.com/thewh1teagle/kokoro-onnx) | Offline speech generation | MIT |
 | [ONNX Runtime](https://onnxruntime.ai/) | Offline model runtime | MIT |
 | [Misaki](https://github.com/hexgrad/misaki) | Offline speech phonemization | Apache 2.0 |

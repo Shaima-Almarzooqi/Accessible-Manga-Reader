@@ -10,7 +10,7 @@ from core import config
 from core.library import Book
 from core.texts import tr
 from gui.commands import LINE, Command, Entry, Submenu, append
-from gui.export_menu import build_export_menu
+from gui.exporting import export_menu
 
 from . import about
 
@@ -92,7 +92,7 @@ def book_menu(window: "MainFrame") -> list[Entry]:
         ),
         Submenu(
             tr("library-export"),
-            lambda: build_export_menu(window, window.book_list.the_one, lambda: window.settings),
+            lambda: export_menu(window, window.book_list.the_one, lambda: window.settings),
             tr("library-save-selected-book-another"),
         ),
         BookCommand(

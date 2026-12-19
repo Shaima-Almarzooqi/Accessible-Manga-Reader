@@ -4,12 +4,13 @@ from typing import TYPE_CHECKING
 
 import wx
 
-from core import diagnostics, html_export
+from core import diagnostics
+from core.exporting import web
 from core.importing import add_images
 from core.texts import tr
 from gui import busy
 from gui.ask_dialog import AskDialog
-from gui.export_menu import build_export_menu
+from gui.exporting import export_menu
 from gui.file_types import IMAGES
 from gui.html_view import show_html_view
 from gui.messages import ask, complain, tell
@@ -88,13 +89,12 @@ class Work:
     # Other ways to read it.
 
     def show_html(self) -> None:
-        html = html_export.build_html(self.book, show_panel_labels=self.window.pages.labels)
+        html = web.build(self.book, self.window.pages.labels, "English")
         title = tr("reader-html-view-of", title=self.book.title or "Book")
         show_html_view(self.window, title, html, f"{self.book.title or 'book'}.html")
 
     def export_menu(self) -> wx.Menu:
-        menu: wx.Menu = build_export_menu(self.window, lambda: self.book, lambda: self.settings)
-        return menu
+        return export_menu(self.window, lambda: self.book, lambda: self.settings)
 
     def offer_exports(self) -> None:
         """The button, with the same list as the Book menu."""
