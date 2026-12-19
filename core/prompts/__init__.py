@@ -26,6 +26,7 @@ from .answer import (
 )
 from .build import (
     build_ask_system_prompt,
+    build_check_request,
     build_picture_request,
     build_question,
     build_system_prompt,
@@ -35,6 +36,7 @@ from .build import (
 __all__ = [
     "NoScriptError",
     "build_ask_system_prompt",
+    "build_check_request",
     "build_picture_request",
     "build_question",
     "build_system_prompt",

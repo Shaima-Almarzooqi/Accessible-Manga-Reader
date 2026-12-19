@@ -60,10 +60,18 @@ Large 4, Muse Ember 1.1, Glimmer 30B and 1.5, Spark Open and Spark 1.3, Nemotron
 
 ### A look at the whole afterwards
 
-`check_story.txt`, with all pages and the whole text, answers with words to replace. In seven rounds with Opus 5.5
-and Sonnet 5.5 it made 33 changes to stories of ten pages. Each was looked up on the pages; none made a story worse. It
-finds what four pages at a time cannot show: a man in blue on the first page and in green later. It costs a third on
-top.
+The app does this when a story is told: `data/prompts/check.txt`, with all pages and the whole text, answers with words
+to replace. The same two judges, before and after, each model on its own stories:
+
+| Model | True | Worst | False things in a story | Reads |
+| --- | --- | --- | --- | --- |
+| Claude Sonnet 5.5, 5 stories | 95 to 97 | 89 to 93 | 1.2 to 0.7 | 60 to 64 |
+| Gemini 3.8 Flash, 9 stories | 93 to 95 | 81 to 85 | 1.7 to 1.1 | 68 to 68 |
+| Kimi K3.1 Pro, low, 9 stories | 92 to 94 | 74 to 81 | 2.1 to 1.8 | 67 to 66 |
+
+It finds what four pages at a time cannot show: a man in blue on the first page and in green later. It costs a third
+on top. It does not make everything right, and now and then something wrong: Gemini put a camera in the other hand. It
+also took a spoken line away and put it back nowhere, so the app refuses that.
 
 ## Panel by panel
 

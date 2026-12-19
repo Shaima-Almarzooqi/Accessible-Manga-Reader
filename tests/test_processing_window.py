@@ -167,6 +167,26 @@ def test_pages_can_be_read_one_by_one_while_the_rest_comes_in(
     assert len(bells) == 2
 
 
+def test_what_the_check_corrects_is_there_when_a_page_is_shown_again(open_job: OpenJob) -> None:
+    job = open_job()
+    shown: list[str] = []
+
+    def work() -> ProcessResult:
+        job.read(1)
+        job.read(2)
+        job.book.scripts[1] = "Ann shut the door."
+        job.say("The story is checked, and corrected in 1 place.", 2, 2)
+        shown.append(job.page.split("\n")[-1])  # not under the hands of who reads it
+        click(job.window, "Next page")
+        click(job.window, "Previous page")
+        shown.append(job.page.split("\n")[-1])
+        return ProcessResult(pages_done=2)
+
+    job.work = work
+    job.run()
+    assert shown == ["Panel 1 (top): Scene 1.", "Ann shut the door."]
+
+
 def test_all_pages_can_be_in_one_text(open_job: OpenJob) -> None:
     job = open_job(read=1, converted_pages_one_page=False, show_panel_labels=False)
 

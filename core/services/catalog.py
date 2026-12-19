@@ -29,6 +29,7 @@ class Models:
     families: list[str] = field(default_factory=list)
     unfit: list[str] = field(default_factory=list)
     pictures: list[str] = field(default_factory=list)
+    editors: list[str] = field(default_factory=list)
     thinking: dict[str, str] = field(default_factory=dict)
 
     def usable(self, listed: list[str]) -> list[str]:
@@ -123,6 +124,11 @@ def takes_pictures(service: str, model: str) -> bool:
     """Whether a page can go there with its pictures cut out: that is many images at once."""
     chosen = SERVICES[service]
     return chosen.pictures or model in chosen.models.pictures
+
+
+def can_check(service: str, model: str) -> bool:
+    """Whether a model was tried at checking a story, and made it better."""
+    return model in SERVICES[service].models.editors
 
 
 def name(service: str, url: str = "") -> str:

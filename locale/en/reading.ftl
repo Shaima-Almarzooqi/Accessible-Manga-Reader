@@ -52,3 +52,13 @@ reading-character-bank-no-new-reference = Character bank: no new reference pictu
 reading-switching-api-key-previous =
     Switching to API key { $number } of { $total }. Previous key: { $reason }
 reading-page = { $book_title }, page { $page }
+reading-checking-story =
+    Checking the story of pages { $first } to { $last } beside all the pictures. This can take a few minutes.
+reading-story-corrected =
+    The story is checked, and corrected in { $places } { $places ->
+        [one] place
+       *[other] places
+    }.
+reading-story-nothing-to-correct = The story is checked. There was nothing to correct.
+reading-story-not-checked = The story could not be checked, and stays as it was told. { $error }
+reading-check-unreadable = The model's answer could not be read.

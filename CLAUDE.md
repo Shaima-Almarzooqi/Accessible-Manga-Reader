@@ -45,7 +45,8 @@ there, and `self_test.py` checks the packaged app from the inside.
     core/services/    catalog: what data/ says; client: the one request loop; gemini, anthropic, openai:
                       a protocol each; rotation: several keys as one; connect: from settings to a client
     core/prompts/     build a request, read an answer, repair labels
-    core/reading/     run: one run over a book; batches; bank and pictures: its people
+    core/reading/     run: one run over a book; batches; checking: a look at a whole story when it is told;
+                      bank and pictures: its people
     core/series/      the character bank: titles, store, people, notes
     core/library/     the books: book (one, with its file), shelves (the list), status, ranges. Everybody who has
                       a book open has the same Book
@@ -62,13 +63,14 @@ there, and `self_test.py` checks the packaged app from the inside.
     gui/settings/     the settings window: dialog, a module per page
     gui/              every other window, one per module; bases, commands, fields, messages, busy,
                       mistakes, keys and file_types are what they share
-    quality/          measures how well a model reads; not shipped
+    quality/          measures how well a model reads and tells; not shipped
 
 Not refactored yet is what `pyproject.toml` lists as an exception to ruff and mypy. A module leaves that list
 when it is done, and a new one never joins it.
 
 - **A model or service** is an entry in `data/models.toml` and `data/services.toml`; a service also has two
-  settings in `app_settings.py`.
+  settings in `app_settings.py`. What a model is good for, and whether it may check a story, is there only after it
+  was measured with `quality/`.
 - **A prompt** is sent as it stands, with the names in braces filled in. A line starting with `#` is not
   sent: it says which mistake of a model the next rule prevents. Write one with every rule you add.
 
@@ -105,8 +107,8 @@ Each in the step that touches its part, or in step 10.
 - The western prompt says such comics are mostly in colour.
 - A webtoon strip goes to a model in pieces, but whole to a service that takes few images, which shrinks it to a
   thread. Not tried on a real one.
-- Which services and models take many images is only tried with Claude and Together (`pictures` in
-  `data/services.toml` and `data/models.toml`).
+- Which services and models take many images is not tried with OpenAI and OpenRouter (`pictures` in
+  `data/services.toml` and `data/models.toml`), nor how well their default models read: OpenAI had no credit.
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
   `rmtree` in `core/export.py` ignores that.
 - A model that was not tried (`thinking` in `data/models.toml`) can spend all its tokens on reasoning and answer
@@ -124,21 +126,18 @@ Each in the step that touches its part, or in step 10.
 
 By expected gain. Measure each with `quality/`.
 
-1. A real story is there, and goes on being improved. The owner, blind from birth, wants a comic to read as
-   organically as it must look: who sees one takes in the picture and the words at once. So they come together in
-   the prose, with the mood of the drawing and of the page as a whole, and never a word about panels, balloons or
-   pictures. To do: lay the finished story beside all the pages once more and repair it, `quality/check_story.txt`,
-   which does more than a look beforehand; a model that says it cannot do this well; people who are drawn very small.
-2. A cast list per book: looks first, a name once the story gives it, no plot.
-3. A tested model, prompt and effort per service as the default.
-4. The short prompt, 135 words instead of 3,034, after its spoiler is gone.
-5. Ask a second time who speaks, with the whole scene in view, and mark where the answers differ.
-6. Compare panels and balloons with the page before accepting a script.
-7. Test in Settings whether a model can see.
-8. Prompt caching, batch requests, and what a book cost.
-9. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
-10. Choose pages before the first run, to skip adverts and spoilers.
-11. EPUB and CBR as input, if readers ask.
+The aim of a story: the owner, blind from birth, wants a comic to read as organically as it must look. Who sees one
+takes in the picture and the words at once. So they come together in the prose, with the mood of the drawing and of
+the page as a whole, and never a word about panels, balloons or pictures.
+
+1. A cast list per book: looks first, a name once the story gives it, no plot.
+2. Check a script in panel style too, as a story is: mostly who speaks.
+3. The short prompt for panels, 135 words instead of 3,034, after its spoiler is gone.
+4. Test in Settings whether a model can see, and say when it was never tried on a story.
+5. Prompt caching, batch requests, and what a book cost.
+6. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
+7. Choose pages before the first run, to skip adverts and spoilers.
+8. EPUB and CBR as input, if readers ask.
 
 ## Upstream
 

@@ -13,14 +13,15 @@ class ConvertedPages:
     """One page at a time, or all in one text when the reader chose that.
 
     One at a time, because adding to a text moves the caret away from under who reads it.
-    For the same reason a page that comes in only changes the label.
+    For the same reason a page that comes in only changes the label, and what the check of a
+    story corrects is there the next time a page is shown.
     """
 
     def __init__(self, panel: wx.Panel, sizer: wx.Sizer, book: Book, settings: Settings) -> None:
         self.book = book
         self.settings = settings
         self.one_by_one = settings["converted_pages_one_page"]
-        self._texts: dict[int, str] = {}
+        self._known: set[int] = set()
         self._shown: int | None = None
         self.label = wx.StaticText(panel, label=tr("processing-converted-pages"))
         sizer.Add(self.label, 0, wx.LEFT, 8)
@@ -36,14 +37,14 @@ class ConvertedPages:
     def take_in(self) -> None:
         """Add the pages that were read since the last time."""
         pages = range(1, self.book.page_count + 1)
-        new = [page for page in pages if page in self.book.scripts and page not in self._texts]
-        self._texts |= {page: self._text(page) for page in new}
+        new = [page for page in pages if page in self.book.scripts and page not in self._known]
+        self._known.update(new)
         if not new:
             return
         if not self.one_by_one:
-            self.field.AppendText("".join(f"{self._texts[page]}\n" for page in new))
+            self.field.AppendText("".join(f"{self._text(page)}\n" for page in new))
         elif self._shown is None:
-            self._show(min(self._texts))
+            self._show(min(self._known))
         else:
             self._update_label(self._shown)
 
@@ -55,18 +56,18 @@ class ConvertedPages:
 
     def _show(self, page: int) -> None:
         self._shown = page
-        self.field.SetValue(self._texts[page])
+        self.field.SetValue(self._text(page))
         self.field.SetInsertionPoint(0)
         self._update_label(page)
 
     def _update_label(self, page: int) -> None:
-        place = sorted(self._texts).index(page) + 1
+        place = sorted(self._known).index(page) + 1
         self.label.SetLabel(
             tr(
                 "processing-converted-pages-showing-page",
                 showing=page,
                 position=place,
-                order=len(self._texts),
+                order=len(self._known),
             )
         )
 
@@ -77,7 +78,7 @@ class ConvertedPages:
         self._move(-1)
 
     def _move(self, step: int) -> None:
-        pages = sorted(self._texts)
+        pages = sorted(self._known)
         place = pages.index(self._shown) + step if self._shown is not None else -1
         if not 0 <= place < len(pages):
             wx.Bell()

@@ -17,6 +17,7 @@ settings-delay-between-requests-seconds = &Delay between requests in seconds:
 settings-ai-engine = AI engine
 settings-output-language-choose-or = &Output language (choose one, or type any other):
 settings-new-books-are-told = New books are &told:
+settings-check-stories = C&heck a story beside all the pictures when it is told
 settings-verbosity = &Verbosity:
 settings-concise = Concise
 settings-detailed = Detailed

@@ -51,6 +51,13 @@ You answered: {answer}"""
 one_page = "THE READER'S QUESTION about the attached page ({numbers}): {question}"
 pages = "THE READER'S QUESTION about the attached pages ({numbers}): {question}"
 
+# With check.txt, after all the pages.
+[checking]
+text = """\
+THE TEXT:
+
+{text}"""
+
 # When asking where the characters are, with pictures.txt.
 [looking]
 role = "You look at comic pages and answer with JSON only."

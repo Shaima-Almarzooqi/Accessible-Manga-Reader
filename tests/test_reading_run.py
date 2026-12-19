@@ -1,5 +1,6 @@
 """A run over a book: pauses, cancelling, and answers that are not what was asked."""
 
+import json
 import time
 from collections.abc import Callable
 from typing import Any
@@ -114,6 +115,7 @@ def test_what_was_read_is_in_the_book_on_disk(run: Run, make_book: MakeBook) -> 
         Model(pages(1, 2) + NOTES, pages(3)),
         pages_per_request=2,
         script_style="story",
+        check_stories=False,
         output_language="Dutch",
     )
     saved = library.Book.load(book.workspace)
@@ -144,7 +146,7 @@ def test_a_book_that_is_partly_read_keeps_its_style(run: Run, make_book: MakeBoo
 def test_a_story_goes_on_from_the_page_before(run: Run, make_book: MakeBook) -> None:
     book = make_book("A book", pages=2, read=1, script_style="story")
     model = Model(pages(2))
-    run(book, model)
+    run(book, model, check_stories=False)
     assert "You are a novelist" in model.told
     assert "PREVIOUS ENDING FOR CONTINUITY ONLY" in model.asked[0]
     assert 'A door.\nAnn: "Page 1."' in model.asked[0]
@@ -373,3 +375,68 @@ def test_the_pictures_of_a_page_go_along_where_they_are_taken(
 
     run(book, Looking(pages(1)), provider=provider)
     assert len(sent) == images
+
+
+TOLD = "=== PAGE {n} ===\nAnn opened door {n}."
+EDITOR: dict[str, Any] = {
+    "provider": "anthropic",
+    "anthropic_model": "claude-opus-5-5",
+    "script_style": "story",
+}
+
+
+def told(*numbers: int) -> str:
+    return "\n".join(TOLD.format(n=n) for n in numbers)
+
+
+def change(old: str, new: str) -> str:
+    return json.dumps([{"page": 1, "kind": 1, "old": old, "new": new, "why": ""}])
+
+
+def test_a_story_is_checked_as_a_whole_when_it_is_told(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=3)
+    model = Model(told(1, 2), told(3), change("door 2", "a window"))
+    result = run(book, model, pages_per_request=2, request_delay_seconds=1, **EDITOR)
+    assert "You are the editor of a novel" in model.told
+    assert "Ann opened door 1.\n\nAnn opened door 2.\n\nAnn opened door 3." in model.asked[2]
+    assert all(f"Page {n}:" in model.asked[2] for n in (1, 2, 3))
+    assert library.Book.load(book.workspace).scripts[2] == "Ann opened a window."
+    assert run.said[-2:] == [
+        "Checking the story of pages 1 to 3 beside all the pictures. This can take a few minutes.",
+        "The story is checked, and corrected in 1 place.",
+    ]
+    assert run.paused == 2  # the service counts this request as well
+    assert run.max_tokens == 24_000
+    assert (result.pages_done, result.error) == (3, "")
+
+
+@pytest.mark.parametrize(
+    "chosen",
+    [
+        {"script_style": "panel"},
+        {"check_stories": False},
+        {"anthropic_model": "claude-haiku-5-5"},  # did not make stories better
+    ],
+)
+def test_only_a_story_is_checked_by_a_model_that_can(
+    run: Run, make_book: MakeBook, chosen: dict[str, Any]
+) -> None:
+    run(make_book("A book", pages=1), Model(told(1)), **{**EDITOR, **chosen})
+    assert run.said[-1].startswith("Saved pages 1 to 1.")
+
+
+def test_a_check_that_fails_leaves_the_story_as_it_was(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=1)
+    model = Model(told(1), ApiError("Anthropic is overloaded."))
+    result = run(book, model, **EDITOR)
+    assert run.said[-1] == (
+        "The story could not be checked, and stays as it was told. Anthropic is overloaded."
+    )
+    assert (result.error, book.scripts) == ("", {1: "Ann opened door 1."})
+
+
+def test_who_stops_during_the_check_keeps_the_story(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=1)
+    result = run(book, Model(told(1), CancelledError()), **EDITOR)
+    assert result.cancelled
+    assert library.Book.load(book.workspace).scripts == {1: "Ann opened door 1."}

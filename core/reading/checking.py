@@ -1,0 +1,100 @@
+"""A look at a whole story once it is told, by the model that told it.
+
+While it told, it saw a few pages at a time. With all of them beside the text it finds what
+that could not show: words that went to the wrong person, or somebody who looks different a few
+pages on. It answers with words to replace, so a good sentence stays as it is.
+"""
+
+import re
+from collections.abc import Iterable, Iterator, Sequence
+from typing import Any
+
+from core import diagnostics, library, prompts
+from core.services.errors import ApiError
+from core.texts import tr
+
+# What is checked at once: an issue of a comic, or a chapter of a manga. With its pictures a page
+# is about seven images, and Claude takes no more than 600.
+_PAGES_AT_ONCE = 24
+# In characters. A check mends: an answer that takes away more than this has lost something.
+_MOST_TO_LOSE = 300
+
+_QUOTATION = re.compile('[“"„«「『]([^“”"„«»「」『』]+)[”"“»」』]')
+
+# The words that are there, and what comes instead.
+Change = tuple[str, str]
+
+
+def finished_parts(book: library.Book, pages: Iterable[int]) -> list[Sequence[int]]:
+    """The parts of a book that these pages are in and that are read from start to end."""
+    starts = sorted({(page - 1) // _PAGES_AT_ONCE * _PAGES_AT_ONCE for page in pages})
+    parts = [book.pages[start : start + _PAGES_AT_ONCE] for start in starts]
+    return [part for part in parts if all(page in book.scripts for page in part)]
+
+
+def text_of(book: library.Book, part: Sequence[int]) -> str:
+    return "\n\n".join(book.scripts[page].strip() for page in part)
+
+
+def correct(book: library.Book, part: Sequence[int], answer: str) -> int:
+    """Make the changes in an answer, and return how many that were.
+
+    ApiError when there is no list of changes in it.
+    """
+    asked = prompts.read_list(answer)
+    if asked is None:
+        raise ApiError(tr("reading-check-unreadable"))
+    text = text_of(book, part)
+    # Only where the old words are there once: anywhere else it is a guess what was meant.
+    clear = [change for change in _usable(asked) if text.count(change[0]) == 1]
+    made = 0
+    for old, new in _without_losing_words(text, clear):
+        for page in part:
+            if old in book.scripts[page]:
+                book.scripts[page] = book.scripts[page].replace(old, new)
+                made += 1
+    diagnostics.write("processing", "story checked", asked=len(asked), made=made)
+    return made
+
+
+def _usable(asked: list[Any]) -> Iterator[Change]:
+    """Whatever a model writes can be in the list."""
+    for entry in asked:
+        match entry:
+            case {"old": str(old), "new": str(new)} if old.strip() and old != new:
+                if len(old) - len(new) <= _MOST_TO_LOSE:
+                    yield old, new
+
+
+def _without_losing_words(text: str, changes: list[Change]) -> list[Change]:
+    """Leave out what takes away words that somebody says and brings them back nowhere.
+
+    Gemini 3.8 Flash did so in 2 of 18 checks (19 December 2026), and nobody who listens can
+    know that something was said. Leaving one out can lose the words of another, so it goes on
+    until nothing is lost.
+    """
+    rest = text
+    for old, _new in changes:
+        rest = rest.replace(old, "")
+    while True:
+        back = {word for _old, new in changes for word in _words(new)}
+        kept = [
+            change
+            for change in changes
+            if all(
+                said in rest or _comes_back(said, back) for said in _QUOTATION.findall(change[0])
+            )
+        ]
+        if len(kept) == len(changes):
+            return kept
+        changes = kept
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"\w+", text.lower()))
+
+
+def _comes_back(said: str, back: set[str]) -> bool:
+    """Whether the words are in what is new. Most will do: one that was read wrong may change."""
+    words = _words(said)
+    return len(words - back) <= 0.3 * len(words)

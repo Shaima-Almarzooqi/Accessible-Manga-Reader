@@ -63,6 +63,7 @@ class GeneralPage(wx.Panel):
         self.instructions.SetValue(self._instructions[self._shown_type])
         self.reader_view = self._one_of("reader_view", tr("settings-reader-displays"), READER_VIEWS)
 
+        self._box("check_stories", tr("settings-check-stories"))
         self._box("show_reading_options", tr("settings-show-reading-options-before"))
         self._box("show_panel_labels", tr("settings-show-panel-numbers-positions"))
         self._box("converted_pages_one_page", tr("settings-show-page-at-time"))

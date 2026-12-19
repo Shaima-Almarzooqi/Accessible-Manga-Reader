@@ -12,6 +12,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - The app can be translated: a folder in `locale/` per language.
 - Together as an endpoint preset.
 - Settings says whether new books are told panel by panel or as a story. Each book and series can differ.
+- A story is checked when it is told: the model lays the whole text beside all the pictures and corrects what is
+  wrong, such as words that went to somebody else. With Gemini, Claude and Kimi; Settings turns it off.
 - The list of models says what each is good for, and Fireworks and Together offer those that were tried there.
 
 ### Changed

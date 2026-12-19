@@ -11,6 +11,8 @@
 # unfit:        words in the names of family members that cannot. Only what is certain:
 #               a model left out wrongly is one a reader cannot find.
 # pictures:     the models that take some 30 images in a request, for a service where not all do.
+# editors:      checks a story of its own beside all the pages, see prompts/check.txt. Only who was
+#               tried and made stories better.
 # thinking:     how hard a model should think, where that was tried: its name = low, medium
 #               or high. Any other model does what it does by itself. A service may ignore
 #               a word it does not know, so look at what it spends.
@@ -28,6 +30,7 @@ suggested = [
     "gemini-3.1-flash-lite",
 ]
 families = ["gemini"]
+editors = ["gemini-3.8-flash"]
 unfit = ["embedding", "tts", "image-generation", "audio", "moderation"]
 
 [gemini.retired]
@@ -52,6 +55,7 @@ suggested = [
     "claude-haiku-5-5",
 ]
 families = ["claude"]
+editors = ["claude-opus-5-5", "claude-sonnet-5-5"]
 
 [anthropic.retired]
 "claude-haiku-4-5-20251001" = "claude-haiku-5-5"
@@ -122,6 +126,11 @@ pictures = [
     "stepfun-ai/Step-5",
     "thinkingmachines/Inkling-2-Small",
     "zai-org/GLM-5.3-Flash",
+]
+editors = [
+    "accounts/fireworks/models/kimi-k3p1-pro",
+    "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+    "moonshotai/Kimi-K3.1-Pro",
 ]
 
 [custom.known_for]

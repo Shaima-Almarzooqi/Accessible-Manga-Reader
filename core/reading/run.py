@@ -15,6 +15,7 @@ from core.services.content import build_content
 from core.services.errors import ApiError, CancelledError
 from core.texts import tr
 
+from . import checking
 from .bank import Bank
 from .batches import align_to_batch, make_batches
 
@@ -24,6 +25,8 @@ OnProgress = Callable[[str, int, int], None]
 # What a script of one page may need, so that a batch is never cut off halfway.
 _TOKENS_PER_PAGE = {"concise": 700, "detailed": 1500, "extensive": 3200}
 _TOKENS_FOR_NOTES = 1000
+# Sonnet 5.5 once spent 19,191 on checking ten pages, nearly all of it on reasoning.
+_TOKENS_FOR_CHECKING = 24_000
 
 # How much of the last page goes along, so that a story reads on. Enough for the
 # final moment and who spoke, and no more than that to pay for.
@@ -71,6 +74,14 @@ class _Run:
         # A book that is partly read keeps its style, whatever the settings say.
         self.settings = {**settings, "script_style": book.style or settings["script_style"]}
         self.style: str = self.settings["script_style"]
+        provider = self.settings["provider"]
+        self.model: str = self.settings[f"{provider}_model"]
+        self.cut = catalog.takes_pictures(provider, self.model)
+        self.checks = (
+            self.style == "story"
+            and self.settings["check_stories"]
+            and catalog.can_check(provider, self.model)
+        )
         self.batches = make_batches(pages, max(1, int(self.settings["pages_per_request"])))
         self.total = len(pages)
         self.on_progress = on_progress
@@ -118,12 +129,16 @@ class _Run:
                 self._read_batch(batch)
                 if self.result.error:
                     break
+                if self.checks:
+                    self._check_story(batch)
         except CancelledError:
             self.result.cancelled = True
 
     def _settings_for_client(self) -> dict[str, Any]:
         most_pages = max(1, int(self.settings["pages_per_request"]))
         needed = _TOKENS_PER_PAGE[self.settings["verbosity"]] * most_pages + _TOKENS_FOR_NOTES
+        if self.checks:
+            needed = max(needed, _TOKENS_FOR_CHECKING)
         return {**self.settings, "max_tokens": max(int(self.settings["max_tokens"]), needed)}
 
     # One batch.
@@ -185,14 +200,13 @@ class _Run:
             previous_ending=self._ending_before(pages[0]),
         )
         started = time.time()
-        provider = self.settings["provider"]
         diagnostics.write(
             "processing",
             "batch sent",
             book=self.book.title,
             pages=_span(pages),
-            model=self.settings[f"{provider}_model"],
-            provider=provider,
+            model=self.model,
+            provider=self.settings["provider"],
             script_style=self.style,
             pictures=len(references),
             notes_characters=len(series.names_in_notes(notes)),
@@ -202,7 +216,7 @@ class _Run:
             self._images(pages).values(),
             text,
             references,
-            cut=catalog.takes_pictures(provider, self.settings[f"{provider}_model"]),
+            cut=self.cut,
         )
         answer = self.client.request_scripts(self.system_prompt, content, self.cancel_check)
         scripts, new_notes = prompts.parse_response(answer, self.book.character_notes)
@@ -268,7 +282,33 @@ class _Run:
         diagnostics.write("processing", "late answer kept", pages=pages)
         self._say(tr("reading-pages-came-back-as", pages=pages))
 
-    # The people of the series. A bonus: the reading goes on without it.
+    # The look at the whole afterwards. A bonus: the story is there without it.
+
+    def _check_story(self, batch: list[int]) -> None:
+        for part in checking.finished_parts(self.book, batch):
+            self._pause()
+            self._stop_if_cancelled()
+            self._say(tr("reading-checking-story", first=part[0], last=part[-1]))
+            role, request = prompts.build_check_request(checking.text_of(self.book, part))
+            images = self._images(part)
+            try:
+                content = build_content(images, images.values(), request, cut=self.cut)
+                answer = self.client.request_scripts(role, content, self.cancel_check)
+                self._stop_if_cancelled()
+                corrected = checking.correct(self.book, part, answer)
+                self.book.save()
+            except CancelledError:
+                raise
+            except (ApiError, OSError) as error:
+                diagnostics.failure("processing", "story not checked", error, pages=_span(part))
+                self._say(tr("reading-story-not-checked", error=error))
+                return
+            if corrected:
+                self._say(tr("reading-story-corrected", places=corrected))
+            else:
+                self._say(tr("reading-story-nothing-to-correct"))
+
+    # The people of the series. A bonus as well.
 
     def _learn_people(self, batch: list[int]) -> None:
         """Before the next request, so the rest of the book is read with what this one taught."""

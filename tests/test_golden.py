@@ -32,7 +32,7 @@ def system_prompt(comic_type: str, style: str, verbosity: str, language: str) ->
 
 
 def prompt_files() -> dict[str, str]:
-    """One readable prompt per comic type and style, and the two for other questions."""
+    """One readable prompt per comic type and style, and those for other questions."""
     asked = {
         f"ask-{comic_type}.txt": prompts.build_ask_system_prompt(comic_type, "Dutch")
         for comic_type in COMIC_TYPES
@@ -40,6 +40,7 @@ def prompt_files() -> dict[str, str]:
     return {
         **asked,
         "pictures.txt": "\n\n".join(prompts.build_picture_request("Ann, red hair")),
+        "check.txt": "\n\n".join(prompts.build_check_request("Ann ran.")),
         **{
             f"prompt-{comic_type}-{style}.txt": system_prompt(
                 comic_type, style, "detailed", "English"
