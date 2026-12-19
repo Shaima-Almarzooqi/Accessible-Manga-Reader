@@ -120,10 +120,11 @@ on stories you know first.
 
 Panels, against `books/`:
 
-    python -m quality.run crime gemini-3.8-flash --size 2576 --cut --rounds 3
+    python -m quality.run crime gemini-4-hydrogen --effort medium --size 2576 --cut --rounds 3
         --url https://generativelanguage.googleapis.com/v1beta/openai --key GEMINI_API_KEY
 
-Stories, against `stories/`. The texts come from the app; `quality.judge` judges them:
+Stories, against `stories/`. Have the app tell the pages that a file there names, export each story as text to
+`quality/out/`, and let two judges read them:
 
     python -m quality.judge crime quality/out/*.txt --model claude-opus-5-5 --effort low
 

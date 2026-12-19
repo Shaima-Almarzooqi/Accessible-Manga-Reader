@@ -56,6 +56,7 @@ there, and `self_test.py` checks the packaged app from the inside.
                       the reader shows as a web page and what the PDF is printed from
     core/updating/    releases: what is on GitHub; copies: which kind of copy this is; download; applying
     core/book_view.py the text of a book and the way through it: whole, by page, by panel
+    core/ask.py       a question about a page; core/jobs.py: which book is being read; core/diagnostics.py: the log
     data/             services, models and languages in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
     gui/library/      the main window: window (list and keys), menus (every command once), importing,
@@ -116,8 +117,8 @@ Each in the step that touches its part, or in step 11.
   thread. Not tried on a real one.
 - OpenAI was never tried, for want of credit: not how many images it takes (`pictures` in `data/services.toml`), nor
   how well it reads. OpenRouter still starts with a free model that was not tried either.
-- What Google allows a day without payment is not measured: all tests were paid. Sites report 20 requests a day for
-  Gemini 4 Hydrogen, the default; Google names no number.
+- What Google allows a day without payment is left to readers to find out: all tests were paid. Sites report 20
+  requests a day for Gemini 4 Hydrogen, the default; Google names no number.
 - Google's terms let only paid use into an app that is offered to people in the EEA, Switzerland or the UK. Here every
   reader brings a key of their own; whether that rule means them is not clear.
 - A model at OpenAI's protocol that was not tried (`thinking` in `data/models.toml`) gets no room to think on top of
@@ -128,7 +129,8 @@ Each in the step that touches its part, or in step 11.
 - A picture that is taken out of a character bank stays on disk.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.
-- Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages.
+- Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages, "This
+  book" for a book without a title, a missing key in `core/services/connect.py`, and "and" in `core/exporting/pdf.py`.
 
 ### Improvements
 
