@@ -13,18 +13,12 @@ allowed-confusables = ["’", "–", "，", "！", "？"]
 [tool.ruff.lint.per-file-ignores]
 "core/ask.py" = ["E402", "UP031"]
 "core/diagnostics.py" = ["BLE001", "PTH", "UP031"]
-"core/kokoro.py" = ["B904", "BLE001", "E501", "PTH", "RUF001", "SIM105", "UP031"]
-"core/tts.py" = ["B904", "BLE001", "E731", "PTH", "RUF001", "RUF059", "SIM105", "UP031"]
-"gui/audio_dialog.py" = ["BLE001", "PTH", "UP031"]
-"gui/speech_window.py" = ["BLE001", "RUF046", "SIM105", "UP031"]
 "self_test.py" = ["BLE001"]
 "tests/helpers.py" = ["PTH"]
 "tests/test_appicon.py" = ["PTH"]
 "tests/test_ask.py" = ["PTH", "UP031"]
 "tests/test_diagnostics.py" = ["B017", "PTH", "UP031"]
 "tests/test_keys.py" = ["RUF015"]
-"tests/test_kokoro.py" = ["PTH", "SIM115", "UP031"]
-"tests/test_tts.py" = ["PTH", "RUF059", "SIM115", "UP031"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -36,20 +30,12 @@ files = ["core", "gui", "quality", "main.py", "check.py", "self_test.py", "tests
 module = [
     "core.ask",
     "core.diagnostics",
-    "core.kokoro",
-    "core.tts",
-    "gui.audio_dialog",
-    "gui.export_menu",
-    "gui.speech_window",
     "tests.helpers",
     "tests.test_appicon",
     "tests.test_ask",
     "tests.test_diagnostics",
     "tests.test_jobs",
     "tests.test_keys",
-    "tests.test_kokoro",
-    "tests.test_speech_window",
-    "tests.test_tts",
 ]
 ignore_errors = true
 

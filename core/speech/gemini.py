@@ -47,6 +47,7 @@ class _SpeakingClient(GeminiClient):
             for part in (candidate.get("content") or {}).get("parts") or []:
                 if sound := (part.get("inlineData") or {}).get("data"):
                     return sound, False
+        super().read_answer(data)  # tells when Google refuses, and asking again is no use
         # It writes instead of speaking now and then, says Google, and speaks when asked again.
         raise TryAgainError(tr("speech-gemini-sent-words-back"))
 
@@ -80,4 +81,7 @@ class GeminiVoice(Voice):
         return Sound(base64.b64decode(answer), _RATE)
 
     def sample(self) -> Sound:
+        for client in self.client.clients:
+            # The reader is waiting for it, and can ask again.
+            client.patience = Patience(attempts=1)
         return self.speak(tr("speech-how-i-sound-street"), lambda: False)

@@ -12,7 +12,9 @@ def lines_to_read(
 ) -> list[str]:
     """Without the pages that were never read by a model, and usually without page numbers: in a
     recording there is nothing to jump to, so they only interrupt."""
-    ready = [page for page in (pages or book.pages) if book.text_of(page).strip()]
+    ready = [
+        page for page in (book.pages if pages is None else pages) if book.text_of(page).strip()
+    ]
     if not ready:
         return []
     return [

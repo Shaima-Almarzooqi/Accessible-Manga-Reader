@@ -12,7 +12,7 @@ from core.reading import ProcessResult
 from core.services import api_keys
 from core.texts import tr
 from gui import appicon, busy, keys
-from gui.bases import WorkWindow
+from gui.bases import WorkWindow, post
 from gui.fields import button
 from gui.messages import ask, tell
 
@@ -85,14 +85,14 @@ class ProcessingWindow(WorkWindow):
             result = reading.process_book(
                 self.book,
                 settings,
-                on_progress=lambda *progress: self._post(self._on_progress, *progress),
+                on_progress=lambda *progress: post(self, self._on_progress, *progress),
                 cancel_check=self._stop.is_set,
                 pages=pages,
             )
         except Exception as error:  # noqa: BLE001 the window would wait for this thread for ever
             diagnostics.failure("processing", "run ended", error)
             result = ProcessResult(error=tr("common-unexpected-error", error=error))
-        self._post(self._on_end, result)
+        post(self, self._on_end, result)
 
     # In the window.
 
@@ -157,9 +157,9 @@ class ProcessingWindow(WorkWindow):
         self.cancel_button.SetLabel(tr("processing-close-now"))
 
     def _shut(self, read_now: bool) -> None:
-        if self._closed:
+        if self.closed:
             return
-        self._closed = True
+        self.closed = True
         self._stop.set()
         jobs.registry.finish(self.book)
         self.on_closed(read_now)

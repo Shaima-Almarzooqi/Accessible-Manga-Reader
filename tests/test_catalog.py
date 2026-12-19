@@ -5,7 +5,7 @@ A model is added, moved or retired in the file alone; these hold whatever is in 
 
 import pytest
 
-from core import app_settings, tts
+from core import app_settings
 from core.services import catalog, connect
 
 SERVICES = list(catalog.SERVICES)
@@ -43,7 +43,7 @@ def test_what_was_tried_is_told_in_words_a_service_knows(service: str) -> None:
     ("offered", "retired"),
     [
         *((models.suggested, models.retired) for models in MODELS.values()),
-        ([name for name, _label in tts.TTS_MODELS], catalog.SPEECH.retired),
+        (catalog.SPEECH.suggested, catalog.SPEECH.retired),
     ],
 )
 def test_a_retired_model_is_gone_and_leads_to_one_that_is_offered(
@@ -66,7 +66,7 @@ def test_a_service_of_your_own_is_called_by_its_address(address: str, name: str)
 
 
 def test_the_voice_model_of_a_new_reader_is_one_that_is_offered() -> None:
-    assert catalog.SPEECH.default == tts.DEFAULT_TTS_MODEL
+    assert catalog.SPEECH.default in catalog.SPEECH.suggested
 
 
 def test_what_a_model_is_known_for_is_shown_and_never_saved() -> None:

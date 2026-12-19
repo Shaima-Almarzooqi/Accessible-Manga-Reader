@@ -16,16 +16,10 @@ audio-kokoro-model-voice-files = Kokoro model and voice files are ready
 audio-page = page { $first }
 audio-pages = pages { $first }-{ $last }
 audio-nothing-processed-range-yet = Nothing processed in that range yet.
-audio-about-minutes =
-    about { $rounded } { $rounded ->
-        [one] minute
-       *[other] minutes
-    }
-audio-about-hours = about { $minutes } hours
 audio-audio-kokoro-generates-on =
-    That is { $length } of audio. Kokoro generates it on this computer.
+    That is about { $length } of audio. Kokoro generates it on this computer.
 audio-audio-gemini-generates-through =
-    That is { $length } of audio. Gemini generates it through the API.
+    That is about { $length } of audio. Gemini generates it through the API.
 audio-kokoro-model-voice-files-required =
     The Kokoro model and voice files are required before a sample or MP3 can be generated. This one download installs every Kokoro voice listed here and is about { $size_mb } MB. Download it now?
 audio-kokoro-model-voice-files-title = Kokoro model and voice files

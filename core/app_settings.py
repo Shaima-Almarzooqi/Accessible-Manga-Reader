@@ -48,7 +48,6 @@ class Settings(TypedDict):
     tts_voice: str
     say_page_numbers: bool
     kokoro_language: str
-    kokoro_voice: str
     kokoro_voice_by_language: dict[str, str]
 
     check_updates_on_start: bool
@@ -89,7 +88,6 @@ DEFAULTS: Settings = {
     "tts_voice": "Kore",
     "say_page_numbers": False,
     "kokoro_language": "en-us",
-    "kokoro_voice": "af_heart",
     "kokoro_voice_by_language": {},
     "check_updates_on_start": True,
     "include_beta_updates": True,

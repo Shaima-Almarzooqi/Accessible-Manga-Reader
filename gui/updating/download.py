@@ -7,7 +7,7 @@ import wx
 from core import diagnostics, updating
 from core.texts import tr
 from core.updating import Asset, Kind, Update
-from gui.bases import LogWindow
+from gui.bases import LogWindow, post
 
 
 class UpdateDownloadWindow(LogWindow):
@@ -33,22 +33,22 @@ class UpdateDownloadWindow(LogWindow):
         try:
             path = updating.download(
                 self.asset,
-                on_progress=lambda percent: self._post(self._progress, percent),
+                on_progress=lambda percent: post(self, self._progress, percent),
                 cancelled=self._cancel.is_set,
             )
             if path is None:
-                self._post(self._say, tr("update-cancelled-nothing-was-changed"))
-                self._post(self._done)
+                post(self, self._say, tr("update-cancelled-nothing-was-changed"))
+                post(self, self._done)
                 return
-            self._post(self._say, tr("update-download-finished-installing"))
+            post(self, self._say, tr("update-download-finished-installing"))
             updating.apply(self.kind, path)
         except Exception as error:  # noqa: BLE001 whatever it was, the reader has to hear it
             diagnostics.failure("updates", "not installed", error)
-            self._post(self._say, tr("update-could-not-install-update", error=error))
-            self._post(self._say, tr("update-nothing-was-changed-so"))
-            self._post(self._done)
+            post(self, self._say, tr("update-could-not-install-update", error=error))
+            post(self, self._say, tr("update-nothing-was-changed-so"))
+            post(self, self._done)
             return
-        self._post(self._hand_over)
+        post(self, self._hand_over)
 
     # In the window.
 
@@ -66,7 +66,7 @@ class UpdateDownloadWindow(LogWindow):
 
     def _quit(self) -> None:
         app_window = self.GetParent()
-        self._shut()
+        self.shut()
         if app_window:
             app_window.Close(True)
 
@@ -76,4 +76,4 @@ class UpdateDownloadWindow(LogWindow):
 
     def _on_close(self, _event: wx.CloseEvent) -> None:
         self._cancel.set()
-        self._shut()
+        self.shut()

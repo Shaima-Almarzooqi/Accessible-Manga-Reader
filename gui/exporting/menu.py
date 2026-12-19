@@ -9,7 +9,7 @@ from core.app_settings import Settings
 from core.library import Book
 from core.texts import tr
 from gui.commands import Command, append
-from gui.export_menu import save_book_as_audio
+from gui.speech import save_as_audio
 
 from .saving import FORMATS, save_as
 
@@ -35,7 +35,7 @@ def export_menu(
     ]
     audio = Command(
         tr("export-audio-mp3"),
-        partial(with_the_book, save_book_as_audio),
+        partial(with_the_book, save_as_audio),
         explained=tr("export-read-book-aloud-save"),
     )
     menu = wx.Menu()

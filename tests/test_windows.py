@@ -5,6 +5,7 @@ import importlib
 import inspect
 import pkgutil
 from collections.abc import Callable, Iterable
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -12,21 +13,22 @@ import wx
 
 import gui
 from core import app_settings, series
+from core.speech import Choice
 from core.updating import Asset, Kind, Update
 from gui import (
     ask_dialog,
-    audio_dialog,
     contact_dialog,
     html_view,
     reading_options,
     reprocess_dialog,
-    speech_window,
 )
 from gui import bank as bank_windows
 from gui.library import MainFrame
 from gui.processing import ProcessingWindow
 from gui.reader import ReaderFrame
 from gui.settings import SettingsDialog
+from gui.speech.options import AudioOptionsDialog
+from gui.speech.recording import RecordingWindow
 from gui.updating.dialog import UpdateDialog
 from gui.updating.download import UpdateDownloadWindow
 
@@ -48,9 +50,7 @@ def bank() -> series.Series:
 # How to open each window, given a book and the settings.
 WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
     "AskDialog": lambda book, settings: ask_dialog.AskDialog(None, book, settings, 1),
-    "AudioOptionsDialog": lambda book, settings: audio_dialog.AudioOptionsDialog(
-        None, book, settings
-    ),
+    "AudioOptionsDialog": lambda book, settings: AudioOptionsDialog(None, book, settings),
     "PicturesDialog": lambda book, settings: bank_windows.PicturesDialog(None, bank(), "Ann"),
     "CharactersDialog": lambda book, settings: bank_windows.CharactersDialog(None, SERIES),
     "ChooseSeriesDialog": lambda book, settings: bank_windows.ChooseSeriesDialog(None, SERIES),
@@ -71,8 +71,8 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
     ),
     "ReprocessDialog": lambda book, settings: reprocess_dialog.ReprocessDialog(None, book, 1),
     "SettingsDialog": lambda book, settings: SettingsDialog(None, settings),
-    "AudioExportWindow": lambda book, settings: speech_window.AudioExportWindow(
-        None, book, settings, "book.mp3"
+    "RecordingWindow": lambda book, settings: RecordingWindow(
+        None, book, settings, Choice("kokoro", "en-us", "af_heart", "", False), [], Path("book.mp3")
     ),
 }
 

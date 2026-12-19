@@ -6,9 +6,10 @@ from typing import Any
 
 import pytest
 
-from core import ask, tts
+from core import ask
 from core.exporting import web
 from core.library import Book
+from core.speech import lines_to_read
 
 from .conftest import MakeBook
 
@@ -99,7 +100,7 @@ def test_old_text_goes_wherever_the_book_goes(tmp_path: Path) -> None:
     book = Book(tmp_path, title="A", page_count=1, scripts={1: "Panel 1 (top): A door."})
     book.start_over()
     assert "A door." in web.build(book, labels=True, language="English")
-    assert "A door." in "\n".join(tts.book_text(book))
+    assert "A door." in "\n".join(lines_to_read(book, labels=True))
     asked = ask.build_ask_content(book, [1], "What?")
     assert "A door." in "\n".join(block.get("text", "") for block in asked)
 

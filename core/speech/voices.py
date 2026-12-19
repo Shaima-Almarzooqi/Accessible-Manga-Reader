@@ -5,6 +5,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
+from core.app_settings import Settings
 from core.texts import tr
 
 from .audio import Sound
@@ -46,18 +47,16 @@ class Choice:
     model: str  # of Gemini
     page_numbers: bool
 
-    def remember(self, settings: dict[str, Any]) -> None:
+    def remember(self, settings: Settings) -> None:
         """Proposed again for the next book. Kokoro has a voice for every language."""
-        settings |= {"tts_engine": self.engine, "say_page_numbers": self.page_numbers}
+        settings["tts_engine"] = self.engine
+        settings["say_page_numbers"] = self.page_numbers
         if self.engine == "gemini":
-            settings |= {"tts_voice": self.voice, "tts_model": self.model}
-            return
-        voices = settings["kokoro_voice_by_language"] | {self.language: self.voice}
-        settings |= {
-            "kokoro_language": self.language,
-            "kokoro_voice": self.voice,
-            "kokoro_voice_by_language": voices,
-        }
+            settings["tts_voice"] = self.voice
+            settings["tts_model"] = self.model
+        else:
+            settings["kokoro_language"] = self.language
+            settings["kokoro_voice_by_language"][self.language] = self.voice
 
 
 def chosen_voice(

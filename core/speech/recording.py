@@ -63,14 +63,15 @@ def record(
 
 
 def _result(task: "Future[Sound]", stopped: Stopped) -> Sound | None:
-    """None when the reader stopped it. Looks for that all the time: a piece takes minutes."""
-    while not stopped():
-        if wait([task], timeout=0.2).done:
-            try:
-                return task.result()
-            except CancelledError:
-                return None
-    return None
+    """None when the reader stopped it before this piece was done. Looks for that all the time,
+    because a piece takes minutes."""
+    while not wait([task], timeout=0.2).done:
+        if stopped():
+            return None
+    try:
+        return task.result()
+    except CancelledError:
+        return None
 
 
 def _beside(path: Path) -> Path:

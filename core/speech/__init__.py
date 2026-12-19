@@ -2,6 +2,7 @@
 
 from .audio import Sound
 from .recording import Progress, record
+from .samples import make_sample, sample_file
 from .text import lines_to_read
 from .voices import Choice, SpeechError, Voice, chosen_voice
 
@@ -13,5 +14,7 @@ __all__ = [
     "Voice",
     "chosen_voice",
     "lines_to_read",
+    "make_sample",
     "record",
+    "sample_file",
 ]

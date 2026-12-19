@@ -45,9 +45,9 @@ def _pdf() -> str:
 
 def _kokoro() -> str:
     """The speech library with its language files, without the model itself."""
-    from core import kokoro
+    from core.speech import kokoro
 
-    return str(kokoro.runtime_self_test())
+    return str(kokoro.self_test())
 
 
 CHECKS: dict[str, Callable[[], str]] = {"start": _start, "pdf": _pdf, "kokoro": _kokoro}

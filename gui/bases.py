@@ -14,6 +14,8 @@ class Dialog(wx.Dialog):
     """Escape presses the button set with SetEscapeId. Enter and Space press the one the
     reader is on, and only Tab moves between controls."""
 
+    closed = False
+
     def __init__(self, parent: wx.Window | None, **options: Any) -> None:
         super().__init__(parent, **options)
         self.Bind(wx.EVT_CHAR_HOOK, self.on_char_hook)
@@ -27,6 +29,10 @@ class Dialog(wx.Dialog):
             or keys.consume_arrow_navigation(event, focus)
         ):
             event.Skip()
+
+    def EndModal(self, code: int) -> None:
+        self.closed = True
+        super().EndModal(code)
 
     def lay_out(
         self,
@@ -62,16 +68,22 @@ class Dialog(wx.Dialog):
 class WorkWindow(wx.Frame):
     """Shows what a thread is doing. It can be closed while the thread goes on."""
 
-    _closed = False
+    closed = False
 
-    def _post(self, function: Callable[..., object], *args: object) -> None:
-        """Call a function of the window from the thread, unless it is gone by then."""
+    def shut(self) -> None:
+        self.closed = True
+        self.Destroy()
 
-        def if_still_there() -> None:
-            if self and not self._closed:
-                function(*args)
 
-        wx.CallAfter(if_still_there)
+def post(window: Dialog | WorkWindow, function: Callable[..., object], *args: object) -> None:
+    """Call a function of a window from a thread, unless the window is gone by then. closed
+    tells: wxWidgets only takes a window away when it has nothing else to do."""
+
+    def if_still_there() -> None:
+        if window and not window.closed:
+            function(*args)
+
+    wx.CallAfter(if_still_there)
 
 
 class LogWindow(WorkWindow):
@@ -120,22 +132,17 @@ class LogWindow(WorkWindow):
     def _done(self) -> None:
         self._finished = True
         self.button.SetLabel(tr("common-close-button"))
-        self.button.Enable(True)
         self.button.SetFocus()
 
     def stop_or_close(self) -> None:
         if self._finished:
-            self._shut()
+            self.shut()
         else:
             self._stop()
 
     def _stop(self) -> None:
         """The reader wants it to stop. _done follows when it has."""
         raise NotImplementedError
-
-    def _shut(self) -> None:
-        self._closed = True
-        self.Destroy()
 
     def _on_char_hook(self, event: wx.KeyEvent) -> None:
         focus = wx.Window.FindFocus()
