@@ -21,6 +21,7 @@ from PIL import Image
 
 from core import app_settings, reading
 from core.library import Book
+from core.services import catalog
 from quality.score import plain, spoken_lines
 
 HERE = Path(__file__).parent
@@ -86,9 +87,18 @@ def main() -> None:
     parser.add_argument("--style", default="panel", choices=["panel", "story"])
     parser.add_argument("--per", type=int, default=4, help="pages in a request")
     parser.add_argument("--rounds", type=int, default=1)
+    parser.add_argument("--effort", default="", help="low, medium, high; default: the app's own")
+    parser.add_argument("--cut", action="store_true", help="with the pictures, for a new model")
+    parser.add_argument("--check", action="store_true", help="let it check its story, if it may")
     parser.add_argument("--note", default="", help="for the name of the file")
     chosen = parser.parse_args()
 
+    # As if data/models.toml said so. It does once this was measured.
+    models = catalog.SERVICES[chosen.service].models
+    if chosen.effort:
+        models.thinking[chosen.model] = chosen.effort
+    if chosen.cut:
+        models.pictures.append(chosen.model)
     story = load_story(chosen.story)
     out = HERE / "out"
     pages = out / "pages" / chosen.story
@@ -103,13 +113,15 @@ def main() -> None:
         "script_style": chosen.style,
         "pages_per_request": chosen.per,
         "request_delay_seconds": 0.0,
+        "check_stories": chosen.check,
     }
     with ThreadPoolExecutor(chosen.rounds) as pool:
         books = pool.map(lambda _round: read_book(story, pages, settings), range(chosen.rounds))
         for number, book in enumerate(books, 1):
             text = "\n\n".join(book.text_of(page) for page in book.pages)
             parts = [chosen.story, chosen.model.rsplit("/", maxsplit=1)[-1], chosen.style]
-            name = "_".join([*parts, f"{chosen.per}{chosen.note}", str(number)])
+            kind = "-".join(filter(None, [str(chosen.per), chosen.effort, chosen.note]))
+            name = "_".join([*parts, kind, str(number)])
             (out / f"{name}.txt").write_text(text, encoding="utf-8")
             if chosen.style == "panel":
                 right, mistakes = speakers(text, story)
