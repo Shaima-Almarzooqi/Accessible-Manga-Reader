@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from core.cutting import is_a_strip
 from core.texts import tr
 
 from .images import pages_of
@@ -16,7 +17,6 @@ from .images import pages_of
 LONGEST = 2576
 # A strip to scroll through is kept this wide instead, however long it is.
 STRIP_WIDTH = 1200
-_A_STRIP = 3  # times as high as it is wide
 _QUALITY = 92
 
 # Called with how many pages are done, and how many there are.
@@ -82,10 +82,7 @@ def _on_white(image: Image.Image) -> Image.Image:
 
 def _smaller(image: Image.Image) -> Image.Image:
     """No larger than a model looks at. More only costs more."""
-    if image.height >= _A_STRIP * image.width:
-        scale = STRIP_WIDTH / image.width
-    else:
-        scale = LONGEST / max(image.size)
+    scale = STRIP_WIDTH / image.width if is_a_strip(image) else LONGEST / max(image.size)
     if scale >= 1:
         return image
     width, height = (max(1, round(side * scale)) for side in image.size)

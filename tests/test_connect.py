@@ -183,6 +183,6 @@ def test_a_picture_is_sent_as_what_it_is(tmp_path: Path, kind: str) -> None:
     """Whatever it is called: Claude refuses a whole request for one that is not what it says."""
     picture = tmp_path / "from the reader.jpg"
     Image.new("RGB", (4, 4)).save(picture, kind)
-    said, data = read_image(str(picture))
+    said, data = read_image({"type": "image", "path": str(picture)})
     assert said == f"image/{kind.lower()}"
     assert base64.b64decode(data) == picture.read_bytes()

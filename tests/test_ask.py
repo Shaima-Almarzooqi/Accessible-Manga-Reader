@@ -11,12 +11,12 @@ from tests.internet import Internet, refusal
 
 
 class TestAskFeature(WorkspaceTestCase):
-    def _book(self):
+    def _book(self, pages=3):
         book = library.Book(self.workspace)
         book.title = "Ask Book"
         pages_dir = os.path.join(self.workspace, "pages")
         os.makedirs(pages_dir, exist_ok=True)
-        for i in (1, 2, 3):
+        for i in range(1, pages + 1):
             make_test_image().save(os.path.join(pages_dir, "%04d.jpg" % i), "JPEG")
         book.detect_page_count()
         book.scripts = {1: "Panel 1 (top right): A door.", 2: "Panel 1 (top right): A key."}
@@ -51,7 +51,7 @@ class TestAskFeature(WorkspaceTestCase):
         original = connect.create_client
         connect.create_client = lambda settings, patience: fake
         try:
-            book = self._book()
+            book = self._book(pages=29)
             settings = dict(app_settings.DEFAULTS)
             settings["gemini_api_keys"] = ["k"]
             answer = ask.ask_question(book, settings, "Whose door?", list(range(1, 30)))

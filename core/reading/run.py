@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from core import diagnostics, library, prompts, series
-from core.services import connect
+from core.services import catalog, connect
 from core.services.content import build_content
 from core.services.errors import ApiError, CancelledError
 from core.texts import tr
@@ -197,7 +197,13 @@ class _Run:
             pictures=len(references),
             notes_characters=len(series.names_in_notes(notes)),
         )
-        content = build_content(pages, self._images(pages).values(), text, references)
+        content = build_content(
+            pages,
+            self._images(pages).values(),
+            text,
+            references,
+            cut=catalog.takes_pictures(provider, self.settings["custom_base_url"]),
+        )
         answer = self.client.request_scripts(self.system_prompt, content, self.cancel_check)
         scripts, new_notes = prompts.parse_response(answer, self.book.character_notes)
         diagnostics.write(

@@ -7,7 +7,7 @@ as context so names and prior events resolve correctly.
 """
 
 from . import prompts
-from .services import connect
+from .services import catalog, connect
 from .services.client import Patience
 from .services.content import build_content
 
@@ -18,7 +18,7 @@ MAX_ASK_PAGES = 10
 PATIENCE = Patience(attempts=2, first_wait=4.0)
 
 
-def build_ask_content(book, page_numbers, question, history=None):
+def build_ask_content(book, page_numbers, question, history=None, cut=False):
     """The pages, and then the question about them."""
     text = prompts.build_question(
         page_numbers,
@@ -28,7 +28,7 @@ def build_ask_content(book, page_numbers, question, history=None):
         history or [],
     )
     image_paths = [book.page_image_path(number) for number in page_numbers]
-    return build_content(page_numbers, image_paths, text)
+    return build_content(page_numbers, image_paths, text, cut=cut)
 
 
 def ask_question(book, settings, question, page_numbers, history=None, cancel_check=None):
@@ -41,7 +41,8 @@ def ask_question(book, settings, question, page_numbers, history=None, cancel_ch
     system_prompt = prompts.build_ask_system_prompt(
         settings["comic_type"], settings["output_language"]
     )
-    content = build_ask_content(book, page_numbers, question, history)
+    cut = catalog.takes_pictures(settings["provider"], settings["custom_base_url"])
+    content = build_ask_content(book, page_numbers, question, history, cut)
     return client.request_scripts(system_prompt, content, cancel_check=cancel_check).strip()
 
 

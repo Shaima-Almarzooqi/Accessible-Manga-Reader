@@ -51,6 +51,6 @@ class AnthropicClient(ServiceClient):
 def _part(block: Block) -> dict[str, Any]:
     if block["type"] == "text":
         return {"type": "text", "text": block["text"]}
-    kind, data = read_image(block["path"])
+    kind, data = read_image(block)
     source = {"type": "base64", "media_type": kind, "data": data}
     return {"type": "image", "source": source}

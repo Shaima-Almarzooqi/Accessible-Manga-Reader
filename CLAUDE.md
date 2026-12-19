@@ -39,6 +39,7 @@ there, and `self_test.py` checks the packaged app from the inside.
     core/app_settings.py   what the reader chose: a TypedDict with its defaults
     core/key_store.py      API keys
     core/data.py           reads data/
+    core/cutting.py        where the pictures on a page are
     core/texts.py          tr("key", name=value), from locale/
     core/languages.py      language tags and reading direction
     core/services/    catalog: what data/ says; client: the one request loop; gemini, anthropic, openai:
@@ -102,7 +103,9 @@ Each in the step that touches its part, or in step 10.
 - The model that mixes people up also picks their reference picture, and the first one is never replaced.
 - The prompt has the model use the reader's names before the story reveals them: a spoiler.
 - The western prompt says such comics are mostly in colour.
-- A webtoon strip is kept readable, but goes to a model as one long image, which the service shrinks again.
+- A webtoon strip goes to a model in pieces, but whole to a service that takes few images, which shrinks it to a
+  thread. Not tried on a real one.
+- Which services take many images is only tried with Claude and Together (`pictures` in `data/services.toml`).
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
   `rmtree` in `core/export.py` ignores that.
 - Only Gemini and Claude have room to reason on top of the script; elsewhere a model can spend everything on
@@ -130,12 +133,11 @@ By expected gain. Measure each with `quality/`.
 4. The short prompt, 135 words instead of 3,034, after its spoiler is gone.
 5. Ask a second time who speaks, with the whole scene in view, and mark where the answers differ.
 6. Compare panels and balloons with the page before accepting a script.
-7. Send the original image, a long strip in overlapping pieces.
-8. Test in Settings whether a model can see.
-9. Prompt caching, batch requests, and what a book cost.
-10. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
-11. Choose pages before the first run, to skip adverts and spoilers.
-12. EPUB and CBR as input, if readers ask.
+7. Test in Settings whether a model can see.
+8. Prompt caching, batch requests, and what a book cost.
+9. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
+10. Choose pages before the first run, to skip adverts and spoilers.
+11. EPUB and CBR as input, if readers ask.
 
 ## Upstream
 

@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 import pytest
+from PIL import Image
 
 from core import app_settings, library, reading
 from core.services import connect
@@ -352,3 +353,23 @@ def test_text_is_not_lost_when_reading_again_fails(run: Run, make_book: MakeBook
     assert saved.unprocessed_pages() == [2, 3]
     run(book, Model(pages(2), pages(3)), pages_per_request=1)
     assert (book.is_complete(), book.old_scripts) == (True, {})
+
+
+@pytest.mark.parametrize(("provider", "images"), [("anthropic", 4), ("openrouter", 1)])
+def test_the_pictures_of_a_page_go_along_where_they_are_taken(
+    run: Run, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch, provider: str, images: int
+) -> None:
+    book = make_book("A book", pages=1)
+    page = Image.new("RGB", (900, 1200), "white")
+    for top in (20, 420, 820):
+        page.paste("black", (20, top, 880, top + 360))
+    page.save(book.page_image_path(1), "JPEG")
+    sent: list[Any] = []
+
+    class Looking(Model):
+        def request_scripts(self, system: str, content: list[Any], cancel_check: Any = None) -> str:
+            sent.extend(block for block in content if block["type"] == "image")
+            return super().request_scripts(system, content, cancel_check)
+
+    run(book, Looking(pages(1)), provider=provider)
+    assert len(sent) == images

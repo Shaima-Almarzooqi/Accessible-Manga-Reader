@@ -25,6 +25,9 @@ now = "Produce the {result} now."
 # reference pictures as if they were pages.
 [images]
 page = "Page {number}:"
+# The pages small, and then what is on them. Without "no extra pages" a model may count them.
+pictures = "Page {number} once more, cut into its pictures. Look here for who speaks, what people do and what they hold. These are no extra pages and stand in no order: the page above shows the order."
+strip = "Page {number}, in {count} pieces from top to bottom, each with a bit of the one before:"
 references = "REFERENCE PICTURES. The next {count} images are pictures of individual characters, not pages. Do not describe them. Use them to recognise who is who on the pages that follow."
 person = "This is {name}:"
 person_described = "This is {name} ({description}):"

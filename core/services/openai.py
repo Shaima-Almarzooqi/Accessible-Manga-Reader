@@ -96,5 +96,5 @@ def _asks_too_much_at_once(explanation: str) -> bool:
 def _part(block: Block) -> dict[str, Any]:
     if block["type"] == "text":
         return {"type": "text", "text": block["text"]}
-    kind, data = read_image(block["path"])
+    kind, data = read_image(block)
     return {"type": "image_url", "image_url": {"url": f"data:{kind};base64,{data}"}}

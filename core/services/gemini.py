@@ -172,5 +172,5 @@ def _dicts(entries: Any) -> list[dict[str, Any]]:
 def _part(block: Block) -> dict[str, Any]:
     if block["type"] == "text":
         return {"text": block["text"]}
-    kind, data = read_image(block["path"])
+    kind, data = read_image(block)
     return {"inline_data": {"mime_type": kind, "data": data}}

@@ -46,6 +46,7 @@ class Address:
     name: str
     url: str
     key_variable: str = ""
+    pictures: bool = False
 
 
 @dataclass(frozen=True)
@@ -57,6 +58,7 @@ class Service:
     address: str
     models: Models
     addresses: tuple[Address, ...] = ()
+    pictures: bool = False
 
     @property
     def needs_address(self) -> bool:
@@ -81,15 +83,26 @@ SERVICES = {name: _service(name, entry) for name, entry in data.load("services")
 SPEECH = _MODELS["speech"]
 
 
+def _address(service: str, url: str) -> Address | None:
+    """The entry for an address. The whole host has to match, so that a lookalike never gets
+    somebody's key."""
+    host = urlsplit(url).hostname
+    known = SERVICES[service].addresses
+    return next((each for each in known if urlsplit(each.url).hostname == host), None)
+
+
 def key_variable(service: str, url: str = "") -> str:
     """The environment variable that holds the key for a service, or for its address."""
-    chosen = SERVICES[service]
-    host = urlsplit(url).hostname
-    for address in chosen.addresses:
-        # The whole host has to match, so a lookalike never gets somebody's key.
-        if address.key_variable and urlsplit(address.url).hostname == host:
-            return address.key_variable
-    return chosen.key_variable
+    address = _address(service, url)
+    return (
+        address.key_variable if address and address.key_variable else SERVICES[service].key_variable
+    )
+
+
+def takes_pictures(service: str, url: str = "") -> bool:
+    """Whether a page can go there with its pictures cut out: that is many images at once."""
+    address = _address(service, url)
+    return SERVICES[service].pictures or bool(address and address.pictures)
 
 
 def name(service: str, url: str = "") -> str:
