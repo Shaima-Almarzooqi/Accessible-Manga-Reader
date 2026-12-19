@@ -1,7 +1,6 @@
 """Asks where to save a book, and saves it there."""
 
 from dataclasses import dataclass
-from pathlib import Path
 
 import wx
 
@@ -9,7 +8,7 @@ from core import exporting
 from core.app_settings import Settings
 from core.library import Book
 from core.texts import tr
-from gui.file_types import file_type
+from gui.file_types import ask_where
 from gui.messages import complain, tell
 
 
@@ -35,23 +34,6 @@ FORMATS = {
     ),
     ".pdf": Format("PDF", tr("export-pdf"), tr("export-pdf-files")),
 }
-
-
-def ask_where(parent: wx.Window, question: str, name: str, files: str) -> Path | None:
-    """name is what is proposed, with the ending that the file always gets."""
-    ending = Path(name).suffix
-    dialog = wx.FileDialog(
-        parent,
-        question,
-        defaultFile=name,
-        wildcard=file_type(files, ending[1:]),
-        style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
-    )
-    chosen = dialog.GetPath() if dialog.ShowModal() == wx.ID_OK else ""
-    dialog.Destroy()
-    if not chosen:
-        return None
-    return Path(chosen if chosen.lower().endswith(ending) else chosen + ending)
 
 
 def save_as(parent: wx.Window, book: Book, settings: Settings, ending: str) -> None:

@@ -4,8 +4,6 @@ There a screen reader has its keys for the web: H for the next heading, 2 for th
 3 for the next panel. Windows always has a web view: the one of Edge, or else its own old one.
 """
 
-from pathlib import Path
-
 import wx
 import wx.html2
 
@@ -13,7 +11,7 @@ from core.texts import tr
 
 from . import appicon, keys
 from .fields import button
-from .file_types import file_type
+from .file_types import ask_where
 from .messages import complain, tell
 
 
@@ -57,15 +55,8 @@ class HtmlViewFrame(wx.Frame):
 
     def save(self) -> None:
         title = tr("document-save-as-html-title")
-        dialog = wx.FileDialog(
-            self,
-            tr("document-save-as-html-file"),
-            defaultFile=self.file_name,
-            wildcard=file_type(tr("common-html-files"), "html"),
-            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
-        )
-        target = Path(dialog.GetPath()) if dialog.ShowModal() == wx.ID_OK else None
-        dialog.Destroy()
+        question = tr("document-save-as-html-file")
+        target = ask_where(self, question, self.file_name, tr("common-html-files"))
         if not target:
             return
         try:

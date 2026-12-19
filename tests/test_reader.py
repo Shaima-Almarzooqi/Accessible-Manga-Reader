@@ -14,7 +14,7 @@ from gui import html_view
 from gui.ask_dialog import AskDialog
 from gui.processing import window as processing_window
 from gui.reader import ReaderFrame
-from gui.reprocess_dialog import A_RANGE, THE_WHOLE_BOOK, ReprocessDialog
+from gui.reprocess_dialog import ReprocessDialog
 
 from .conftest import (
     Keep,
@@ -25,10 +25,14 @@ from .conftest import (
     choose,
     click,
     command,
+    find,
     inside,
     items_in_the_bar,
     let_closed_windows_go,
 )
+
+# Places in the choice of pages to reprocess.
+A_RANGE, THE_WHOLE_BOOK = 1, 2
 
 OpenReader = Callable[..., Any]
 
@@ -354,8 +358,8 @@ def reprocess(monkeypatch: pytest.MonkeyPatch) -> Callable[..., list[int]]:
 
     def answer(scope: int, pages: list[int], result: int = wx.ID_OK) -> list[int]:
         def show(dialog: Any) -> int:
-            proposed.append(dialog.current_page)
-            dialog.scope.SetSelection(scope)
+            proposed.append(dialog.choice.current_page)
+            find(dialog, "Pages to reprocess").SetSelection(scope)
             dialog.pages = pages
             return result
 

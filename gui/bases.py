@@ -5,7 +5,9 @@ from typing import Any
 
 import wx
 
-from . import keys
+from core.texts import tr
+
+from . import appicon, keys
 
 
 class Dialog(wx.Dialog):
@@ -70,3 +72,77 @@ class WorkWindow(wx.Frame):
                 function(*args)
 
         wx.CallAfter(if_still_there)
+
+
+class LogWindow(WorkWindow):
+    """A window with a log, a bar for how far it is, and one button: it stops the work, and
+    closes the window once that is over.
+
+    Progress goes to the log, because a label that changes is never read out. The title can say
+    it too, which a screen reader reads out with one key.
+    """
+
+    def __init__(
+        self,
+        parent: wx.Window | None,
+        title: str,
+        log_label: str,
+        stop_label: str,
+        intro: str = "",
+    ) -> None:
+        super().__init__(parent, title=title, size=(560, 380), style=wx.DEFAULT_FRAME_STYLE)
+        self._finished = False
+        panel = wx.Panel(self)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        if intro:
+            explained = wx.StaticText(panel, label=intro)
+            explained.Wrap(510)
+            sizer.Add(explained, 0, wx.ALL, 8)
+        sizer.Add(wx.StaticText(panel, label=log_label), 0, wx.LEFT | wx.TOP, 8)
+        self.log = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(510, 180))
+        sizer.Add(self.log, 1, wx.EXPAND | wx.ALL, 8)
+        self.gauge = wx.Gauge(panel, range=100)
+        sizer.Add(self.gauge, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+        self.button = wx.Button(panel, wx.ID_CANCEL, stop_label)
+        self.button.Bind(wx.EVT_BUTTON, lambda _event: self.stop_or_close())
+        sizer.Add(self.button, 0, wx.ALL | wx.ALIGN_RIGHT, 8)
+        panel.SetSizer(sizer)
+        outer = wx.BoxSizer(wx.VERTICAL)
+        outer.Add(panel, 1, wx.EXPAND)
+        self.SetSizer(outer)
+        self.log.SetFocus()
+        self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
+        appicon.apply_to(self)
+
+    def _say(self, message: str) -> None:
+        self.log.AppendText(f"{message}\n")
+
+    def _done(self) -> None:
+        self._finished = True
+        self.button.SetLabel(tr("common-close-button"))
+        self.button.Enable(True)
+        self.button.SetFocus()
+
+    def stop_or_close(self) -> None:
+        if self._finished:
+            self._shut()
+        else:
+            self._stop()
+
+    def _stop(self) -> None:
+        """The reader wants it to stop. _done follows when it has."""
+        raise NotImplementedError
+
+    def _shut(self) -> None:
+        self._closed = True
+        self.Destroy()
+
+    def _on_char_hook(self, event: wx.KeyEvent) -> None:
+        focus = wx.Window.FindFocus()
+        if event.GetKeyCode() == wx.WXK_ESCAPE:
+            self.stop_or_close()
+        elif not (
+            keys.activate_focused_button(event, focus)
+            or keys.consume_arrow_navigation(event, focus)
+        ):
+            event.Skip()

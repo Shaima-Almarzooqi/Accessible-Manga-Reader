@@ -10,10 +10,13 @@ from gui import bank as bank_windows
 from gui import reading_options
 from gui.library import reading
 from gui.processing import window as processing_window
-from gui.reprocess_dialog import A_RANGE, THE_WHOLE_BOOK, ReprocessDialog
-from tests.conftest import MakeBook, Questions, answers_with, choose
+from gui.reprocess_dialog import ReprocessDialog
+from tests.conftest import MakeBook, Questions, answers_with, choose, find
 
 from .conftest import OpenApp, only_book
+
+# Places in the choice of pages to reprocess.
+A_RANGE, THE_WHOLE_BOOK = 1, 2
 
 
 def test_a_new_book_gets_its_reading_options_first(
@@ -126,7 +129,7 @@ def reprocess(monkeypatch: pytest.MonkeyPatch) -> Any:
     answer = MagicMock(result=wx.ID_OK, scope=THE_WHOLE_BOOK, pages=[])
 
     def show(dialog: Any) -> int:
-        dialog.scope.SetSelection(answer.scope)
+        find(dialog, "Pages to reprocess").SetSelection(answer.scope)
         dialog.pages = answer.pages
         return int(answer.result)
 
@@ -319,7 +322,7 @@ def test_the_library_shows_that_the_reader_has_pages_read_again(
     open_app: OpenApp, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def all_pages(dialog: Any) -> int:
-        dialog.scope.SetSelection(THE_WHOLE_BOOK)
+        find(dialog, "Pages to reprocess").SetSelection(THE_WHOLE_BOOK)
         return int(wx.ID_OK)
 
     monkeypatch.setattr(wx.TopLevelWindow, "Show", lambda _window: True)

@@ -7,50 +7,25 @@ import wx
 from core import diagnostics, updating
 from core.texts import tr
 from core.updating import Asset, Kind, Update
-from gui import appicon
-from gui.bases import WorkWindow
+from gui.bases import LogWindow
 
 
-class UpdateDownloadWindow(WorkWindow):
-    """A frame, so it has its own place in Alt+Tab while a large file comes in.
-
-    Progress goes to a log: a label that changes is never read out.
-    """
+class UpdateDownloadWindow(LogWindow):
+    """A frame, so it has its own place in Alt+Tab while a large file comes in."""
 
     def __init__(self, parent: wx.Window | None, update: Update, asset: Asset, kind: Kind) -> None:
         super().__init__(
             parent,
             title=tr("update-downloading-version", version=update.version),
-            size=(520, 300),
-            style=wx.DEFAULT_FRAME_STYLE,
+            log_label=tr("update-progress"),
+            stop_label=tr("common-cancel-button"),
         )
         self.asset = asset
         self.kind = kind
         self._cancel = threading.Event()
-        self._finished = False
-
-        panel = wx.Panel(self)
-        label = wx.StaticText(panel, label=tr("update-progress"))
-        self.log = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(480, 160))
-        self.gauge = wx.Gauge(panel, range=100)
-        self.button = wx.Button(panel, wx.ID_CANCEL, tr("common-cancel-button"))
-        self.button.Bind(wx.EVT_BUTTON, self._on_cancel)
-
-        sizer = wx.BoxSizer(wx.VERTICAL)
-        sizer.Add(label, 0, wx.ALL, 8)
-        sizer.Add(self.log, 1, wx.EXPAND | wx.ALL, 8)
-        sizer.Add(self.gauge, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
-        sizer.Add(self.button, 0, wx.ALL | wx.ALIGN_RIGHT, 8)
-        panel.SetSizer(sizer)
-        outer = wx.BoxSizer(wx.VERTICAL)
-        outer.Add(panel, 1, wx.EXPAND)
-        self.SetSizer(outer)
-        self.log.SetFocus()
-
         self.Bind(wx.EVT_CLOSE, self._on_close)
         self._say(tr("update-downloading", name=asset.name))
         threading.Thread(target=self._run, daemon=True).start()
-        appicon.apply_to(self)
 
     # On the thread.
 
@@ -83,14 +58,6 @@ class UpdateDownloadWindow(WorkWindow):
         if percent and percent % 10 == 0:
             self._say(tr("update-percent-downloaded", percent=percent))
 
-    def _say(self, message: str) -> None:
-        self.log.AppendText(message + "\n")
-
-    def _done(self) -> None:
-        self._finished = True
-        self.button.SetLabel(tr("common-close-button"))
-        self.button.SetFocus()
-
     def _hand_over(self) -> None:
         """Close the app: the update replaces its files. The wait is to hear why."""
         self._say(tr("update-closing-so-update-can"))
@@ -103,17 +70,10 @@ class UpdateDownloadWindow(WorkWindow):
         if app_window:
             app_window.Close(True)
 
-    def _on_cancel(self, _event: wx.CommandEvent) -> None:
-        if self._finished:
-            self._shut()
-            return
+    def _stop(self) -> None:
         self._cancel.set()
         self._say(tr("update-stopping"))
 
     def _on_close(self, _event: wx.CloseEvent) -> None:
         self._cancel.set()
         self._shut()
-
-    def _shut(self) -> None:
-        self._closed = True
-        self.Destroy()
