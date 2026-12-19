@@ -33,6 +33,7 @@ class Models:
     unfit: list[str] = field(default_factory=list)
     pictures: list[str] = field(default_factory=list)
     editors: list[str] = field(default_factory=list)
+    panel_editors: list[str] = field(default_factory=list)
     paced: list[str] = field(default_factory=list)
     thinking: dict[str, str] = field(default_factory=dict)
 
@@ -146,9 +147,10 @@ def pace(service: str, model: str, wanted: str) -> dict[str, str]:
     return chosen.paces.get(wanted, {}) if model in chosen.models.paced else {}
 
 
-def can_check(service: str, model: str) -> bool:
-    """Whether a model was tried at checking a story, and made it better."""
-    return model in SERVICES[service].models.editors
+def can_check(service: str, model: str, style: str) -> bool:
+    """Whether a model makes its texts in this style better when it checks them."""
+    models = SERVICES[service].models
+    return model in (models.editors if style == "story" else models.panel_editors)
 
 
 def was_tried(service: str, model: str) -> bool:

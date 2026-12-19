@@ -39,7 +39,8 @@ def test_what_was_tried_is_told_in_words_a_service_knows(service: str) -> None:
     assert set(catalog.SERVICES[service].paces) <= {"faster", "cheaper"}
     assert set(models.thinking.values()) <= {"minimal", "low", "medium", "high", "xhigh"}
     # A check sends every picture of a whole issue.
-    assert all(catalog.takes_pictures(service, model) for model in models.editors)
+    checkers = {*models.editors, *models.panel_editors}
+    assert all(catalog.takes_pictures(service, model) for model in checkers)
 
 
 @pytest.mark.parametrize(

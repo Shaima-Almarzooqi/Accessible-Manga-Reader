@@ -89,7 +89,7 @@ def main() -> None:
     parser.add_argument("--rounds", type=int, default=1)
     parser.add_argument("--effort", default="", help="low, medium, high; default: the app's own")
     parser.add_argument("--cut", action="store_true", help="with the pictures, for a new model")
-    parser.add_argument("--check", action="store_true", help="let it check its story, if it may")
+    parser.add_argument("--check", action="store_true", help="let it check its text, if it may")
     parser.add_argument("--note", default="", help="for the name of the file")
     chosen = parser.parse_args()
 
@@ -113,7 +113,7 @@ def main() -> None:
         "script_style": chosen.style,
         "pages_per_request": chosen.per,
         "request_delay_seconds": 0.0,
-        "check_stories": chosen.check,
+        "check_texts": chosen.check,
     }
     with ThreadPoolExecutor(chosen.rounds) as pool:
         books = pool.map(lambda _round: read_book(story, pages, settings), range(chosen.rounds))

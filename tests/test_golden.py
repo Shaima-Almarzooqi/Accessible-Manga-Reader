@@ -44,7 +44,8 @@ def prompt_files() -> dict[str, str]:
     return {
         **asked,
         "pictures.txt": "\n\n".join(prompts.build_picture_request("Ann, red hair")),
-        "check.txt": "\n\n".join(prompts.build_check_request("Ann ran.")),
+        "check-panel.txt": "\n\n".join(prompts.build_check_request('Ann: "Run!"', "panel")),
+        "check-story.txt": "\n\n".join(prompts.build_check_request("Ann ran.", "story")),
         **{
             f"prompt-{comic_type}-{style}.txt": system_prompt(
                 comic_type, style, "detailed", "English"

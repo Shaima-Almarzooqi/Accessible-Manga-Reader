@@ -35,7 +35,7 @@ class Settings(TypedDict):
     output_language: str
     verbosity: str  # concise, detailed, extensive
     script_style: str  # panel or story, for a book that has none of its own yet
-    check_stories: bool  # lay a story beside all its pages once it is told
+    check_texts: bool  # lay a text beside all its pages once it is there
     comic_type: str  # manga, manhwa, webtoon, western
     custom_prompts: dict[str, str]  # extra instructions per comic type
     show_reading_options: bool  # ask before a book is read for the first time
@@ -78,7 +78,7 @@ DEFAULTS: Settings = {
     "output_language": "English",
     "verbosity": "detailed",
     "script_style": "panel",
-    "check_stories": True,
+    "check_texts": True,
     "comic_type": "manga",
     "custom_prompts": {"manga": "", "manhwa": "", "webtoon": "", "western": ""},
     "show_reading_options": True,

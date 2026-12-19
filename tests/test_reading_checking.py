@@ -1,4 +1,4 @@
-"""The look at a whole story afterwards: which pages, and which changes are made."""
+"""The look at a whole text afterwards: which pages, and which changes are made."""
 
 import json
 from typing import Any
@@ -105,3 +105,38 @@ def test_words_are_not_lost_with_a_change_that_is_not_made(book: Any) -> None:
     """Taken away in one place and given back in another, where the second cannot be made."""
     changes = answer(('"Stop!" said Bob.', "Bob was silent."), ("Carl ran", '"Stop!" Carl ran'))
     assert checking.correct(book, [1, 2], changes) == 0
+
+
+# Panel by panel only who says a line can change.
+
+SCRIPT = 'Panel 1 (top): Ann and Bob.\nAnn: "Stop!"\nBob (thinking): Why?\nAnn: "No."\nBob: "No."'
+
+
+@pytest.mark.parametrize(
+    ("page", "old", "new", "changed"),
+    [
+        (1, 'Ann: "Stop!"', 'Bob: "Stop!"', 'Bob: "Stop!"'),
+        (1, "Bob (thinking): Why?", "Ann (thinking): Why?", "Ann (thinking): Why?"),
+        (1, 'Ann: "Stop!"', 'Bob: "Stop it!"', ""),  # the words are what is printed
+        (1, 'Ann: "Stop!"', '"Stop!"', ""),
+        (1, 'Ann: "Stop!"', ': "Stop!"', ""),
+        (1, '"Stop!"', 'Bob: "Stop!"', ""),  # half a line
+        (2, 'Ann: "Stop!"', 'Bob: "Stop!"', ""),  # no such page in this part
+        ("1", 'Ann: "Stop!"', 'Bob: "Stop!"', ""),
+    ],
+)
+def test_a_line_goes_to_somebody_else_and_stays_as_it_is(
+    make_book: MakeBook, page: Any, old: str, new: str, changed: str
+) -> None:
+    book = make_book("A book", pages=1, scripts={1: SCRIPT}, script_style="panel")
+    asked = json.dumps([{"page": page, "old": old, "new": new, "why": ""}])
+    assert checking.correct(book, [1], asked) == bool(changed)
+    assert book.scripts[1] == (SCRIPT.replace(old, changed) if changed else SCRIPT)
+
+
+def test_a_line_that_is_there_twice_is_left_alone(make_book: MakeBook) -> None:
+    twice = 'Ann: "No."\nBob: "Yes."\nAnn: "No."'
+    book = make_book("A book", pages=1, scripts={1: twice}, script_style="panel")
+    asked = json.dumps([{"page": 1, "old": 'Ann: "No."', "new": 'Bob: "No."', "why": ""}])
+    assert checking.correct(book, [1], asked) == 0
+    assert book.scripts[1] == twice

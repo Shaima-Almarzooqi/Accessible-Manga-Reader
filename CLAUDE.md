@@ -52,7 +52,7 @@ writes in `data/project.txt` which project it looks to for updates.
                       a protocol each; rotation: several keys as one; connect: from settings to a client;
                       sight: can a model see
     core/prompts/     build a request, read an answer, repair labels
-    core/reading/     run: one run over a book; batches; checking: a look at a whole story when it is told;
+    core/reading/     run: one run over a book; batches; checking: a look at a whole text when it is there;
                       bank and pictures: its people; spending: the tokens it took
     core/series/      the character bank: titles, store, people, notes
     core/library/     the books: book (one, with its file), shelves (the list), status, ranges. Everybody who has
@@ -87,7 +87,7 @@ Every module is refactored. `pyproject.toml` has no exceptions to ruff and mypy,
 in the code itself, with its reason.
 
 - **A model or service** is an entry in `data/models.toml` and `data/services.toml`; a service also has two
-  settings in `app_settings.py`. What a model is good for, and whether it may check a story, is there only after it
+  settings in `app_settings.py`. What a model is good for, and whether it may check a text, is there only after it
   was measured with `quality/`.
 - **A prompt** is sent as it stands, with the names in braces filled in. A line starting with `#` is not
   sent: it says which mistake of a model the next rule prevents. Write one with every rule you add.
@@ -114,7 +114,7 @@ Each with its checks green, documents true and a push.
 ### Open
 
 - Not tried, for want of credit: faster and cheaper answers at Google and OpenAI, what OpenAI keeps of a request, and
-  its models at checking a story.
+  its models at checking a text.
 - Not known: how much Google allows a day without payment (others report 20 requests for Hydrogen), and whether its
   terms, which want paid use in the EEA, Switzerland and the UK, mean a reader with a key of their own.
 
@@ -126,9 +126,8 @@ come together in the prose, with the mood of the drawing, and never a word about
 By expected gain. Measure each with `quality/`.
 
 1. A cast list per book: looks first, a name once the story gives it, no plot.
-2. Check a script in panel style too: mostly who speaks.
-3. A short prompt for panels, 135 words instead of 3,034.
-4. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
+2. A short prompt for panels, 135 words instead of 3,034.
+3. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
 
 Left out: Japanese in Kokoro's voices. eSpeak cannot read kanji, and `pyopenjtalk-plus`, which can, has no build for
 ARM. Gemini speaks it.

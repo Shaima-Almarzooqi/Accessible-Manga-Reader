@@ -127,7 +127,7 @@ def test_what_was_read_is_in_the_book_on_disk(run: Run, make_book: MakeBook) -> 
         Model(pages(1, 2) + NOTES, pages(3)),
         pages_per_request=2,
         script_style="story",
-        check_stories=False,
+        check_texts=False,
         output_language="Dutch",
     )
     saved = library.Book.load(book.workspace)
@@ -158,7 +158,7 @@ def test_a_book_that_is_partly_read_keeps_its_style(run: Run, make_book: MakeBoo
 def test_a_story_goes_on_from_the_page_before(run: Run, make_book: MakeBook) -> None:
     book = make_book("A book", pages=2, read=1, script_style="story")
     model = Model(pages(2))
-    run(book, model, check_stories=False)
+    run(book, model, check_texts=False)
     assert "You are a novelist" in model.told
     assert "PREVIOUS ENDING FOR CONTINUITY ONLY" in model.asked[0]
     assert 'A door.\nAnn: "Page 1."' in model.asked[0]
@@ -446,8 +446,8 @@ def test_a_story_is_checked_as_a_whole_when_it_is_told(run: Run, make_book: Make
     assert all(f"Page {n}:" in model.asked[2] for n in (1, 2, 3))
     assert library.Book.load(book.workspace).scripts[2] == "Ann opened a window."
     assert run.said[-2:] == [
-        "Checking the story of pages 1 to 3 beside all the pictures. This can take a few minutes.",
-        "The story is checked, and corrected in 1 place.",
+        "Checking the text of pages 1 to 3 beside all the pictures. This can take a few minutes.",
+        "The text is checked, and corrected in 1 place.",
     ]
     assert run.paused == 2  # the service counts this request as well
     assert (result.pages_done, result.error) == (3, "")
@@ -456,16 +456,29 @@ def test_a_story_is_checked_as_a_whole_when_it_is_told(run: Run, make_book: Make
 @pytest.mark.parametrize(
     "chosen",
     [
-        {"script_style": "panel"},
-        {"check_stories": False},
+        {"script_style": "panel"},  # Opus is only known to do so for a story
+        {"check_texts": False},
         {"anthropic_model": "claude-haiku-5-5"},  # did not make stories better
     ],
 )
-def test_only_a_story_is_checked_by_a_model_that_can(
+def test_a_text_is_only_checked_by_a_model_that_can(
     run: Run, make_book: MakeBook, chosen: dict[str, Any]
 ) -> None:
     run(make_book("A book", pages=1), Model(told(1)), **{**EDITOR, **chosen})
     assert run.said[-1].startswith("Saved pages 1 to 1.")
+
+
+def test_who_speaks_is_checked_when_a_book_is_read_by_panel(run: Run, make_book: MakeBook) -> None:
+    book = make_book("A book", pages=2)
+    said = 'Panel 1 (top): A door.\nAnn: "Who is there?"'
+    read = "\n".join(f"=== PAGE {n} ===\n{said}" for n in (1, 2))
+    right = {"page": 2, "old": 'Ann: "Who is there?"', "new": 'Bob: "Who is there?"', "why": ""}
+    kimi: dict[str, Any] = {"provider": "custom", "custom_model": "moonshotai/Kimi-K3.1-Pro"}
+    model = Model(read, json.dumps([right]))
+    run(book, model, script_style="panel", **kimi)
+    assert "is every line with the person who says it?" in model.told
+    assert library.Book.load(book.workspace).scripts == {1: said, 2: said.replace("Ann", "Bob")}
+    assert "The text is checked, and corrected in 1 place." in run.said
 
 
 def test_a_check_that_fails_leaves_the_story_as_it_was(run: Run, make_book: MakeBook) -> None:
@@ -473,7 +486,7 @@ def test_a_check_that_fails_leaves_the_story_as_it_was(run: Run, make_book: Make
     model = Model(told(1), ApiError("Anthropic is overloaded."))
     result = run(book, model, **EDITOR)
     assert run.said[-1] == (
-        "The story could not be checked, and stays as it was told. Anthropic is overloaded."
+        "The text could not be checked, and stays as it was. Anthropic is overloaded."
     )
     assert (result.error, book.scripts) == ("", {1: "Ann opened door 1."})
 

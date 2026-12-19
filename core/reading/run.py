@@ -78,10 +78,8 @@ class _Run:
         provider = self.settings["provider"]
         self.model: str = self.settings[f"{provider}_model"]
         self.cut = catalog.takes_pictures(provider, self.model)
-        self.checks = (
-            self.style == "story"
-            and self.settings["check_stories"]
-            and catalog.can_check(provider, self.model)
+        self.checks = self.settings["check_texts"] and catalog.can_check(
+            provider, self.model, self.style
         )
         self.batches = make_batches(pages, self._pages_in_a_request(pages))
         self.total = len(pages)
@@ -142,7 +140,7 @@ class _Run:
                 if self.result.error:
                     break
                 if self.checks:
-                    self._check_story(batch)
+                    self._check(batch)
         except CancelledError:
             self.result.cancelled = True
         if tokens := spending.told(self.client.used):
@@ -298,14 +296,15 @@ class _Run:
         diagnostics.write("processing", "late answer kept", pages=pages)
         self._say(tr("reading-pages-came-back-as", pages=pages))
 
-    # The look at the whole afterwards. A bonus: the story is there without it.
+    # The look at the whole afterwards. A bonus: the text is there without it.
 
-    def _check_story(self, batch: list[int]) -> None:
+    def _check(self, batch: list[int]) -> None:
         for part in checking.finished_parts(self.book, batch):
             self._pause()
             self._stop_if_cancelled()
-            self._say(tr("reading-checking-story", first=part[0], last=part[-1]))
-            role, request = prompts.build_check_request(checking.text_of(self.book, part))
+            self._say(tr("reading-checking", first=part[0], last=part[-1]))
+            text = checking.text_of(self.book, part)
+            role, request = prompts.build_check_request(text, self.style)
             images = self._images(part)
             try:
                 content = build_content(images, images.values(), request, cut=self.cut)
@@ -316,13 +315,13 @@ class _Run:
             except CancelledError:
                 raise
             except (ApiError, OSError) as error:
-                diagnostics.failure("processing", "story not checked", error, pages=_span(part))
-                self._say(tr("reading-story-not-checked", error=error))
+                diagnostics.failure("processing", "text not checked", error, pages=_span(part))
+                self._say(tr("reading-not-checked", error=error))
                 return
             if corrected:
-                self._say(tr("reading-story-corrected", places=corrected))
+                self._say(tr("reading-corrected", places=corrected))
             else:
-                self._say(tr("reading-story-nothing-to-correct"))
+                self._say(tr("reading-nothing-to-correct"))
 
     # The people of the series. A bonus as well.
 

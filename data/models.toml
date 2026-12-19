@@ -12,7 +12,8 @@
 # unfit:        words in the names of family members that cannot. Only what is certain:
 #               a model left out wrongly is one a reader cannot find.
 # pictures:     the models that take some 30 images in a request, for a service where not all do.
-# editors:      checks a story of its own beside all the pages, see prompts/check.txt.
+# editors:      checks a story of its own beside all the pages, see prompts/check-story.txt.
+# panel_editors: the same for a script by panel, see prompts/check-panel.txt.
 # paced:        the models that can be faster or cheaper, as their service says: see paces in
 #               services.toml.
 # thinking:     how hard a model should think, where that is known: its name = low, medium
@@ -150,6 +151,11 @@ pictures = [
     "zai-org/GLM-5.3-Flash",
 ]
 editors = [
+    "accounts/fireworks/models/kimi-k3p1-pro",
+    "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+    "moonshotai/Kimi-K3.1-Pro",
+]
+panel_editors = [
     "accounts/fireworks/models/kimi-k3p1-pro",
     "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
     "moonshotai/Kimi-K3.1-Pro",

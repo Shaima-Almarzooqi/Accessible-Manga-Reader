@@ -1,8 +1,9 @@
-"""A look at a whole story once it is told, by the model that told it.
+"""A look at a whole text once it is there, by the model that wrote it.
 
-While it told, it saw a few pages at a time. With all of them beside the text it finds what
+While it wrote, it saw a few pages at a time. With all of them beside the text it finds what
 that could not show: words that went to the wrong person, or somebody who looks different a few
-pages on. It answers with words to replace, so a good sentence stays as it is.
+pages on. It answers with words to replace, so a good sentence stays as it is. Of a story
+anything can be replaced, of a script by panel only who says a line.
 """
 
 import re
@@ -48,6 +49,13 @@ def correct(book: library.Book, part: Sequence[int], answer: str) -> int:
     asked = prompts.read_list(answer)
     if asked is None:
         raise ApiError(tr("reading-check-unreadable"))
+    correct_text = _correct_story if book.style == "story" else _correct_speakers
+    made = correct_text(book, part, asked)
+    diagnostics.write("processing", "text checked", asked=len(asked), made=made)
+    return made
+
+
+def _correct_story(book: library.Book, part: Sequence[int], asked: list[Any]) -> int:
     text = text_of(book, part)
     # Only where the old words are there once: anywhere else it is a guess what was meant.
     clear = [change for change in _usable(asked) if text.count(change[0]) == 1]
@@ -57,7 +65,22 @@ def correct(book: library.Book, part: Sequence[int], answer: str) -> int:
             if old in book.scripts[page]:
                 book.scripts[page] = book.scripts[page].replace(old, new)
                 made += 1
-    diagnostics.write("processing", "story checked", asked=len(asked), made=made)
+    return made
+
+
+def _correct_speakers(book: library.Book, part: Sequence[int], asked: list[Any]) -> int:
+    """A line that is there once on its page, and only who it is with: the words stay."""
+    made = 0
+    for entry in asked:
+        match entry:
+            case {"page": int(page), "old": str(old), "new": str(new)} if page in part:
+                who, _colon, said = new.strip().partition(":")
+                lines = book.scripts[page].split("\n")
+                same = said.strip() == old.partition(":")[2].strip()
+                if who and said and same and old != new and lines.count(old.strip()) == 1:
+                    lines[lines.index(old.strip())] = new.strip()
+                    book.scripts[page] = "\n".join(lines)
+                    made += 1
     return made
 
 

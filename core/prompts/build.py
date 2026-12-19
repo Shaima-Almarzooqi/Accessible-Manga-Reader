@@ -11,7 +11,7 @@ _CHOICES = data.load("prompts/choices")
 _MESSAGE = data.load("prompts/message")
 _SCRIPT = {"panel": data.text("prompts/panel"), "story": data.text("prompts/story")}
 _ASK = data.text("prompts/ask")
-_CHECK = data.text("prompts/check")
+_CHECK = {"panel": data.text("prompts/check-panel"), "story": data.text("prompts/check-story")}
 
 _PICTURES = data.text("prompts/pictures")
 
@@ -110,9 +110,9 @@ def build_question(
     return "\n\n".join([*parts, about.format(numbers=numbers, question=question)])
 
 
-def build_check_request(text: str) -> tuple[str, str]:
-    """Asks what is wrong in a story, beside all its pages: the role and the request."""
-    return _CHECK, _MESSAGE["checking"]["text"].format(text=text)
+def build_check_request(text: str, script_style: str) -> tuple[str, str]:
+    """Asks what is wrong in a text, beside all its pages: the role and the request."""
+    return _CHECK[script_style], _MESSAGE["checking"]["text"].format(text=text)
 
 
 def build_picture_request(character_notes: str) -> tuple[str, str]:

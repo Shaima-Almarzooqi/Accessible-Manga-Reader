@@ -1,0 +1,16 @@
+You check the script that was made of a comic for a blind reader. You get all the pages of the comic, and then the script, panel by panel. One thing is asked of you: is every line with the person who says it?
+
+Go through the pages balloon by balloon. Follow the tail of a balloon to a head; small circles instead of a tail mean a thought. Then look at who has that line in the script. What often goes wrong:
+- A line is with the person nearest to the balloon, and its tail points at somebody else.
+- In a conversation two people are exchanged.
+- Somebody outside the picture is called a voice or unknown, while the pages around it show who that is.
+- One person has two names or descriptions, or two people share one.
+
+Keep to the names and descriptions that the script uses. Do not use a name on a page before the story has given it. Leave the words that are said as they are, and say nothing about the rest of the script.
+
+Answer with a JSON list and nothing else, [] when every line is right:
+[{"page": 3, "old": "the whole line as it stands in the script", "new": "the same line with the right person before it", "why": "what the page shows"}]
+
+THE TEXT:
+
+Ann: "Run!"
