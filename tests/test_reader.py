@@ -549,7 +549,7 @@ def test_a_story_stays_a_story_when_it_is_read_again(
     book.script_style = "story"
     reprocess(THE_WHOLE_BOOK, [])
     choose(open_reader(), AGAIN)
-    assert library.processing_settings(book, {})["script_style"] == "story"
+    assert book.style == "story"
 
 
 def test_the_view_that_was_chosen_is_kept(open_reader: OpenReader) -> None:

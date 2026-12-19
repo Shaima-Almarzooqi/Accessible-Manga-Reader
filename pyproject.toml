@@ -18,7 +18,6 @@ allowed-confusables = ["’", "–", "，"]
 "core/html_export.py" = ["UP031"]
 "core/install.py" = ["PTH", "UP031"]
 "core/kokoro.py" = ["B904", "BLE001", "E501", "PTH", "RUF001", "SIM105", "UP031"]
-"core/library.py" = ["PTH", "SIM105", "UP031"]
 "core/tts.py" = ["B904", "BLE001", "E731", "PTH", "RUF001", "RUF059", "SIM105", "UP031"]
 "core/updates.py" = ["BLE001"]
 "gui/audio_dialog.py" = ["BLE001", "PTH", "UP031"]
@@ -34,7 +33,6 @@ allowed-confusables = ["’", "–", "，"]
 "tests/test_install.py" = ["PTH", "RUF012"]
 "tests/test_keys.py" = ["RUF015"]
 "tests/test_kokoro.py" = ["PTH", "SIM115", "UP031"]
-"tests/test_library.py" = ["PTH", "RUF001", "RUF005", "RUF015", "UP031"]
 "tests/test_tts.py" = ["PTH", "RUF059", "SIM115", "UP031"]
 "tests/test_updates.py" = ["UP031"]
 
@@ -53,7 +51,6 @@ module = [
     "core.html_export",
     "core.install",
     "core.kokoro",
-    "core.library",
     "core.tts",
     "core.updates",
     "gui.audio_dialog",
@@ -70,7 +67,6 @@ module = [
     "tests.test_jobs",
     "tests.test_keys",
     "tests.test_kokoro",
-    "tests.test_library",
     "tests.test_speech_window",
     "tests.test_tts",
     "tests.test_updates",

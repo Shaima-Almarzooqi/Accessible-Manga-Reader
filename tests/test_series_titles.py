@@ -1,4 +1,5 @@
 import time
+from pathlib import Path
 
 import pytest
 
@@ -61,13 +62,13 @@ def test_a_long_number_in_a_name_does_not_hang_the_app() -> None:
     ],
 )
 def test_what_is_offered_as_the_series_of_a_book(title: str, source: str, suggested: str) -> None:
-    book = library.Book("")
+    book = library.Book(Path("nowhere"))
     book.title, book.source = title, source
     assert suggested_series_name(book) == suggested
 
 
 def test_the_series_a_reader_chose_is_offered_before_any_guess() -> None:
-    book = library.Book("")
+    book = library.Book(Path("nowhere"))
     book.title, book.series = "Riverside Diary v14", " My Own Name "
     assert suggested_series_name(book) == "My Own Name"
 

@@ -128,17 +128,23 @@ Each in the step that touches its part, or in step 10.
 
 By expected gain. Measure each with `quality/`.
 
-1. A cast list per book: looks first, a name once the story gives it, no plot.
-2. A tested model, prompt and effort per service as the default.
-3. The short prompt, 135 words instead of 3,034, after its spoiler is gone.
-4. Ask a second time who speaks, with the whole scene in view, and mark where the answers differ.
-5. Compare panels and balloons with the page before accepting a script.
-6. Send the original image, a long strip in overlapping pieces.
-7. Test in Settings whether a model can see.
-8. Prompt caching, batch requests, and what a book cost.
-9. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
-10. Choose pages before the first run, to skip adverts and spoilers.
-11. EPUB and CBR as input, if readers ask.
+1. A real story. The owner, blind from birth, wants a comic to read as organically as it must look: who sees one takes
+   in the picture and the words at once. So they come together in the prose, a gesture in the sentence somebody
+   says, a place when it is new or matters, and never a word about panels, balloons or pictures. Not mechanical. The story prompt asks for prose, but also for a marker per panel and each balloon
+   as a quote of its own, and that makes it a list in sentences. To try: first the script per panel, which can be
+   checked, then a second request, of text only, that turns a whole scene into a story and invents nothing. The
+   script stays for questions and for who wants it. She judges samples of the books in `quality/books`.
+2. A cast list per book: looks first, a name once the story gives it, no plot.
+3. A tested model, prompt and effort per service as the default.
+4. The short prompt, 135 words instead of 3,034, after its spoiler is gone.
+5. Ask a second time who speaks, with the whole scene in view, and mark where the answers differ.
+6. Compare panels and balloons with the page before accepting a script.
+7. Send the original image, a long strip in overlapping pieces.
+8. Test in Settings whether a model can see.
+9. Prompt caching, batch requests, and what a book cost.
+10. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
+11. Choose pages before the first run, to skip adverts and spoilers.
+12. EPUB and CBR as input, if readers ask.
 
 ## Upstream
 

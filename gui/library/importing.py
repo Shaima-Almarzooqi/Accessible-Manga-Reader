@@ -155,7 +155,7 @@ class Unpacking:
         settings = window.settings
         size, quality = settings["image_max_dimension"], settings["image_jpeg_quality"]
         thread = threading.Thread(
-            target=self._work, args=(source.files, book.workspace, size, quality), daemon=True
+            target=self._work, args=(source.files, str(book.workspace), size, quality), daemon=True
         )
         thread.start()
         while thread.is_alive():

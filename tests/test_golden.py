@@ -70,12 +70,12 @@ def user_texts() -> str:
             [5], notes, "A Book", script_style="story", previous_ending="Ann shut the door."
         ),
     }
-    book = library.Book("")
+    book = library.Book(Path())
     book.character_notes = notes
     book.scripts = {3: "Panel 1 (top): A door.", 4: "  "}
     history = [("Who is at the door?", "Ann.")]
     texts["a question"] = ask.build_ask_content(book, [3, 4], "What is she wearing?", history)
-    texts["a first question"] = ask.build_ask_content(library.Book(""), [7], "Who is this?")
+    texts["a first question"] = ask.build_ask_content(library.Book(Path()), [7], "Who is this?")
     return json.dumps(texts, indent=1)
 
 

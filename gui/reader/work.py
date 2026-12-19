@@ -73,7 +73,7 @@ class Work:
         title = tr("reader-import-more-pages-title")
         first = self.book.page_count + 1
         try:
-            added = extract.append_image_files(paths, self.book.workspace)
+            added = extract.append_image_files(paths, str(self.book.workspace))
         except Exception as error:  # noqa: BLE001 an image can be broken in many ways
             diagnostics.failure("library", "pages not added", error)
             complain(self.window, tr("reader-those-images-could-not", error=error), title)

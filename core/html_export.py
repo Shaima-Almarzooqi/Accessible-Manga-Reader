@@ -14,7 +14,7 @@ its h2, with the panel prefixes stripped and every line a paragraph.
 
 import html
 
-from . import languages, library, prompts
+from . import languages, prompts
 from .texts import tr
 
 PAGE_STYLE = """
@@ -40,7 +40,7 @@ def _paragraphs(text):
 
 def build_html(book, show_panel_labels=True, language="en"):
     """Return a complete HTML document for the whole book."""
-    show_panel_labels = library.show_panel_labels_for(book, show_panel_labels)
+    show_panel_labels = book.shows_labels(show_panel_labels)
     language = languages.code(language)
     direction = "rtl" if languages.is_rtl(language) else "ltr"
     title = html.escape(book.title or tr("common-book"))

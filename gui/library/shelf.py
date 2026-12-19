@@ -42,7 +42,7 @@ class Shelf:
         book = self.list.the_one()
         if not book:
             return
-        if library.move_book(book, direction) is None:
+        if not library.move_book(book, direction):
             # Already at the end. Who holds the key to get there needs no window about it.
             wx.Bell()
             return
@@ -55,7 +55,7 @@ class Shelf:
         if not book:
             return
         wanted = not book.finished
-        became = library.set_finished(book, wanted)
+        became = book.set_finished(wanted)
         # Selecting the book again reads out its line, and so the mark.
         self.list.reload(select=book)
         self.list.SetFocus()

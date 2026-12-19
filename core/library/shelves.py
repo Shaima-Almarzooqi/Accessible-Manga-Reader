@@ -1,0 +1,75 @@
+"""The list of books: their order, and adding and removing them."""
+
+import shutil
+
+from core import config, diagnostics, series
+
+from .book import Book
+
+
+def list_books() -> list[Book]:
+    """By where the reader put them, then by title.
+
+    One that cannot be read is left out, and left alone: saved from here, it would be empty.
+    """
+    books = []
+    for path in config.books_dir().glob("*/book.json"):
+        try:
+            books.append(Book.load(path.parent))
+        except (OSError, ValueError) as error:
+            diagnostics.failure("library", "book not read", error, folder=path.parent.name)
+    return sorted(books, key=lambda book: (book.position, book.title.lower()))
+
+
+def move_book(book: Book, direction: int) -> bool:
+    """Put it one place up (-1) or down (1). False when it is at that end already.
+
+    The first move numbers the whole library; after that only the two that change places are
+    saved.
+    """
+    books = list_books()
+    place = [other.workspace for other in books].index(book.workspace)
+    target = place + direction
+    if not 0 <= target < len(books):
+        return False
+    books[place], books[target] = books[target], books[place]
+    for number, other in enumerate(books, start=1):
+        if other.position != number:
+            other.position = number
+            other.save()
+    return True
+
+
+def create_book(folder: str, title: str, source: str, kind: str = "book") -> Book:
+    """A new book, or the one that is in this folder already.
+
+    In a library that was put in order it goes to the end. At the front it would push aside
+    what the reader placed there.
+    """
+    book = Book(config.books_dir() / folder)
+    if book.path.exists():
+        return Book.load(book.workspace)
+    last = max((other.position for other in list_books()), default=0)
+    book.title, book.source, book.source_kind = title, source, kind
+    book.position = last + 1 if last else 0
+    book.workspace.mkdir(exist_ok=True)
+    book.set_finished(False)  # the mark of an older book, if deleting that left something
+    book.save()
+    diagnostics.write(
+        "library", "book created", title=title, kind=kind, folder=folder, position=book.position
+    )
+    return book
+
+
+def delete_book(book: Book) -> None:
+    diagnostics.write("library", "book deleted", title=book.title, folder=book.workspace.name)
+    shutil.rmtree(book.workspace, ignore_errors=True)
+
+
+def rename_series(name: str, new_name: str) -> None:
+    """Give a series another name: its bank, and the books that belong to it."""
+    series.rename_series(name, new_name)
+    for book in list_books():
+        if series.same_series(book.series, name):
+            book.series = new_name
+            book.save()

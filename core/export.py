@@ -29,7 +29,7 @@ import xml.sax.saxutils as _xml
 import zipfile
 
 from . import diagnostics as diag
-from . import html_export, languages, library, prompts
+from . import html_export, languages, prompts
 from .texts import tr
 
 
@@ -82,7 +82,7 @@ def book_outline(book, show_panel_labels=True, pages=None):
     the book's real numbering, so a range still reads "Page 12 of 189"
     rather than renumbering from one and losing the reader's place.
     """
-    show_panel_labels = library.show_panel_labels_for(book, show_panel_labels)
+    show_panel_labels = book.shows_labels(show_panel_labels)
     items = [("h1", book.title or tr("common-book"))]
     wanted = None if pages is None else set(pages)
     for number in range(1, book.page_count + 1):
@@ -114,7 +114,7 @@ def book_outline(book, show_panel_labels=True, pages=None):
 
 def write_text(book, path, show_panel_labels=True, language="en"):
     """Save the book as plain text, matching what the reader shows."""
-    show_panel_labels = library.show_panel_labels_for(book, show_panel_labels)
+    show_panel_labels = book.shows_labels(show_panel_labels)
     text = book.full_text()
     if not show_panel_labels:
         text = prompts.strip_panel_labels(text)

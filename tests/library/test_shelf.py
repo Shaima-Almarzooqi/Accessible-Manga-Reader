@@ -116,7 +116,7 @@ def test_a_mark_that_cannot_be_kept_is_not_passed_in_silence(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     make_book("A")
-    monkeypatch.setattr(library, "set_finished", lambda _book, _wanted: False)
+    monkeypatch.setattr(library.Book, "set_finished", lambda _book, _wanted: False)
     choose(open_app("A"), "Mark as finished reading")
     assert "The mark could not be saved." in questions.asked[0]
 

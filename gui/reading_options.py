@@ -6,7 +6,7 @@ with the series too: the next volume opens with them.
 
 import wx
 
-from core import diagnostics, library, series
+from core import diagnostics, series
 from core.library import Book
 from core.texts import tr
 
@@ -54,7 +54,7 @@ class ReadingOptionsDialog(Dialog):
             style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
         )
         self.book = book
-        self.settled_style = library.script_style_of(book)
+        self.settled_style = book.style
         remembered = series.load_series(book.series)["options"]
 
         panel = wx.Panel(self)
@@ -183,7 +183,7 @@ def confirm_conversion(parent: wx.Window | None, book: Book, chosen: str) -> boo
     A book has one style. With two, a reader would go from a description per panel into a
     story halfway, so another style means reading it again from the first page.
     """
-    current = library.script_style_of(book) or "panel"
+    current = book.style or "panel"
     if chosen == current or book.processed_count() == 0:
         return True
     answer = wx.MessageBox(

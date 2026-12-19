@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -8,7 +9,7 @@ from core.library import Book
 
 @pytest.fixture
 def book() -> Any:
-    book: Any = Book("nowhere")
+    book: Any = Book(Path("nowhere"))
     book.title, book.page_count = "Harbour Lights", 3
     book.scripts = {
         1: "Panel 1 (top): A door.\n\nPanel 2 (left): It opens.",

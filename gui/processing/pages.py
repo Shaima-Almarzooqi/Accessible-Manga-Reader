@@ -2,7 +2,7 @@
 
 import wx
 
-from core import library, prompts
+from core import prompts
 from core.app_settings import Settings
 from core.library import Book
 from core.texts import tr
@@ -49,7 +49,7 @@ class ConvertedPages:
 
     def _text(self, page: int) -> str:
         script = self.book.scripts[page]
-        if not library.show_panel_labels_for(self.book, self.settings["show_panel_labels"]):
+        if not self.book.shows_labels(self.settings["show_panel_labels"]):
             script = prompts.strip_panel_labels(script)
         return tr("processing-page", number=page, page_count=self.book.page_count, script=script)
 

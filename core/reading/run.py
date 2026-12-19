@@ -69,7 +69,7 @@ class _Run:
     ) -> None:
         self.book = book
         # A book that is partly read keeps its style, whatever the settings say.
-        self.settings = library.processing_settings(book, settings)
+        self.settings = {**settings, "script_style": book.style or "panel"}
         self.style: str = self.settings["script_style"]
         self.batches = make_batches(pages, max(1, int(self.settings["pages_per_request"])))
         self.total = len(pages)

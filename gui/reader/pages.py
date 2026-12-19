@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import wx
 
-from core import app_settings, config, library
+from core import app_settings, config
 from core.book_view import VIEWS, Place, WholeBook
 from core.texts import tr
 from gui.messages import ask_text, tell
@@ -32,7 +32,7 @@ class Pages:
             self._put_caret(min(self.book.last_position, field.GetLastPosition()))
 
     def _labels_wanted(self) -> bool:
-        return bool(library.show_panel_labels_for(self.book, self.settings["show_panel_labels"]))
+        return self.book.shows_labels(self.settings["show_panel_labels"])
 
     def reload(self) -> None:
         """Take the text from the book again. The reader stays at the same line, or goes to the
@@ -147,7 +147,7 @@ class Pages:
             self._show_as(mode, Place(self.here.page))
 
     def can_have_labels(self) -> bool:
-        return bool(library.script_style_of(self.book) != "story")
+        return self.book.style != "story"
 
     def toggle_labels(self) -> None:
         if not self.can_have_labels():

@@ -175,8 +175,7 @@ class TestAppendImagePages(unittest.TestCase):
             book_id = ex.book_id_for_source(source)
             workspace = os.path.join(config.books_dir(), book_id)
             os.makedirs(os.path.join(workspace, "pages"))
-            book = library.create_book(book_id, "T", source, source_kind="images")
-            book.workspace = workspace
+            book = library.create_book(book_id, "T", source, kind="images")
             for n in (1, 2):
                 Image.new("RGB", (10, 10), "white").save(
                     os.path.join(workspace, "pages", "%04d.jpg" % n)
@@ -217,8 +216,7 @@ class TestAppendImagePages(unittest.TestCase):
 
             workspace = os.path.join(config.books_dir(), "posbook")
             os.makedirs(os.path.join(workspace, "pages"))
-            book = library.create_book("posbook", "T", "seed", source_kind="images")
-            book.workspace = workspace
+            book = library.create_book("posbook", "T", "seed", kind="images")
             for n in (1, 2, 3):
                 Image.new("RGB", (10, 10), "white").save(
                     os.path.join(workspace, "pages", "%04d.jpg" % n)
@@ -262,8 +260,7 @@ class TestAppendImagePages(unittest.TestCase):
 
             workspace = os.path.join(config.books_dir(), "b1")
             os.makedirs(os.path.join(workspace, "pages"))
-            book = library.create_book("b1", "Test", "seed", source_kind="images")
-            book.workspace = workspace
+            book = library.create_book("b1", "Test", "seed", kind="images")
             # Two seed pages, both processed.
             for n in (1, 2):
                 Image.new("RGB", (10, 10), "white").save(
@@ -285,7 +282,7 @@ class TestAppendImagePages(unittest.TestCase):
 
             # The library reloads from disk -- this is what refresh_books
             # does. The reloaded book must show all five pages processed.
-            reloaded = [b for b in library.list_books() if b.workspace == workspace][0]
+            reloaded = [b for b in library.list_books() if str(b.workspace) == workspace][0]
             self.assertEqual(reloaded.page_count, 5)
             self.assertEqual(reloaded.processed_count(), 5)
             self.assertTrue(reloaded.is_complete())
