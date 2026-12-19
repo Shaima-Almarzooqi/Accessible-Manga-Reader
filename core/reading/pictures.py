@@ -6,14 +6,13 @@ out who it sees, and the app cuts those parts from the page. The model's words
 about a person are kept with the picture, so a reader can check it by ear.
 """
 
-import json
-import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from core import diagnostics, series
+from core.prompts import read_list
 from core.texts import tr
 
 # For one request. The next batch brings another chance for the rest.
@@ -35,15 +34,8 @@ class Sighting:
 
 
 def read_sightings(answer: str) -> list[Sighting]:
-    """The people in a model's answer. JSON often comes wrapped in talk, which is ignored."""
-    if fenced := re.search(r"```(?:json)?\s*(.+?)```", answer, re.DOTALL):
-        answer = fenced[1]
-    start, end = answer.find("["), answer.rfind("]")
-    try:
-        entries = json.loads(answer[start : end + 1])
-    except ValueError:
-        return []
-    return [sighting for entry in entries if (sighting := _sighting(entry))]
+    """The people in a model's answer."""
+    return [sighting for entry in read_list(answer) if (sighting := _sighting(entry))]
 
 
 def _sighting(entry: Any) -> Sighting | None:

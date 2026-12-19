@@ -1,6 +1,8 @@
 """Reads a model's answer: the script of each page, and the panels in a script."""
 
+import json
 import re
+from typing import Any
 
 from .labels import FALLBACK, apply_labels, clean_character_notes, labels_from_notes
 
@@ -46,6 +48,19 @@ def parse_response(text: str, previous_notes: str = "") -> tuple[dict[int, str],
         int(page[1]): apply_labels(body[page.end() : end].strip(), labels)
         for page, end in zip(pages, ends, strict=True)
     }, notes
+
+
+def read_list(answer: str) -> list[Any]:
+    """The JSON list in an answer. It often comes wrapped in talk, which is ignored. Empty when
+    there is none; what is in it can be anything."""
+    if fenced := re.search(r"```(?:json)?\s*(.+?)```", answer, re.DOTALL):
+        answer = fenced[1]
+    start, end = answer.find("["), answer.rfind("]")
+    try:
+        found = json.loads(answer[start : end + 1])
+    except ValueError:
+        return []
+    return found if isinstance(found, list) else []
 
 
 def _partition(pattern: re.Pattern[str], text: str) -> tuple[str, str, str]:
