@@ -33,25 +33,26 @@ def record(
     if not lines:
         raise SpeechError(tr("speech-there-no-processed-pages"))
     texts = voice.split(lines)
-    total = len(texts) + 1  # the last step is saving
-    on_progress(voice.starting, 0, total)
+    done, total = 0, len(texts)
+    on_progress(voice.starting, done, total)
     unfinished = _beside(path)
     pool = ThreadPoolExecutor(voice.workers)
     tasks = [pool.submit(voice.speak, text, stopped) for text in texts]
     mp3: Mp3 | None = None
     try:
         with unfinished.open("wb") as file:
-            for done, task in enumerate(tasks, 1):
+            for task in tasks:
                 sound = _result(task, stopped)
                 if sound is None:
                     break
                 mp3 = mp3 or Mp3(sound.rate)
                 file.write(mp3.add(sound))
-                on_progress(tr("speech-percent-done", done=done * 100 // len(texts)), done, total)
+                done += 1
+                on_progress(tr("speech-percent-done", done=done * 100 // total), done, total)
             if not mp3 or (stopped() and not keep_a_part()):
                 return None
             message = "speech-saving-completed-audio" if stopped() else "speech-saving-audio-file"
-            on_progress(tr(message), len(texts), total)
+            on_progress(tr(message), done, total)
             file.write(mp3.end())
         unfinished.replace(path)
         diagnostics.write("audio", "saved", file=path.name, seconds=mp3.seconds, stopped=stopped())

@@ -83,10 +83,10 @@ def test_all_of_it_becomes_one_file(recorder: Recorder) -> None:
     assert recorder.files == ["book.mp3"]
     assert recorder.path.read_bytes()[0] == 0xFF
     assert recorder.heard == [
-        ("Here goes.", 0, 3),
-        ("50 percent read.", 1, 3),
-        ("100 percent read.", 2, 3),
-        ("Saving the audio file.", 2, 3),
+        ("Here goes.", 0, 2),
+        ("50 percent read.", 1, 2),
+        ("100 percent read.", 2, 2),
+        ("Saving the audio file.", 2, 2),
     ]
 
 
@@ -124,7 +124,7 @@ def test_whoever_stops_can_keep_what_was_finished(recorder: Recorder) -> None:
     voice = StandIn(recorder.one_piece)
     assert recorder.record("one", "two", "three", voice=voice, keep=True) == pytest.approx(1)
     assert recorder.files == ["book.mp3"]
-    assert recorder.heard[-1] == ("Saving the completed audio.", 3, 4)
+    assert recorder.heard[-1] == ("Saving the completed audio.", 1, 3)
 
 
 def test_whoever_stops_can_leave_everything_as_it_was(recorder: Recorder) -> None:

@@ -470,11 +470,12 @@ def test_it_says_how_far_it_is_and_how_much_longer(job: Recording, threads: Thre
     def work() -> float:
         job.say("Starting to read.", 0, 4)
         job.now += 600
-        job.say("33 percent read.", 1, 4)
+        job.say("25 percent read.", 1, 4)
         job.wait(37.4)
         bar = next(control for control in inside(job.window) if isinstance(control, wx.Gauge))
         seen.append((job.window.GetTitle(), bar.GetValue()))
-        job.say("Saving the audio file.", 3, 4)
+        job.say("100 percent read.", 4, 4)
+        job.say("Saving the audio file.", 4, 4)
         return 300.0
 
     job.work = work
@@ -484,9 +485,10 @@ def test_it_says_how_far_it_is_and_how_much_longer(job: Recording, threads: Thre
     assert seen == [("Saving Harbour Lights as audio - 25 percent", 25)]
     assert job.log == [
         "Starting to read.",
-        "33 percent read.  About 30 minutes left.",
+        "25 percent read.  About 30 minutes left.",
         "Gemini is busy. Waiting 37 seconds, then carrying on.",
-        "Saving the audio file.  About 3 minutes left.",
+        "100 percent read.",
+        "Saving the audio file.",
         "Finished. Saved about 5 minutes of audio to a.mp3",
     ]
     click(job.window, "Close")
