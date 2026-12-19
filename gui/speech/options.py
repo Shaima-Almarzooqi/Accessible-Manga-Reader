@@ -64,7 +64,7 @@ class AudioOptionsDialog(Dialog):
     @property
     def file_name(self) -> str:
         """What is proposed, with the pages when it is not the whole book."""
-        pages, name = self.pages.pages, self.book.title or "book"
+        pages, name = self.pages.pages, self.book.name
         if self.pages.scope == "range":
             first, last = pages[0], pages[-1]
             part = tr("audio-pages", first=first, last=last)

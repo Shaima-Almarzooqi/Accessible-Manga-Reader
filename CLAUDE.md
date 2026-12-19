@@ -25,7 +25,8 @@ it looks to for updates.
 - A refactor changes no behaviour: same requests, same spoken text, same files. A fix is a commit of its own.
 - Settings, books and banks of released versions keep loading. No other support for old formats.
 - No feature disappears without a decision written down here.
-- Models, services, languages, prompts and sentences are data, not code.
+- Models, services, languages, prompts and sentences are data, not code. Every sentence is in `locale/`. Only the
+  languages a script can be written in have their English names: those go to the model, and any other can be typed.
 - KISS, YAGNI, DRY. Rather delete than add, rather the standard library than a dependency.
 - Catch only what you expect and can act on. `except Exception` belongs at the edge of a thread or window,
   and is logged. The user hears one sentence: what happened, where, what to do.
@@ -125,8 +126,6 @@ push.
   reader brings a key of their own; whether that rule means them is not clear.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.
-- Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages, "This
-  book" for a book without a title, a missing key in `core/services/connect.py`, and "and" in `core/exporting/pdf.py`.
 
 ### Improvements
 

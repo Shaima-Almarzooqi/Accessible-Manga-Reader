@@ -1,40 +1,40 @@
 # The voices a book can be read aloud in.
 
-# Gemini's own names, with what Google says of each.
+# Gemini's own names, with what Google says of each: a sentence in locale/.
 [gemini]
 default = "Kore"
 
 [gemini.voices]
-Zephyr = "Bright"
-Puck = "Upbeat"
-Charon = "Informative"
-Kore = "Firm"
-Fenrir = "Excitable"
-Leda = "Youthful"
-Orus = "Firm"
-Aoede = "Breezy"
-Callirrhoe = "Easy-going"
-Autonoe = "Bright"
-Enceladus = "Breathy"
-Iapetus = "Clear"
-Umbriel = "Easy-going"
-Algieba = "Smooth"
-Despina = "Smooth"
-Erinome = "Clear"
-Algenib = "Gravelly"
-Rasalgethi = "Informative"
-Laomedeia = "Upbeat"
-Achernar = "Soft"
-Alnilam = "Firm"
-Schedar = "Even"
-Gacrux = "Mature"
-Pulcherrima = "Forward"
-Achird = "Friendly"
-Zubenelgenubi = "Casual"
-Vindemiatrix = "Gentle"
-Sadachbia = "Lively"
-Sadaltager = "Knowledgeable"
-Sulafat = "Warm"
+Zephyr = "voice-bright"
+Puck = "voice-upbeat"
+Charon = "voice-informative"
+Kore = "voice-firm"
+Fenrir = "voice-excitable"
+Leda = "voice-youthful"
+Orus = "voice-firm"
+Aoede = "voice-breezy"
+Callirrhoe = "voice-easy-going"
+Autonoe = "voice-bright"
+Enceladus = "voice-breathy"
+Iapetus = "voice-clear"
+Umbriel = "voice-easy-going"
+Algieba = "voice-smooth"
+Despina = "voice-smooth"
+Erinome = "voice-clear"
+Algenib = "voice-gravelly"
+Rasalgethi = "voice-informative"
+Laomedeia = "voice-upbeat"
+Achernar = "voice-soft"
+Alnilam = "voice-firm"
+Schedar = "voice-even"
+Gacrux = "voice-mature"
+Pulcherrima = "voice-forward"
+Achird = "voice-friendly"
+Zubenelgenubi = "voice-casual"
+Vindemiatrix = "voice-gentle"
+Sadachbia = "voice-lively"
+Sadaltager = "voice-knowledgeable"
+Sulafat = "voice-warm"
 
 # Kokoro speaks on this computer, without a key. Its files are downloaded once, and used only when
 # they are the ones below.
@@ -54,7 +54,7 @@ size = 28_214_398
 sha256 = "bca610b8308e8d99f32e6fe4197e7ec01679264efed0cac9140fe9c29f1fbf7d"
 url = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
 
-# label:   in the list of languages.
+# label:   in the list of languages: a sentence in locale/.
 # espeak:  what the program that writes out the sounds calls it.
 # books:   the languages of Settings that it reads.
 # voice:   the first choice.
@@ -65,7 +65,7 @@ url = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files
 # "Chinese letter" for each (19 December 2026).
 
 [kokoro.languages.en-us]
-label = "American English"
+label = "voice-language-american-english"
 espeak = "en-us"
 books = ["english"]
 voice = "af_heart"
@@ -77,7 +77,7 @@ voices = [
 sample = "This is how I sound. A street at dusk, with two characters facing each other."
 
 [kokoro.languages.en-gb]
-label = "British English"
+label = "voice-language-british-english"
 espeak = "en-gb"
 books = []
 voice = "bf_emma"
@@ -88,7 +88,7 @@ voices = [
 sample = "This is how I sound. A street at dusk, with two characters facing each other."
 
 [kokoro.languages.zh]
-label = "Mandarin Chinese"
+label = "voice-language-mandarin-chinese"
 espeak = "cmn"
 books = ["chinese (simplified)", "chinese (traditional)", "mandarin chinese", "chinese"]
 voice = "zf_xiaobei"
@@ -99,7 +99,7 @@ voices = [
 sample = "这是声音示例。黄昏的街道上，两个人物面对面站着。"
 
 [kokoro.languages.es]
-label = "Spanish"
+label = "voice-language-spanish"
 espeak = "es"
 books = ["spanish"]
 voice = "ef_dora"
@@ -109,7 +109,7 @@ voices = [
 sample = "Esta es una muestra de voz. Una calle al atardecer, con dos personajes frente a frente."
 
 [kokoro.languages.fr-fr]
-label = "French"
+label = "voice-language-french"
 espeak = "fr-fr"
 books = ["french"]
 voice = "ff_siwis"
@@ -119,7 +119,7 @@ voices = [
 sample = "Voici un exemple de voix. Une rue au crépuscule, avec deux personnages face à face."
 
 [kokoro.languages.hi]
-label = "Hindi"
+label = "voice-language-hindi"
 espeak = "hi"
 books = ["hindi"]
 voice = "hf_alpha"
@@ -129,7 +129,7 @@ voices = [
 sample = "यह आवाज़ का एक नमूना है। शाम की सड़क पर दो पात्र आमने-सामने खड़े हैं।"
 
 [kokoro.languages.it]
-label = "Italian"
+label = "voice-language-italian"
 espeak = "it"
 books = ["italian"]
 voice = "if_sara"
@@ -139,7 +139,7 @@ voices = [
 sample = "Questo è un esempio di voce. Una strada al tramonto, con due personaggi uno di fronte all'altro."
 
 [kokoro.languages.pt-br]
-label = "Brazilian Portuguese"
+label = "voice-language-brazilian-portuguese"
 espeak = "pt-br"
 books = ["portuguese", "brazilian portuguese"]
 voice = "pf_dora"

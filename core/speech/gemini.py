@@ -21,7 +21,7 @@ from .voices import SpeechError, Stopped, Voice
 _DATA = data.load("speech")["gemini"]
 DEFAULT: str = _DATA["default"]
 # The name of each, and what Google says of it.
-VOICES: dict[str, str] = _DATA["voices"]
+VOICES: dict[str, str] = {name: tr(said) for name, said in _DATA["voices"].items()}
 
 _RATE = 24_000
 # Some four minutes of speech. Google says that a voice drifts when it goes on for longer.

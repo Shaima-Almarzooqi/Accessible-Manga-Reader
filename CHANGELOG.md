@@ -45,6 +45,11 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Kokoro no longer says "en" and "fr" around an English word or name in another language.
 - Kokoro no longer offers Japanese: it said "Chinese letter" for every kanji. Gemini speaks it. For a book in a
   language that Kokoro does not speak, the app asks before it records.
+- Refresh model list shows only what you can use at Together, 24 models instead of 176, and only models that can see at
+  Fireworks.
+- A model that nobody tried gets room to think when it needs that, instead of answering nothing.
+- A picture that you take out of a character bank is deleted from disk too.
+- A build looks for updates in the project where it was made.
 - The log keeps every API key out. Those of Fireworks, Together and Nebius could end up in it.
 - The answers to your questions about a page are read in the voice of their language, not always in English.
 - The length of a recording is guessed well for Chinese, Japanese and Korean too.

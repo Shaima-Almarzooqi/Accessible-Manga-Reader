@@ -29,7 +29,7 @@ class RecordingWindow(LogWindow):
         lines: list[str],
         path: Path,
     ) -> None:
-        self.title = book.title or "book"
+        self.title = book.name
         super().__init__(
             parent,
             title=tr("speech-saving-as-audio", title=self.title),

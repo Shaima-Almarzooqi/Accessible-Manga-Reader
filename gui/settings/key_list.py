@@ -120,7 +120,8 @@ class KeyList:
         saved, outside = [], []
         for name, filled_in in self.page.filled_in.items():
             if filled_in.keys:
-                saved.append(f"{catalog.SERVICES[name].label.split()[0]} {len(filled_in.keys)}")
+                service = catalog.SERVICES[name]
+                saved.append(f"{service.name or service.label} {len(filled_in.keys)}")
             if api_keys.from_environment(name, filled_in.address):
                 outside.append(catalog.key_variable(name, filled_in.address))
         text = ", ".join(saved) or tr("settings-none")

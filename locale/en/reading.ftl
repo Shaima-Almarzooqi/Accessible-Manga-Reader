@@ -1,4 +1,3 @@
-reading-this-book = this book
 reading-character-bank-not-used =
     Character bank: not used for this run. Assign the book to a series before processing to use one.
 reading-character-bank-assigned-but =

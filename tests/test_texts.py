@@ -1,6 +1,7 @@
 """The sentences in locale/: complete, used, and the same in every language."""
 
 import ast
+import re
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -70,6 +71,8 @@ def test_every_sentence_the_code_asks_for_is_there_with_its_values() -> None:
 
 def test_no_sentence_is_left_that_nobody_says() -> None:
     said = {node.value for node in code() if isinstance(node, ast.Constant)}
+    for file in (ROOT / "data").glob("*.toml"):  # a label of a voice or a service is named there
+        said |= set(re.findall(r'"([\w-]+)"', file.read_text(encoding="utf-8")))
     assert set(ENGLISH) - said == set()
 
 

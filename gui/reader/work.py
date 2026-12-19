@@ -92,8 +92,8 @@ class Work:
     def show_html(self) -> None:
         language = language_of(self.book, self.settings)
         html = web.build(self.book, self.window.pages.labels, language)
-        title = tr("reader-html-view-of", title=self.book.title or "Book")
-        show_html_view(self.window, title, html, f"{self.book.title or 'book'}.html")
+        title = tr("reader-html-view-of", title=self.book.name)
+        show_html_view(self.window, title, html, f"{self.book.name}.html")
 
     def export_menu(self) -> wx.Menu:
         return export_menu(self.window, lambda: self.book, lambda: self.settings)

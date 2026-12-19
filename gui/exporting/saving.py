@@ -42,7 +42,7 @@ def save_as(parent: wx.Window, book: Book, settings: Settings, ending: str) -> N
         tell(parent, tr("export-book-has-no-processed"), title)
         return
     question = tr("export-save-as", lower=kind.label.lower())
-    path = ask_where(parent, question, f"{book.title or 'book'}{ending}", kind.files)
+    path = ask_where(parent, question, f"{book.name}{ending}", kind.files)
     if not path:
         return
     language = exporting.language_of(book, settings)

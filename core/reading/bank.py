@@ -69,7 +69,7 @@ class Bank:
     def add_pictures(self, answer: str, pages: Mapping[int, str]) -> list[str]:
         """Cut out whoever the model pointed at. Returns the names of who got a picture."""
         sightings = pictures.read_sightings(answer)
-        added = pictures.add_pictures(self.record, self.book.title, sightings, pages)
+        added = pictures.add_pictures(self.record, self.book.name, sightings, pages)
         if added:
             series.save_series(self.record)
         return added

@@ -39,7 +39,7 @@ class ProcessingWindow(WorkWindow):
         """pages: only these, and not every page without a script."""
         super().__init__(
             parent,
-            title=tr("processing-window", title=book.title or tr("common-book")),
+            title=tr("processing-window", title=book.name),
             size=(640, 620),
             style=wx.DEFAULT_FRAME_STYLE,
         )
@@ -105,8 +105,8 @@ class ProcessingWindow(WorkWindow):
         if total:
             percent = 100 * done // total
             self.gauge.SetValue(percent)
-            title = self.book.title or "book"
-            self.SetTitle(tr("processing-processing-percent", title=title, percent=percent))
+            name = self.book.name
+            self.SetTitle(tr("processing-processing-percent", title=name, percent=percent))
 
     def _on_end(self, result: ProcessResult) -> None:
         # At once: another book can start while this window is still open to read in.
@@ -166,12 +166,11 @@ class ProcessingWindow(WorkWindow):
         self.Destroy()
 
     def question_before_quitting(self) -> str:
-        title = self.book.title or tr("library-a-book")
-        return "" if self._over else tr("library-still-being-processed-quit", title=title)
+        question = tr("library-still-being-processed-quit", title=self.book.name)
+        return "" if self._over else question
 
     def _on_close(self, event: wx.CloseEvent) -> None:
-        title = self.book.title or "This book"
-        question = tr("processing-still-being-processed-stop", title=title)
+        question = tr("processing-still-being-processed-stop", title=self.book.name)
         wanted = self._over or not event.CanVeto()
         if wanted or ask(self, question, tr("processing-stop-processing")):
             self._shut(False)

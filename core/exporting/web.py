@@ -7,7 +7,7 @@ from pathlib import Path
 from core import languages
 from core.library import Book
 
-from .outline import outline, title_of
+from .outline import outline
 
 _STYLE = """
 body { font-family: sans-serif; max-width: 46em; margin: 1em auto;
@@ -34,7 +34,7 @@ def build(book: Book, labels: bool, language: str) -> str:
         f'<html {named}dir="{direction(tag)}">',
         "<head>",
         '<meta charset="utf-8">',
-        f"<title>{html.escape(title_of(book))}</title>",
+        f"<title>{html.escape(book.name)}</title>",
         f"<style>{_STYLE}</style>",
         "</head>",
         "<body>",

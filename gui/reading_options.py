@@ -56,12 +56,11 @@ class ReadingOptionsDialog(Dialog):
         settings: Mapping[str, Any],
         before_processing: bool = False,
     ) -> None:
-        title = book.title or tr("options-this-book")
         super().__init__(
             parent,
-            title=tr("options-before-processing", title=title)
+            title=tr("options-before-processing", title=book.name)
             if before_processing
-            else tr("options-for-book", title=title),
+            else tr("options-for-book", title=book.name),
             style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
         )
         self.book = book

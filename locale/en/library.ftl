@@ -166,4 +166,3 @@ library-pages-processed =
     } processed
 library-status-busy = being processed now, { $status }
 library-status-finished = finished, { $status }
-library-a-book = A book

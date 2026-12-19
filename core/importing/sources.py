@@ -25,7 +25,7 @@ class Source(NamedTuple):
 
 def archive(path: str) -> Source:
     kind = "pdf" if path.lower().endswith(".pdf") else "book"
-    return Source(path, Path(path).stem or tr("common-book"), kind)
+    return Source(path, Path(path).stem, kind)
 
 
 def folder(path: str) -> Source:

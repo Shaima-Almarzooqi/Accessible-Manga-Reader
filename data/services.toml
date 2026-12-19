@@ -1,7 +1,7 @@
 # The AI services the app can use, in the order Settings shows them.
 #
 # name:          what messages call it.
-# label:         how Settings lists it.
+# label:         how Settings lists it: a sentence in locale/.
 # key_variable:  the environment variable read when no key is saved.
 # protocol:      how to talk to it: gemini, anthropic or openai, which most others copied.
 # address:       where its API starts.
@@ -12,7 +12,7 @@
 
 [gemini]
 name = "Gemini"
-label = "Gemini by Google (free tier available)"
+label = "service-label-gemini"
 key_variable = "GEMINI_API_KEY"
 protocol = "gemini"
 address = "https://generativelanguage.googleapis.com/v1beta"
@@ -20,14 +20,14 @@ pictures = true
 
 [openrouter]
 name = "OpenRouter"
-label = "OpenRouter"
+label = "service-label-openrouter"
 key_variable = "OPENROUTER_API_KEY"
 protocol = "openai"
 address = "https://openrouter.ai/api/v1"
 
 [anthropic]
 name = "Claude"
-label = "Claude by Anthropic"
+label = "service-label-anthropic"
 key_variable = "ANTHROPIC_API_KEY"
 protocol = "anthropic"
 address = "https://api.anthropic.com/v1"
@@ -35,7 +35,7 @@ pictures = true
 
 [openai]
 name = "OpenAI"
-label = "ChatGPT by OpenAI"
+label = "service-label-openai"
 key_variable = "OPENAI_API_KEY"
 protocol = "openai"
 address = "https://api.openai.com/v1"
@@ -45,7 +45,7 @@ pictures = true
 # Messages call it by the name of that address below, or by the address itself.
 [custom]
 name = ""
-label = "Other OpenAI-compatible service"
+label = "service-label-custom"
 key_variable = "CUSTOM_API_KEY"
 protocol = "openai"
 address = ""

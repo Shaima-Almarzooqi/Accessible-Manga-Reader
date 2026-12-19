@@ -95,3 +95,9 @@ service-daily-limit =
 service-key-error = key { $index }: { $error }
 service-all-api-keys-service =
     All { $total } API keys for this service are unavailable. Keys from the same project share one quota; keys from separate projects have their own. Details --
+service-label-gemini = Gemini by Google (free tier available)
+service-label-openrouter = OpenRouter
+service-label-anthropic = Claude by Anthropic
+service-label-openai = ChatGPT by OpenAI
+service-label-custom = Other OpenAI-compatible service
+service-no-key = No { $name } API key is set. Enter one in Settings, or switch the AI service.

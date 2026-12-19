@@ -24,7 +24,7 @@ class BookList(wx.ListBox):
 
     def _line(self, book: Book) -> str:
         status = library.status_text(book, jobs.registry.is_processing(book))
-        return f"{book.title or tr('common-untitled')} ({status})"
+        return f"{book.name} ({status})"
 
     def selected(self) -> list[Book]:
         return [self.books[index] for index in self.GetSelections()]

@@ -15,6 +15,7 @@ from typing import Any, Self
 
 from core import diagnostics
 from core.book_view import Place, WholeBook
+from core.texts import tr
 
 STYLES = ("panel", "story")
 
@@ -53,6 +54,11 @@ class Book:
     @property
     def path(self) -> Path:
         return self.workspace / "book.json"
+
+    @property
+    def name(self) -> str:
+        """What sentences and files call it: a title can be empty."""
+        return self.title or tr("common-untitled")
 
     def save(self) -> None:
         """Write beside the file and swap, so a crash never leaves half a file."""

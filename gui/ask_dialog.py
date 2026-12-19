@@ -30,7 +30,7 @@ class AskDialog(Dialog):
     ) -> None:
         super().__init__(
             parent,
-            title=tr("ask-ask-about-page", title=book.title or "Book"),
+            title=tr("ask-ask-about-page", title=book.name),
             size=(640, 560),
             style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
         )
@@ -108,10 +108,9 @@ class AskDialog(Dialog):
     def _show(self, question: str = "", status: str = "") -> None:
         """The conversation, with a question that has no answer yet and how it is doing."""
         if self:
-            title = self.book.title or tr("common-book")
             pending = (question, status) if question else None
             language = self.settings["output_language"]
-            html = conversation.page(title, self.history, language, pending)
+            html = conversation.page(self.book.name, self.history, language, pending)
             self.answers.SetPage(html, "")
 
     # Asking.

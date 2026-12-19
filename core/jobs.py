@@ -38,7 +38,7 @@ class JobRegistry:
     def current_title(self) -> str:
         """The title of the book that is read, or "" without one."""
         book = self._book
-        return (book.title or tr("common-book")) if book else ""
+        return book.name if book else ""
 
     def is_processing(self, book: "Book | None") -> bool:
         return book is not None and self._book is book

@@ -28,7 +28,7 @@ class ReprocessDialog(Dialog):
             panel,
             label=tr(
                 "reprocess-choose-which-pages-send",
-                title=book.title or "book",
+                title=book.name,
                 page_count=book.page_count,
             ),
         )

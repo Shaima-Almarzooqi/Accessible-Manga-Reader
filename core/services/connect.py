@@ -43,7 +43,7 @@ def create_client(settings: Mapping[str, Any], patience: Patience | None = None)
     if not keys:
         missing = _NO_KEY.get(
             service,
-            f"No {chosen.name} API key is set. Enter one in Settings, or switch the AI service.",
+            tr("service-no-key", name=chosen.name),
         )
         variable = catalog.key_variable(service, address)
         raise ApiError(

@@ -88,6 +88,7 @@ def _an_address(models: list[str] | None = None, **entry: str) -> Address:
 
 def _service(name: str, entry: dict[str, object]) -> Service:
     addresses = entry.pop("addresses", [])
+    entry["label"] = tr(str(entry["label"]))
     assert isinstance(addresses, list)
     return Service(
         **entry,  # type: ignore[arg-type]

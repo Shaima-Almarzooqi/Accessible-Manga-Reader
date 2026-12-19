@@ -35,7 +35,7 @@ class BooksDialog(Dialog):
 
     def _line(self, book: Book) -> str:
         """Says it when a book is in another series: ticking it takes it out of there."""
-        title = str(book.title or tr("common-untitled"))
+        title = book.name
         if book.series and not self._is_in(book):
             return tr("bank-book-in-series", title=title, current=book.series)
         return title

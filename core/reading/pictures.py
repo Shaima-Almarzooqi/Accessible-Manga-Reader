@@ -104,9 +104,7 @@ def add_pictures(
         filename = f"{series.slug(seen.name)}-{seen.page}.png"
         if not cut_out(pages[seen.page], seen.box, folder / filename):
             continue
-        source = tr(
-            "reading-page", book_title=book_title or tr("reading-this-book"), page=seen.page
-        )
+        source = tr("reading-page", book_title=book_title, page=seen.page)
         series.add_picture(record, seen.name, filename, seen.description, source)
         diagnostics.write(
             "bank",

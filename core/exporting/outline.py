@@ -13,14 +13,10 @@ class Item(NamedTuple):
     text: str
 
 
-def title_of(book: Book) -> str:
-    return book.title or tr("common-book")
-
-
 def outline(book: Book, labels: bool, pages: Collection[int] | None = None) -> list[Item]:
     """All of it, or only the pages that are named. Those keep their number in the book, so that
     the reader knows where in it they are."""
-    items = [Item("h1", title_of(book))]
+    items = [Item("h1", book.name)]
     for page in book.pages if pages is None else sorted(pages):
         heading = tr("common-page-of", number=page, page_count=book.page_count)
         items.append(Item("h2", heading))

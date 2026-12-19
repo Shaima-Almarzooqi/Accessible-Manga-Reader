@@ -55,7 +55,7 @@ class Pages:
 
     def _title(self, header: str = "") -> str:
         where = f" ({header})" if header else ""
-        return f"{self.book.title or tr('common-book')}{where} - {config.APP_NAME}"
+        return f"{self.book.name}{where} - {config.APP_NAME}"
 
     # Where the reader is.
 

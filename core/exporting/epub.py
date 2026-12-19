@@ -9,7 +9,7 @@ from core import languages
 from core.library import Book
 from core.texts import tr
 
-from .outline import Item, outline, title_of
+from .outline import Item, outline
 from .web import direction
 
 _CONTAINER = """<?xml version="1.0" encoding="UTF-8"?>
@@ -77,7 +77,7 @@ def _package(book: Book, language: str) -> str:
          unique-identifier="bookid">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:identifier id="bookid">{escape(f"amr-{book.workspace.name}")}</dc:identifier>
-    <dc:title>{escape(title_of(book))}</dc:title>
+    <dc:title>{escape(book.name)}</dc:title>
     <dc:language>{language or "und"}</dc:language>
     <meta property="dcterms:modified">2000-01-01T00:00:00Z</meta>
   </metadata>
@@ -101,4 +101,4 @@ def write(book: Book, path: Path, labels: bool, language: str) -> None:
         archive.writestr("META-INF/container.xml", _CONTAINER)
         archive.writestr("OEBPS/package.opf", _package(book, tag))
         archive.writestr("OEBPS/nav.xhtml", _contents(items, tag))
-        archive.writestr("OEBPS/content.xhtml", _content(title_of(book), items, tag))
+        archive.writestr("OEBPS/content.xhtml", _content(book.name, items, tag))

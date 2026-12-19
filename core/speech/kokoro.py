@@ -31,7 +31,8 @@ class Language:
 
 
 LANGUAGES: dict[str, Language] = {
-    code: Language(**entry) for code, entry in _DATA["languages"].items()
+    code: Language(**entry | {"label": tr(entry["label"])})
+    for code, entry in _DATA["languages"].items()
 }
 
 # In characters. Large, because all that is spoken before a stop can be kept, and small enough to
@@ -44,7 +45,7 @@ _LONGEST = 500
 def voice_label(voice: str) -> str:
     """ "af_heart" is American, female, Heart."""
     kind, name = voice.split("_", 1)
-    return f"{name.title()} — {'female' if kind[1] == 'f' else 'male'}"
+    return tr("voice-female" if kind[1] == "f" else "voice-male", name=name.title())
 
 
 def language_for(name: str) -> str | None:

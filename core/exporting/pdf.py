@@ -12,6 +12,7 @@ import tempfile
 import time
 from dataclasses import dataclass
 from enum import Enum, auto
+from functools import reduce
 from pathlib import Path
 from typing import Any
 
@@ -167,7 +168,8 @@ def _is_tagged(page: Any) -> bool:
 
 
 def _what_went_wrong(attempts: list[Attempt]) -> str:
-    names = " and ".join(dict.fromkeys(attempt.browser for attempt in attempts))
+    tried = dict.fromkeys(attempt.browser for attempt in attempts)
+    names = reduce(lambda some, last: tr("common-and", some=some, last=last), tried)
     if unreadable := [each for each in attempts if each.outcome is Outcome.UNREADABLE]:
         return tr("export-created-pdf-but-app", browser_list=names, reason=unreadable[-1].problem)
     if any(each.outcome is Outcome.UNTAGGED for each in attempts):
