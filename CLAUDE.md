@@ -48,8 +48,8 @@ writes in `data/project.txt` which project it looks to for updates.
     core/texts.py          tr("key", name=value), from locale/
     core/languages.py      language tags and reading direction
     core/services/    catalog: what data/ says; client: the one request loop; gemini, anthropic, openai:
-                      a protocol each; rotation: several keys as one; connect: from settings to a client; sight: whether
-                      a model can see
+                      a protocol each; rotation: several keys as one; connect: from settings to a client;
+                      sight: can a model see
     core/prompts/     build a request, read an answer, repair labels
     core/reading/     run: one run over a book; batches; checking: a look at a whole story when it is told;
                       bank and pictures: its people
@@ -108,35 +108,28 @@ in the code itself, with its reason.
 
 ## To do
 
-The refactor is done. Left are the defects and improvements below, each with its checks green, documents true and a
-push.
+Each with its checks green, documents true and a push.
 
-### Defects
+### Open
 
-- OpenAI's models were tried through OpenRouter, not at OpenAI itself, for want of credit. So faster answers were never
-  tried there, nor whether its models can check a story. Nor were faster answers at Google, which did accept the
-  setting.
-- What Google allows a day without payment is left to readers to find out: all tests were paid. Sites report 20
-  requests a day for Gemini 4 Hydrogen, the default; Google names no number.
-- Google's terms let only paid use into an app that is offered to people in the EEA, Switzerland or the UK. Here every
-  reader brings a key of their own; whether that rule means them is not clear.
+- Not tried, for want of credit: faster answers at Google and OpenAI, and OpenAI's models at checking a story.
+- Not known: how much Google allows a day without payment (others report 20 requests for Hydrogen), and whether its
+  terms, which want paid use in the EEA, Switzerland and the UK, mean a reader with a key of their own.
 
 ### Improvements
 
+The aim of a story: who sees a comic takes in the picture and the words at once, and a blind reader should too. So they
+come together in the prose, with the mood of the drawing, and never a word about panels, balloons or pictures.
+
 By expected gain. Measure each with `quality/`.
 
-The aim of a story: the owner, blind from birth, wants a comic to read as organically as it must look. Who sees one
-takes in the picture and the words at once. So they come together in the prose, with the mood of the drawing and of
-the page as a whole, and never a word about panels, balloons or pictures.
-
 1. A cast list per book: looks first, a name once the story gives it, no plot.
-2. Check a script in panel style too, as a story is: mostly who speaks.
-3. The short prompt for panels, 135 words instead of 3,034.
+2. Check a script in panel style too: mostly who speaks.
+3. A short prompt for panels, 135 words instead of 3,034.
 4. Prompt caching, batch requests, and what a book cost.
 5. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
-6. EPUB and CBR as input, if readers ask.
-7. Japanese in Kokoro's voices, if readers ask. Left out because eSpeak cannot read kanji. `pyopenjtalk-plus` can,
-   but has no build for ARM and brings a dictionary.
+6. If readers ask: EPUB and CBR as input, and Japanese in Kokoro's voices. eSpeak cannot read kanji; `pyopenjtalk-plus`
+   can, but has no build for ARM.
 
 ## Upstream
 

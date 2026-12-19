@@ -28,16 +28,7 @@ A key you enter is kept in the Windows Credential Manager and sent only to its s
 
 ## Which model
 
-The app starts with Gemini 4 Hydrogen. With a free key that costs nothing, but Google stops after so many requests a day: one or two comics, going by what others report. To read on you need a paid key, with Google or another service.
-
-| Model | 24 pages as a story | |
-| --- | --- | --- |
-| Gemini 4 Hydrogen | $0.50, or free | hardly any mistakes |
-| GPT-6.1 Terra | $0.20 | as few |
-| Claude Opus 5.5 | $1.00 | as few, and reads a little better |
-| Kimi K3.1 Pro | $0.40 | the best open model, with a bad story now and then |
-
-Prices are those of January 2027 and can change. With Gemini, Claude and Kimi the app then checks the story as a whole, which adds about half; Settings turns that off. This was one test, on three comics in December 2026; another comic or a newer version can turn out differently. [How well models read a comic](quality/README.md) has the numbers.
+The app starts with Gemini 4 Hydrogen. A free key is good for one or two comics a day, going by what others report. With a paid key 24 pages cost about $0.50. GPT-6.1 Terra was as accurate in our test for $0.20, and Claude Opus 5.5 reads a little better for $1. Prices are those of January 2027, and can change. [How well models read a comic](quality/README.md) has the rest.
 
 ## Translate
 

@@ -8,116 +8,68 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 ### Added
 
-- API keys can come from environment variables, such as `GEMINI_API_KEY`.
+- `amr "The Comic.cbz" "The Comic.txt"` in a command prompt turns a comic into a text, web page, e-book, Word file, PDF
+  or MP3 without opening the app.
+- Pages can be left out of a book, such as adverts or what the writer says about the story at the end.
+- A story is checked when it is told: the model lays the text beside all the pictures and corrects it. Settings turns
+  that off.
+- Settings says what each model is good for, can check that a model is able to see, and has faster answers for about
+  twice the price: Gemini, OpenAI and Claude Opus 5.5.
+- Fireworks and Together as endpoint presets, and API keys from environment variables such as `GEMINI_API_KEY`.
 - The app can be translated: a folder in `locale/` per language.
-- Fireworks and Together as endpoint presets.
-- Settings says whether new books are told panel by panel or as a story. Each book and series can differ.
-- A story is checked when it is told: the model lays the whole text beside all the pictures and corrects what is
-  wrong, such as words that went to somebody else. Only models that were tried do it, such as Gemini 4 Hydrogen,
-  Claude and Kimi; Settings turns it off.
-- The list of models says what each is good for, and Fireworks and Together offer those that were tried there.
-- Pages can be left out of a book, in Reading options: adverts, or what the writer says about the story at the end.
-- Settings can check that a model is able to see. One that is not may make up a whole comic.
-- Faster answers for about twice the price, in Settings: with Gemini, OpenAI and Claude Opus 5.5.
-- From a command prompt: `amr "The Comic.cbz" "The Comic.txt"` turns a comic into a text, web page, e-book, Word file,
-  PDF or MP3 without opening the app.
 
 ### Changed
 
-- The story style reads like a novel. Picture and words come together in one telling, with the mood of the drawings,
-  and no page or panel lines in between.
-- A model gets every picture of a page cut out, beside the page itself. It sees better who speaks and what people
-  hold, also where they are drawn very small. With Gemini, Claude, OpenAI, and the models at OpenRouter, Fireworks
-  and Together that were tried.
-- Pages are kept up to 2,576 pixels instead of 1,568, so a model sees more of what is drawn small. A strip to
-  scroll through stays up to 1,200 pixels wide instead of shrinking to a thread. Import a book again to gain from it.
-- New readers start with Gemini 4 Hydrogen, or at Claude with Sonnet 5.5, after a test of over forty models on three
-  comics. At OpenRouter too, because the free models there are often full.
-- A model you chose that has a newer one for the same price or less is replaced by that: Gemini Flash by Gemini 4
-  Hydrogen, Claude Sonnet 5 by Sonnet 5.5, Opus 5 and Fable 5 by Opus 5.5, and older GPT models by GPT-6.1 Terra,
-  GPT-6.2 Sol or GPT-6 Luna. Any other choice stays.
-- API keys move from the settings file to the Windows Credential Manager. Older versions do not find them there.
-- Some Alt letters, so that each does one thing in its window.
+- A story reads like a novel: picture and words in one telling, without page or panel lines.
+- A model gets every picture of a page cut out beside the page, and sharper pages. Import a book again to gain from it.
+- New readers start with Gemini 4 Hydrogen, or Sonnet 5.5 at Claude. A model you chose that has a newer one for the same
+  price or less is replaced by that.
+- API keys move to the Windows Credential Manager. Older versions do not find them there.
 
 ### Fixed
 
-- An update is only installed when it is the file that was published: its SHA-256 is compared with GitHub's.
-- The zip version updates itself when it was opened from Explorer, on a busy computer, and in a folder with letters
-  such as é in its path. Before, it closed and came back as the old version, or not at all.
-- The installed app opens again after an update, as it says. It did not. Files of the version before no longer stay
-  behind.
-- Closing the reader no longer breaks off the processing or the recording that was started from it.
-- Closing the app asks before it breaks off a recording. Before, that went on to the end without a window.
-- The download of the Kokoro voices can be followed in a log. A missing key or an empty page range is told before the
-  audio window closes, so what you chose is not lost.
-- A recording no longer says that it has time to go when all pages were read.
-- A recording is not lost when it breaks off, or when the older file is open in a player.
-- Kokoro no longer says "en" and "fr" around an English word or name in another language.
-- Kokoro no longer offers Japanese: it said "Chinese letter" for every kanji. Gemini speaks it. For a book in a
-  language that Kokoro does not speak, the app asks before it records.
-- Refresh model list shows only what you can use at Together, 24 models instead of 176, and only models that can see at
-  Fireworks.
-- A model that nobody tried gets room to think when it needs that, instead of answering nothing.
-- A picture that you take out of a character bank is deleted from disk too.
-- A build looks for updates in the project where it was made.
-- The log keeps every API key out. Those of Fireworks, Together and Nebius could end up in it.
-- The answers to your questions about a page are read in the voice of their language, not always in English.
-- A strip to scroll through goes in pieces to every model, and a model that takes few images gets no more than that.
-- The library is read from disk once, and not again at every return to it. With 200 large books the app, and the screen
-  reader with it, stood still for over a tenth of a second each time, or longer on a slow disk.
-- The length of a recording is guessed well for Chinese, Japanese and Korean too.
-- The web page in the reader is read in the voice of the book's language, not always in English. Files of a comic that
-  is kept in its own language no longer say that they are English.
-- A PDF export leaves no copy of the book in the folder for temporary files.
+**Updates**
+
+- The app opens again after an update, the zip version too, and an update is only installed when it is the file that was
+  published.
+
+**Reading by a model**
+
+- A strip to scroll through goes in pieces, so a model sees more than a thread.
+- Pages are saved as soon as they come back, and keep their old text until a new one is there.
+- Long pages are no longer cut off, and what a model thinks never ends up in the text.
+- Every service is asked again when it is overloaded, and a key without credit makes way for the next.
 - Claude reads books with a character bank.
-- The bank recognises names in every script; Arabic and Japanese names were added again after every request.
-- "The man" and "the old man" are no longer one person.
-- Somebody whose name comes out is no longer listed twice.
-- In a big cast, the reference pictures of whoever was on the last pages are sent.
-- Renaming a series keeps its pictures and books.
-- Pages are saved as soon as they come back.
-- Every service is asked again when it is overloaded or answers nothing.
-- Models have room to think on top of what they write, so long pages are not cut off. Gemini is no longer held to
-  1,024 tokens of it. Open models that were tried think as hard as is good for them; GLM-5.3-Flash wrote nothing.
-- A key whose credit is gone makes way for the next one, with every service.
-- What a model thinks never ends up in the text, also not with a server that sends it along.
-- The pause between requests also follows an answer that could not be read.
-- A mistake in the app itself is told and logged; before, the button seemed to do nothing.
-- OK in Settings brings the page with a wrong number to the front.
-- The email address in the contact window and the text in the reader have a name.
-- A reader that was open while a key was added in Settings no longer wipes that key.
-- The reader opens at the panel where it was closed, and remembers the view that was chosen.
-- When pages were read again, the reader stays at the same line.
-- An emoji in the text no longer shifts the pages after it.
-- A story that is read again as a whole stays a story.
-- Pages that are read again keep their old text until the new one is there, also when the run fails.
-- An import that fails leaves nothing behind, and can be tried again. A folder without images is no book.
-- A transparent page gets a white background instead of a black one.
-- A photographed page stands upright, a scan with 16 bits of grey no longer turns white, and thin coloured lines stay
-  sharp.
-- A book that is renamed while it is read keeps its new name.
-- A reader of a book that was deleted can be closed.
-- A book whose file cannot be read is left out of the list and left alone, instead of saved as an empty one.
-- Without an API key, reading pages again from the reader no longer wipes them.
-- When a book is done, Enter presses the button you are on instead of always opening the reader.
-- What you type while waiting for an answer to a question stays, and copying an answer says so.
-- The character bank of a series stays closed while one of its books is read; what was typed there was lost.
-- Nobody in a character bank can get the name of somebody else there.
-- A picture put in front in a character bank stays there when more are added.
-- Changing the reading options of a book asks them once, and does not start reading a book that was never read.
-- When a model answers with something else than a script, you hear what it said.
-- Messages name the right service; one of your own was called OpenAI.
-- Refresh model list works with Together, and leaves out models that say they cannot see.
-- Closing Settings with an empty library no longer asks to select a book.
-- A long number in a file name no longer hangs the app.
+- Photographed, transparent and 16-bit pages come out right.
+- The model lists of Together and Fireworks show only what can be used there.
+
+**Character bank**
+
+- Names in every script are recognised, nobody is listed twice, and "the man" and "the old man" are two people.
+- Renaming a series keeps its pictures and books. A picture you remove is gone from disk.
+
+**Reader and library**
+
+- The reader opens where it was closed and stays at the same line when pages were read again.
+- Returning to a large library no longer makes the screen reader stand still.
+- A web page and the answers to your questions are read in the voice of their own language.
+- Closing the reader or the app no longer breaks off work without asking.
+- A book that cannot be read is left alone instead of saved as an empty one.
+
+**Sound**
+
+- A recording is kept when it breaks off, or when the older file is open in a player.
+- Kokoro no longer says "en" and "fr" around foreign words, and no longer offers Japanese, which it could not read.
+
+**Settings and log**
+
+- The log keeps every API key out.
+- A mistake in the app is told and logged, instead of a button that seems to do nothing.
 
 ### Development
 
-- `python check.py` runs every check, also on GitHub.
-- `core/services`, `core/prompts`, `core/reading` and `core/series` replace the largest modules.
-- Models, services, languages and prompts are in `data/`, sentences in `locale/`.
-- The packaged app tests itself: `--self-test=report.json`.
-- `quality/` measures how well a model reads a comic.
+- `python check.py` runs every check, also on GitHub. The packaged app tests itself: `--self-test=report.json`.
+- The code is in small modules, with models, prompts and sentences as data. `quality/` measures how well a model reads.
 
 ## 1.1.0
 
