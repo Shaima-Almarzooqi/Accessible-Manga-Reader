@@ -7,13 +7,12 @@ import wx
 from core import app_settings, config, diagnostics, jobs
 from core.services import api_keys
 from core.texts import tr
-from gui import appicon, keys
+from gui import appicon, keys, updating
 from gui.commands import MenuBar
 from gui.fields import button
 from gui.messages import ask, tell
 from gui.settings import SettingsDialog
 
-from . import updating
 from .book_list import BookList
 from .importing import Importing
 from .menus import book_menu, file_menu, help_menu, menu_for

@@ -11,7 +11,8 @@ import pytest
 import wx
 
 import gui
-from core import app_settings, series, updates
+from core import app_settings, series
+from core.updating import Asset, Kind, Update
 from gui import (
     ask_dialog,
     audio_dialog,
@@ -20,21 +21,21 @@ from gui import (
     reading_options,
     reprocess_dialog,
     speech_window,
-    update_dialog,
-    update_download,
 )
 from gui import bank as bank_windows
 from gui.library import MainFrame
 from gui.processing import ProcessingWindow
 from gui.reader import ReaderFrame
 from gui.settings import SettingsDialog
+from gui.updating.dialog import UpdateDialog
+from gui.updating.download import UpdateDownloadWindow
 
 from . import own_desktop
 from .conftest import Keep, MakeBook, inside
 
 SERIES = "Riverside Diary"
-UPDATE = updates.Update("9.9.9", "Better.", "https://example.com", [])
-ASSET = updates.Asset("app.zip", "https://example.com/app.zip", 1)
+UPDATE = Update("9.9.9", "Better.", "https://example.com", [])
+ASSET = Asset("app.zip", "https://example.com/app.zip", 1)
 
 
 def bank() -> series.Series:
@@ -59,10 +60,10 @@ WINDOWS: dict[str, Callable[[Any, app_settings.Settings], Any]] = {
     ),
     "MainFrame": lambda book, settings: MainFrame(),
     "ContactDialog": lambda book, settings: contact_dialog.ContactDialog(None),
-    "UpdateDownloadWindow": lambda book, settings: update_download.UpdateDownloadWindow(
-        None, UPDATE, ASSET, "folder"
+    "UpdateDownloadWindow": lambda book, settings: UpdateDownloadWindow(
+        None, UPDATE, ASSET, Kind.FOLDER
     ),
-    "UpdateDialog": lambda book, settings: update_dialog.UpdateDialog(None, UPDATE),
+    "UpdateDialog": lambda book, settings: UpdateDialog(None, UPDATE),
     "ProcessingWindow": lambda book, settings: ProcessingWindow(None, book, settings),
     "ReaderFrame": lambda book, settings: ReaderFrame(None, book, settings),
     "ReadingOptionsDialog": lambda book, settings: reading_options.ReadingOptionsDialog(

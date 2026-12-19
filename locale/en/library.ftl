@@ -132,8 +132,6 @@ library-about-text =
     Free software under the GNU General Public License, version 3 or later. It uses other people's work too: see THIRD-PARTY-NOTICES.md in the project for the full list and their licences.
 library-about-title = About { $app_name }
 library-user-manual-of = { $app_name } - User Manual
-library-still-being-processed-update =
-    '{ $current_title }' is still being processed. The update needs the app to close, so let it finish first.
 library-resume-processing-button = &Resume processing
 library-reading-options = Reading &options...
 library-delete-these-items = &Delete these { $selected } items...
@@ -144,30 +142,6 @@ library-open-email-program = &Open in email program
 library-close = Close
 library-email-address-copied = Email address copied.
 library-contact-developer = Contact developer
-library-downloading-version = Downloading version { $version }
-library-progress = &Progress:
-library-downloading = Downloading { $name }.
-library-cancelled-nothing-was-changed = Cancelled. Nothing was changed.
-library-download-finished-installing = Download finished. Installing.
-library-could-not-install-update = Could not install the update: { $error }
-library-nothing-was-changed-so = Nothing was changed, so the app still works.
-library-percent-downloaded = { $percent } percent downloaded.
-library-closing-so-update-can = Closing so the update can finish. The app will reopen by itself.
-library-update-available = Update available
-library-version-available-you-using =
-    Version { $version } of { $app_name } is available. You are using version { $app_version }.
-library-what-changed = What changed:
-library-no-release-notes = (No release notes.)
-library-install-now-app-will = Install it now? The app will close and reopen.
-library-windows-will-ask-permission =
-    Windows will ask for permission, because the app is installed for everyone on this computer.
-library-open-download-page-instead = Open the download page instead?
-library-open-download-page-your = Open the download page in your web browser?
-library-do-not-remind-me = &Do not remind me about this version again
-library-install-now = &Install now
-library-open-download-page = Open &download page
-library-yes = &Yes
-library-not-now = &Not now
 library-being-processed-right-now =
     '{ $title }' is being processed right now. Wait for it to finish, or cancel it in the processing window, before changing it.
 library-series-being-processed =

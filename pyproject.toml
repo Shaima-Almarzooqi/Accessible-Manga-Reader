@@ -15,10 +15,8 @@ allowed-confusables = ["’", "–", "，"]
 "core/diagnostics.py" = ["BLE001", "PTH", "UP031"]
 "core/export.py" = ["BLE001", "E501", "PTH", "SIM105", "UP022", "UP031"]
 "core/html_export.py" = ["UP031"]
-"core/install.py" = ["PTH", "UP031"]
 "core/kokoro.py" = ["B904", "BLE001", "E501", "PTH", "RUF001", "SIM105", "UP031"]
 "core/tts.py" = ["B904", "BLE001", "E731", "PTH", "RUF001", "RUF059", "SIM105", "UP031"]
-"core/updates.py" = ["BLE001"]
 "gui/audio_dialog.py" = ["BLE001", "PTH", "UP031"]
 "gui/export_menu.py" = ["BLE001", "PTH"]
 "gui/speech_window.py" = ["BLE001", "RUF046", "SIM105", "UP031"]
@@ -28,11 +26,9 @@ allowed-confusables = ["’", "–", "，"]
 "tests/test_ask.py" = ["PTH", "UP031"]
 "tests/test_diagnostics.py" = ["B017", "PTH", "UP031"]
 "tests/test_export.py" = ["PTH", "SIM115", "UP031"]
-"tests/test_install.py" = ["PTH", "RUF012"]
 "tests/test_keys.py" = ["RUF015"]
 "tests/test_kokoro.py" = ["PTH", "SIM115", "UP031"]
 "tests/test_tts.py" = ["PTH", "RUF059", "SIM115", "UP031"]
-"tests/test_updates.py" = ["UP031"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -46,10 +42,8 @@ module = [
     "core.diagnostics",
     "core.export",
     "core.html_export",
-    "core.install",
     "core.kokoro",
     "core.tts",
-    "core.updates",
     "gui.audio_dialog",
     "gui.export_menu",
     "gui.speech_window",
@@ -59,13 +53,11 @@ module = [
     "tests.test_diagnostics",
     "tests.test_export",
     "tests.test_html_export",
-    "tests.test_install",
     "tests.test_jobs",
     "tests.test_keys",
     "tests.test_kokoro",
     "tests.test_speech_window",
     "tests.test_tts",
-    "tests.test_updates",
 ]
 ignore_errors = true
 

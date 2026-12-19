@@ -1,16 +1,14 @@
 """Downloads a newer version of the app, and makes room for it."""
 
 import threading
-from pathlib import Path
 
 import wx
 
-from core import install
+from core import diagnostics, updating
 from core.texts import tr
-from core.updates import Asset, Update
-
-from . import appicon
-from .bases import WorkWindow
+from core.updating import Asset, Kind, Update
+from gui import appicon
+from gui.bases import WorkWindow
 
 
 class UpdateDownloadWindow(WorkWindow):
@@ -19,10 +17,10 @@ class UpdateDownloadWindow(WorkWindow):
     Progress goes to a log: a label that changes is never read out.
     """
 
-    def __init__(self, parent: wx.Window | None, update: Update, asset: Asset, kind: str) -> None:
+    def __init__(self, parent: wx.Window | None, update: Update, asset: Asset, kind: Kind) -> None:
         super().__init__(
             parent,
-            title=tr("library-downloading-version", version=update.version),
+            title=tr("update-downloading-version", version=update.version),
             size=(520, 300),
             style=wx.DEFAULT_FRAME_STYLE,
         )
@@ -32,7 +30,7 @@ class UpdateDownloadWindow(WorkWindow):
         self._finished = False
 
         panel = wx.Panel(self)
-        label = wx.StaticText(panel, label=tr("library-progress"))
+        label = wx.StaticText(panel, label=tr("update-progress"))
         self.log = wx.TextCtrl(panel, style=wx.TE_MULTILINE | wx.TE_READONLY, size=(480, 160))
         self.gauge = wx.Gauge(panel, range=100)
         self.button = wx.Button(panel, wx.ID_CANCEL, tr("common-cancel-button"))
@@ -50,7 +48,7 @@ class UpdateDownloadWindow(WorkWindow):
         self.log.SetFocus()
 
         self.Bind(wx.EVT_CLOSE, self._on_close)
-        self._say(tr("library-downloading", name=asset.name))
+        self._say(tr("update-downloading", name=asset.name))
         threading.Thread(target=self._run, daemon=True).start()
         appicon.apply_to(self)
 
@@ -58,25 +56,21 @@ class UpdateDownloadWindow(WorkWindow):
 
     def _run(self) -> None:
         try:
-            path = install.download(
-                self.asset.url,
-                str(Path(install.staging_dir()) / self.asset.name),
-                expected_size=self.asset.size,
+            path = updating.download(
+                self.asset,
                 on_progress=lambda percent: self._post(self._progress, percent),
-                cancel_check=self._cancel.is_set,
+                cancelled=self._cancel.is_set,
             )
             if path is None:
-                self._post(self._say, tr("library-cancelled-nothing-was-changed"))
+                self._post(self._say, tr("update-cancelled-nothing-was-changed"))
                 self._post(self._done)
                 return
-            self._post(self._say, tr("library-download-finished-installing"))
-            if self.kind == install.INSTALLED:
-                install.apply_installer(path)
-            else:
-                install.apply_folder_update(path)
+            self._post(self._say, tr("update-download-finished-installing"))
+            updating.apply(self.kind, path)
         except Exception as error:  # noqa: BLE001 whatever it was, the reader has to hear it
-            self._post(self._say, tr("library-could-not-install-update", error=error))
-            self._post(self._say, tr("library-nothing-was-changed-so"))
+            diagnostics.failure("updates", "not installed", error)
+            self._post(self._say, tr("update-could-not-install-update", error=error))
+            self._post(self._say, tr("update-nothing-was-changed-so"))
             self._post(self._done)
             return
         self._post(self._hand_over)
@@ -87,7 +81,7 @@ class UpdateDownloadWindow(WorkWindow):
         self.gauge.SetValue(percent)
         # Every tenth, so a screen reader is not talking all the time.
         if percent and percent % 10 == 0:
-            self._say(tr("library-percent-downloaded", percent=percent))
+            self._say(tr("update-percent-downloaded", percent=percent))
 
     def _say(self, message: str) -> None:
         self.log.AppendText(message + "\n")
@@ -99,7 +93,7 @@ class UpdateDownloadWindow(WorkWindow):
 
     def _hand_over(self) -> None:
         """Close the app: the update replaces its files. The wait is to hear why."""
-        self._say(tr("library-closing-so-update-can"))
+        self._say(tr("update-closing-so-update-can"))
         self._finished = True
         wx.CallLater(1500, self._quit)
 

@@ -2,11 +2,10 @@
 
 import wx
 
-from core import config, install
+from core import config
 from core.texts import tr
-from core.updates import Update
-
-from .bases import Dialog
+from core.updating import Kind, Update, asset_for, kind_of_this_copy, why_not_here
+from gui.bases import Dialog
 
 
 class UpdateDialog(Dialog):
@@ -19,31 +18,31 @@ class UpdateDialog(Dialog):
     def __init__(self, parent: wx.Window | None, update: Update) -> None:
         super().__init__(
             parent,
-            title=tr("library-update-available"),
+            title=tr("update-available"),
             style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
         )
-        self.kind = install.install_kind()
-        self.asset = install.choose_asset(update.assets, self.kind)
-        self.refusal = install.can_update_here(self.kind)
+        self.kind = kind_of_this_copy()
+        self.asset = asset_for(update.assets, self.kind)
+        self.refusal = why_not_here(self.kind)
         self.can_install = bool(self.asset) and not self.refusal
 
         intro = self._text(
             tr(
-                "library-version-available-you-using",
+                "update-version-available-you-using",
                 version=update.version,
                 app_name=config.APP_NAME,
                 app_version=config.APP_VERSION,
             )
         )
-        notes_label = wx.StaticText(self, label=tr("library-what-changed"))
+        notes_label = wx.StaticText(self, label=tr("update-what-changed"))
         self.notes = wx.TextCtrl(
             self,
-            value=update.notes or tr("library-no-release-notes"),
+            value=update.notes or tr("update-no-release-notes"),
             style=wx.TE_MULTILINE | wx.TE_READONLY,
             size=(540, 200),
         )
         question = self._text(self._question())
-        self.dismiss_box = wx.CheckBox(self, label=tr("library-do-not-remind-me"))
+        self.dismiss_box = wx.CheckBox(self, label=tr("update-do-not-remind-me"))
 
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(intro, 0, wx.ALL, 8)
@@ -62,20 +61,18 @@ class UpdateDialog(Dialog):
 
     def _question(self) -> str:
         if self.refusal:
-            return f"{self.refusal} {tr('library-open-download-page-instead')}"
+            return f"{self.refusal} {tr('update-open-download-page-instead')}"
         if not self.can_install:
-            return tr("library-open-download-page-your")
-        if self.kind == install.INSTALLED:
-            return (
-                f"{tr('library-install-now-app-will')} {tr('library-windows-will-ask-permission')}"
-            )
-        return tr("library-install-now-app-will")
+            return tr("update-open-download-page-your")
+        if self.kind is Kind.INSTALLED:
+            return f"{tr('update-install-now-app-will')} {tr('update-windows-will-ask-permission')}"
+        return tr("update-install-now-app-will")
 
     def _buttons(self) -> wx.BoxSizer:
-        offered = [(wx.ID_YES, tr("library-yes")), (wx.ID_NO, tr("library-not-now"))]
+        offered = [(wx.ID_YES, tr("update-yes")), (wx.ID_NO, tr("update-not-now"))]
         if self.can_install:
-            offered[0] = (wx.ID_YES, tr("library-open-download-page"))
-            offered.insert(0, (wx.ID_OK, tr("library-install-now")))
+            offered[0] = (wx.ID_YES, tr("update-open-download-page"))
+            offered.insert(0, (wx.ID_OK, tr("update-install-now")))
         buttons = [wx.Button(self, answer, label) for answer, label in offered]
         buttons[0].SetDefault()
         row = wx.BoxSizer(wx.HORIZONTAL)

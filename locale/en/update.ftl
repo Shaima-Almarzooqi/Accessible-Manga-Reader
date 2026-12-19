@@ -1,4 +1,3 @@
-update-accessible-manga-reader = Accessible Manga Reader
 update-copy-running-from-source =
     This copy is running from the source code, so it updates with git rather than from here.
 update-single-file-version-cannot =
@@ -10,3 +9,29 @@ update-download-did-not-arrive =
 update-update-did-not-unpack = The update did not unpack, so nothing was changed.
 update-stopping = Stopping.
 update-update = Update
+update-still-being-processed-update =
+    '{ $current_title }' is still being processed. The update needs the app to close, so let it finish first.
+update-downloading-version = Downloading version { $version }
+update-progress = &Progress:
+update-downloading = Downloading { $name }.
+update-cancelled-nothing-was-changed = Cancelled. Nothing was changed.
+update-download-finished-installing = Download finished. Installing.
+update-could-not-install-update = Could not install the update: { $error }
+update-nothing-was-changed-so = Nothing was changed, so the app still works.
+update-percent-downloaded = { $percent } percent downloaded.
+update-closing-so-update-can = Closing so the update can finish. The app will reopen by itself.
+update-available = Update available
+update-version-available-you-using =
+    Version { $version } of { $app_name } is available. You are using version { $app_version }.
+update-what-changed = What changed:
+update-no-release-notes = (No release notes.)
+update-install-now-app-will = Install it now? The app will close and reopen.
+update-windows-will-ask-permission =
+    Windows will ask for permission, because the app is installed for everyone on this computer.
+update-open-download-page-instead = Open the download page instead?
+update-open-download-page-your = Open the download page in your web browser?
+update-do-not-remind-me = &Do not remind me about this version again
+update-install-now = &Install now
+update-open-download-page = Open &download page
+update-yes = &Yes
+update-not-now = &Not now
