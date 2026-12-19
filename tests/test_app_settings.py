@@ -53,7 +53,7 @@ def test_keys_nobody_reads_any_more_are_dropped() -> None:
 def test_the_one_key_of_the_first_version_still_works() -> None:
     settings = load({"api_key": "sk-old", "model": "claude-opus-4-8"})
     assert settings["anthropic_api_keys"] == ["sk-old"]
-    assert settings["anthropic_model"] == "claude-opus-4-8"
+    assert settings["anthropic_model"] == "claude-opus-5-5"  # what came after the one it had
     assert settings["provider"] == "anthropic"
 
 

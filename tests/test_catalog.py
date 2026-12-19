@@ -34,6 +34,8 @@ def test_the_suggestions_hold_together(service: str) -> None:
 @pytest.mark.parametrize("service", SERVICES)
 def test_what_was_tried_is_told_in_words_a_service_knows(service: str) -> None:
     models = MODELS[service]
+    assert bool(models.fast) is bool(catalog.SERVICES[service].fast)
+    assert set(models.fast) <= set(models.suggested)
     assert set(models.thinking.values()) <= {"minimal", "low", "medium", "high", "xhigh"}
     # A check sends every picture of a whole issue.
     assert all(catalog.takes_pictures(service, model) for model in models.editors)

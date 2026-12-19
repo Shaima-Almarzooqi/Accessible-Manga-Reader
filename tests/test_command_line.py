@@ -104,8 +104,9 @@ def test_what_the_command_wants_goes_before_the_settings_and_is_not_kept(
     amr: Callable[..., Result], model: Model, comic: Path
 ) -> None:
     wanted = ("--style", "story", "--language", "Dutch", "--type", "western")
-    amr(comic, *wanted, "--service", "openai", "--model", "gpt-x")
+    amr(comic, *wanted, "--service", "openai", "--model", "gpt-x", "--fast")
     asked = model.settings[0]
+    assert asked["fast"]
     assert [asked[name] for name in ("provider", "openai_model")] == ["openai", "gpt-x"]
     assert "You are a novelist" in model.told[0]
     assert "IN Dutch" in model.told[0]

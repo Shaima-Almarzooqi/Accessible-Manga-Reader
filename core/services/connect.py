@@ -64,6 +64,7 @@ def create_client(settings: Mapping[str, Any], patience: Patience | None = None)
                 max_tokens=int(settings["max_tokens"]),
                 patience=patience,
                 thinking=chosen.models.thinking.get(model, ""),
+                extra=catalog.to_be_fast(service, model) if settings["fast"] else None,
             )
             for key in keys
         ]

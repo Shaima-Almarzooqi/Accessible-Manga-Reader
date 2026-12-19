@@ -3,9 +3,10 @@
 #
 # default:      what a new reader starts with.
 # known_for:    why to choose a model, said beside its name in Settings: start, best, accurate,
-#               cheap, credit, open or open-fast. Only what was measured, see quality/README.md.
-# retired:      old name = what a saved choice becomes. Without this the next
-#               book would stop with a message about a model nobody chose.
+#               value, cheap, credit, open or open-fast. Only what was measured, see quality/README.md.
+# retired:      old name = what a saved choice becomes: a model that is gone, or that has a newer
+#               one which costs no more. Without this a book stops one day with a message about
+#               a model nobody chose.
 # families:     how the names begin of the models that read pages, for a service that
 #               lists a lot more. Leave it out to take all that the service lists.
 # unfit:        words in the names of family members that cannot. Only what is certain:
@@ -13,6 +14,8 @@
 # pictures:     the models that take some 30 images in a request, for a service where not all do.
 # editors:      checks a story of its own beside all the pages, see prompts/check.txt. Only who was
 #               tried and made stories better.
+# fast:         the models that answer faster for more money, as their service says: see fast in
+#               services.toml.
 # thinking:     how hard a model should think, where that was tried: its name = low, medium
 #               or high. Any other model does what it does by itself. A service may ignore
 #               a word it does not know, so look at what it spends.
@@ -28,69 +31,65 @@ suggested = [
     "gemini-helium",
     "gemini-4-neon",
     "gemini-4-carbon",
-    "gemini-3.8-flash",
-    "gemini-3.6-flash",
     "gemini-3.5-flash-lite",
-    # Google shuts this one down on 7 May 2027.
-    "gemini-3.1-flash-lite",
 ]
 families = ["gemini"]
 unfit = ["embedding", "tts", "image-generation", "audio", "moderation"]
-editors = ["gemini-4-hydrogen", "gemini-3.8-flash"]
+editors = ["gemini-4-hydrogen"]
+fast = [
+    "gemini-4-hydrogen",
+    "gemini-helium",
+    "gemini-4-neon",
+    "gemini-4-carbon",
+    "gemini-3.5-flash-lite",
+]
 
-# Each as it was tried. By itself 3.8 Flash spent 27,000 tokens on checking four pages.
+# Each as it was tried.
 [gemini.thinking]
-"gemini-3.8-flash" = "low"
 "gemini-4-carbon" = "medium"
 "gemini-4-hydrogen" = "medium"
 "gemini-4-neon" = "low"
 "gemini-helium" = "low"
 
+# From January 2027 the Flash models cost what Hydrogen costs, and they told less right.
 [gemini.retired]
-"gemini-2.5-flash" = "gemini-3.6-flash"
+"gemini-2.5-flash" = "gemini-4-hydrogen"
+"gemini-3-flash-preview" = "gemini-4-hydrogen"
+"gemini-3.5-flash" = "gemini-4-hydrogen"
+"gemini-3.6-flash" = "gemini-4-hydrogen"
+"gemini-3.7-flash" = "gemini-4-hydrogen"
+"gemini-3.8-flash" = "gemini-4-hydrogen"
 "gemini-2.5-flash-lite" = "gemini-3.5-flash-lite"
-"gemini-3-flash-preview" = "gemini-3.6-flash"
-# Deprecated in October 2026. Google already answers with the newer model, so
-# moving the setting only makes it name the one that replies.
-"gemini-3.7-flash" = "gemini-3.8-flash"
-"gemini-3.5-flash" = "gemini-3.6-flash"
+# A little cheaper than what comes after it, but Google shuts it down on 7 May 2027.
+"gemini-3.1-flash-lite" = "gemini-3.5-flash-lite"
 
 [anthropic]
 # Haiku 5.5 costs a twentieth of Sonnet 5.5, but left up to 18 of 43 lines out of a story.
+# Fable is not here: it costs twice what Opus does.
 default = "claude-sonnet-5-5"
 known_for = { "claude-opus-5-5" = "best", "claude-sonnet-5-5" = "accurate", "claude-haiku-5-5" = "cheap" }
-suggested = [
-    "claude-sonnet-5-5",
-    "claude-opus-5-5",
-    # Active into 2027, so a reader who uses it is not pushed off it.
-    "claude-opus-5",
-    "claude-fable-5-1",
-    "claude-haiku-5-5",
-]
+suggested = ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"]
 families = ["claude"]
 editors = ["claude-opus-5-5", "claude-sonnet-5-5"]
+fast = ["claude-opus-5-5"]
 
 [anthropic.retired]
 "claude-haiku-4-5-20251001" = "claude-haiku-5-5"
-# On real pages it wrote in a language the comic was not printed in and left the
-# prompt's own placeholders in the text.
-"claude-sonnet-5" = "claude-haiku-5-5"
+"claude-sonnet-4-6" = "claude-sonnet-5-5"
+"claude-sonnet-5" = "claude-sonnet-5-5"
+"claude-opus-4-8" = "claude-opus-5-5"
+"claude-opus-5" = "claude-opus-5-5"
+"claude-fable-5" = "claude-opus-5-5"
+"claude-fable-5-1" = "claude-opus-5-5"
 
 [openai]
-# The only model here described as built for reading images, at a quarter of the
-# price of the one it replaced as the default.
+# Terra and Sol told stories as truly as Gemini 4 Hydrogen, Terra for a third of the price
+# (19 December 2026). Luna told much wrong. Astra is not here: it costs four times what Sol
+# does, and Sol gave no line to somebody else.
 default = "gpt-6.1-terra"
-suggested = [
-    "gpt-6.1-terra",
-    "gpt-6-astra",
-    "gpt-6.1-sol",
-    "gpt-6-luna",
-    "gpt-5.6",
-    "gpt-5.6-terra",
-    "gpt-5.6-luna",
-    "gpt-5.5",
-    "gpt-5.4-mini",
-]
+known_for = { "gpt-6.1-terra" = "value", "gpt-6.2-sol" = "credit", "gpt-6-luna" = "cheap" }
+suggested = ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna"]
+fast = ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna"]
 families = ["gpt", "o1", "o3", "o4", "chatgpt"]
 unfit = [
     "embedding",
@@ -108,16 +107,31 @@ unfit = [
     "search",
 ]
 
+# Not gpt-5.4-mini, which costs less than Terra.
+[openai.retired]
+"gpt-4o" = "gpt-6.1-terra"
+"gpt-4.1" = "gpt-6.1-terra"
+"gpt-5" = "gpt-6.1-terra"
+"gpt-5.1" = "gpt-6.1-terra"
+"gpt-5.5" = "gpt-6.2-sol"
+"gpt-5.6" = "gpt-6.2-sol"
+"gpt-5.6-terra" = "gpt-6.1-terra"
+"gpt-5.6-luna" = "gpt-6-luna"
+"gpt-6.1-sol" = "gpt-6.2-sol"
+"gpt-6-astra" = "gpt-6.2-sol"
+
 [openrouter]
-# Free models that can see, and the one that did best. Which ones are free changes often.
-default = "google/gemma-4-31b-it:free"
-known_for = { "google/gemini-4-hydrogen" = "credit" }
-pictures = ["google/gemini-4-hydrogen"]
+# The free models that can see are often full: on 19 December 2026 none of them answered.
+default = "google/gemini-4-hydrogen"
+known_for = { "google/gemini-4-hydrogen" = "credit", "openai/gpt-6.1-terra" = "value", "openai/gpt-6.2-sol" = "credit" }
+pictures = ["google/gemini-4-hydrogen", "openai/gpt-6.1-terra", "openai/gpt-6.2-sol"]
 editors = ["google/gemini-4-hydrogen"]
 thinking = { "google/gemini-4-hydrogen" = "medium" }
 suggested = [
-    "google/gemma-4-31b-it:free",
     "google/gemini-4-hydrogen",
+    "openai/gpt-6.1-terra",
+    "openai/gpt-6.2-sol",
+    "google/gemma-4-31b-it:free",
     "google/gemma-4-26b-a4b-it:free",
     "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
     "openrouter/free",

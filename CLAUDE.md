@@ -112,8 +112,9 @@ push.
 
 ### Defects
 
-- OpenAI was never tried, for want of credit: not how many images it takes (`pictures` in `data/services.toml`), nor
-  how well it reads. OpenRouter still starts with a free model that was not tried either.
+- OpenAI's models were tried through OpenRouter, not at OpenAI itself, for want of credit. So faster answers were never
+  tried there, nor whether its models can check a story. Nor were faster answers at Google, which did accept the
+  setting.
 - What Google allows a day without payment is left to readers to find out: all tests were paid. Sites report 20
   requests a day for Gemini 4 Hydrogen, the default; Google names no number.
 - Google's terms let only paid use into an app that is offered to people in the EEA, Switzerland or the UK. Here every

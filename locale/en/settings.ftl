@@ -13,6 +13,7 @@ settings-remove-selected-key = Remo&ve the selected key
 settings-how-many-keys-saved = How man&y keys are saved
 settings-test-these-keys = &Test these keys
 settings-pages-per-request = &Pages per request:
+settings-faster-answers = &Faster answers, for about twice the price (Gemini, OpenAI and Claude Opus)
 settings-delay-between-requests-seconds = &Delay between requests in seconds:
 settings-ai-engine = AI engine
 settings-output-language-choose-or = &Output language (choose one, or type any other):

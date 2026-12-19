@@ -16,7 +16,7 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   wrong, such as words that went to somebody else. Only models that were tried do it, such as Gemini 4 Hydrogen,
   Claude and Kimi; Settings turns it off.
 - The list of models says what each is good for, and Fireworks and Together offer those that were tried there.
-
+- Faster answers for about twice the price, in Settings: with Gemini, OpenAI and Claude Opus 5.5.
 - From a command prompt: `amr "The Comic.cbz" "The Comic.txt"` turns a comic into a text, web page, e-book, Word file,
   PDF or MP3 without opening the app.
 
@@ -30,7 +30,10 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Pages are kept up to 2,576 pixels instead of 1,568, so a model sees more of what is drawn small. A strip to
   scroll through stays up to 1,200 pixels wide instead of shrinking to a thread. Import a book again to gain from it.
 - New readers start with Gemini 4 Hydrogen, or at Claude with Sonnet 5.5, after a test of over forty models on three
-  comics. What you chose yourself stays.
+  comics. At OpenRouter too, because the free models there are often full.
+- A model you chose that has a newer one for the same price or less is replaced by that: Gemini Flash by Gemini 4
+  Hydrogen, Claude Sonnet 5 by Sonnet 5.5, Opus 5 and Fable 5 by Opus 5.5, and older GPT models by GPT-6.1 Terra,
+  GPT-6.2 Sol or GPT-6 Luna. Any other choice stays.
 - API keys move from the settings file to the Windows Credential Manager. Older versions do not find them there.
 - Some Alt letters, so that each does one thing in its window.
 

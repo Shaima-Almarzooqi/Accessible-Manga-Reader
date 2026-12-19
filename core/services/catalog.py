@@ -12,6 +12,7 @@ KNOWN_FOR = {
     "start": tr("service-model-start"),
     "best": tr("service-model-best"),
     "accurate": tr("service-model-accurate"),
+    "value": tr("service-model-value"),
     "cheap": tr("service-model-cheap"),
     "credit": tr("service-model-credit"),
     "open": tr("service-model-open"),
@@ -31,6 +32,7 @@ class Models:
     unfit: list[str] = field(default_factory=list)
     pictures: list[str] = field(default_factory=list)
     editors: list[str] = field(default_factory=list)
+    fast: list[str] = field(default_factory=list)
     thinking: dict[str, str] = field(default_factory=dict)
 
     def usable(self, listed: list[str]) -> list[str]:
@@ -72,6 +74,7 @@ class Service:
     models: Models
     addresses: tuple[Address, ...] = ()
     pictures: bool = False
+    fast: dict[str, str] = field(default_factory=dict)
 
     @property
     def needs_address(self) -> bool:
@@ -133,6 +136,12 @@ def takes_pictures(service: str, model: str) -> bool:
     """Whether a page can go there with its pictures cut out: that is many images at once."""
     chosen = SERVICES[service]
     return chosen.pictures or model in chosen.models.pictures
+
+
+def to_be_fast(service: str, model: str) -> dict[str, str]:
+    """What a request says to be answered faster. Nothing where that cannot be had."""
+    chosen = SERVICES[service]
+    return chosen.fast if model in chosen.models.fast else {}
 
 
 def can_check(service: str, model: str) -> bool:

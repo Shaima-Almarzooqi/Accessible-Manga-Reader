@@ -366,9 +366,16 @@ def test_text_is_not_lost_when_reading_again_fails(run: Run, make_book: MakeBook
     assert (book.is_complete(), book.old_scripts) == (True, {})
 
 
-@pytest.mark.parametrize(("provider", "images"), [("anthropic", 4), ("openrouter", 1)])
+@pytest.mark.parametrize(
+    ("settings", "images"),
+    [
+        ({"provider": "anthropic"}, 4),
+        ({"provider": "openrouter", "openrouter_model": "google/gemini-4-hydrogen"}, 4),
+        ({"provider": "openrouter", "openrouter_model": "somebody/some-model"}, 1),
+    ],
+)
 def test_the_pictures_of_a_page_go_along_where_they_are_taken(
-    run: Run, make_book: MakeBook, monkeypatch: pytest.MonkeyPatch, provider: str, images: int
+    run: Run, make_book: MakeBook, settings: dict[str, Any], images: int
 ) -> None:
     book = make_book("A book", pages=1)
     page = Image.new("RGB", (900, 1200), "white")
@@ -382,7 +389,7 @@ def test_the_pictures_of_a_page_go_along_where_they_are_taken(
             sent.extend(block for block in content if block["type"] == "image")
             return super().request_scripts(system, content, cancel_check)
 
-    run(book, Looking(pages(1)), provider=provider)
+    run(book, Looking(pages(1)), **settings)
     assert len(sent) == images
 
 

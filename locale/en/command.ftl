@@ -7,6 +7,7 @@ command-language = the language of the text, such as Dutch
 command-type = the kind of comic, which says in what order to read it
 command-service = the AI service
 command-model = a model of that service
+command-fast = faster answers for about twice the price, where the service has them
 command-pages-wrong = these are no pages: { $text }
 command-unknown-ending = { $file }: this ending is not known.
 command-no-such-folder = There is no folder { $folder }.

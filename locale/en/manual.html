@@ -95,10 +95,10 @@ an account.</li>
 <li>Open Keys from the account menu and create a key.</li>
 <li>Copy the key.</li>
 </ol>
-<p>OpenRouter offers paid and free models. The available free models and
-their limits can change. Accessible Manga Reader requires a model that
-accepts images. Use Refresh model list in Settings to list compatible
-models for your account.</p>
+<p>OpenRouter offers paid and free models. The app starts with a paid one,
+Gemini 4 Hydrogen, because the free models that can see are often full: in our
+test of December 2026 none of them answered. Use Refresh model list in Settings
+to list the models for your account that accept images.</p>
 
 <h2>Step 2: Enter the API key</h2>
 <ol>
@@ -184,8 +184,8 @@ beside all the pictures, up to 24 pages at a time, and corrects what is wrong,
 such as words that went to the wrong person. The progress log says in how many
 places. This costs half to two thirds more. Clear Check a story beside all the
 pictures when it is told, on the General tab in Settings, to go without. Only
-models that did this well in our test do it: Gemini 4 Hydrogen, Gemini 3.8
-Flash, Claude Opus 5.5, Claude Sonnet 5.5 and Kimi K3.1 Pro.</p>
+models that did this well in our test do it: Gemini 4 Hydrogen, Claude Opus
+5.5, Claude Sonnet 5.5 and Kimi K3.1 Pro.</p>
 <p>The choice belongs to the book, so different books can use different styles.
 Changing the style of a book that has processed pages means reading it again
 from page one, and the app asks first. The original page images must still be
@@ -360,8 +360,8 @@ mp3. You can name several files after each other. Without one, the comic is
 only read and put in the library.</p>
 <p>The command uses the settings, keys and library of the app. Options change
 something for this time only: --style story, --language Dutch, --type western,
---pages 1-10, --service and --model. amr --help lists them all. Sound is made
-in the voice you used last in the app.</p>
+--pages 1-10, --service, --model and --fast. amr --help lists them all. Sound is
+made in the voice you used last in the app.</p>
 <p>It prints how far it is. Ctrl+C stops it, and the same command goes on from
 there later. It does not work while the app itself is open, because both
 would change the same books.</p>
@@ -374,20 +374,36 @@ between requests. Use Refresh model list to retrieve models available to
 the current account.</p>
 <p>The list says what some models are good for. That comes from our own test of
 December 2026, on three comics. It holds only for the versions we tried, and
-another comic can turn out differently. For 24 pages told as a story:</p>
+another comic can turn out differently. Prices are those of January 2027, and
+can change. For 24 pages told as a story:</p>
 <ul>
 <li>Gemini 4 Hydrogen: the one to begin with. Hardly any mistakes, about 3
 minutes, free within Google's limits. With a paid key about 50 cents.</li>
+<li>GPT-6.1 Terra, at OpenAI: as few mistakes, about 5 minutes and 20
+cents. GPT-6.2 Sol is as good and costs twice that.</li>
 <li>Claude Opus 5.5: as few mistakes and a little better to read, about 5
 minutes and 1 dollar.</li>
 <li>Claude Sonnet 5.5: some more mistakes, and plainer, about 6 minutes and 65
 cents.</li>
 <li>Kimi K3.1 Pro, at Fireworks: the best open model, with a bad story now and
-then, about 5 minutes and 45 cents. Its ultra-fast version takes 3 minutes and
+then, about 4 minutes and 40 cents. Its ultra-fast version takes 3 minutes and
 costs three times as much.</li>
 </ul>
 <p>You can type the name of any other model your service has. It must accept
 images.</p>
+<p>When a model has a newer one that costs no more, the app goes over to that by
+itself.</p>
+<p>Faster answers asks the service to let you go first, for more money:</p>
+<ul>
+<li>Gemini, with the models in the list: nearly twice the price. With Gemini 4
+Hydrogen 24 pages then cost about 90 cents. It is meant for a paid key.</li>
+<li>OpenAI, with the models in the list: twice the price. With GPT-6.1 Terra about
+35 cents.</li>
+<li>Claude Opus 5.5: twice the price, about 2 dollars, and 3 minutes instead of
+5. Sonnet and Haiku do not have it.</li>
+</ul>
+<p>With any other model it changes nothing. Google and OpenAI do not say how much
+faster it is, and we could not try it there.</p>
 <p>Step 2 says how to add and change keys.</p>
 <p>Select How many keys are saved to report the number of API keys held for
 each service. Select Test these keys to check whether the service accepts

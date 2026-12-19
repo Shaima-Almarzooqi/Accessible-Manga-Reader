@@ -7,7 +7,7 @@ request is written and how an answer is read.
 
 import time
 from abc import ABC, abstractmethod
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
@@ -69,6 +69,7 @@ class ServiceClient(ABC):
         max_tokens: int = 8000,
         patience: Patience | None = None,
         thinking: str = "",
+        extra: Mapping[str, str] | None = None,
     ) -> None:
         self.name = name
         self.address = address.strip().rstrip("/")
@@ -78,6 +79,7 @@ class ServiceClient(ABC):
         self.max_tokens = max_tokens
         self.patience = patience or Patience()
         self.thinking = thinking  # how hard to think; empty: what the model does by itself
+        self.extra = extra or {}  # what every request says besides
         # Called with the seconds, before it waits to ask again.
         self.on_wait: Callable[[float], None] | None = None
 
@@ -133,7 +135,7 @@ class ServiceClient(ABC):
         for attempt in range(1, self.patience.attempts + 1):
             _stop_if(cancel_check)
             try:
-                return self._ask(self.payload(system_prompt, content))
+                return self._ask({**self.payload(system_prompt, content), **self.extra})
             except TryAgainError as error:
                 if isinstance(error, RateLimitError) and not sit_out_limit:
                     raise ApiError(

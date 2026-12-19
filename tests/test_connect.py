@@ -9,10 +9,10 @@ import requests
 from PIL import Image
 
 from core import app_settings
-from core.services import connect
+from core.services import catalog, connect
 from core.services.content import build_content, read_image
 from core.services.errors import ApiError, http_hint
-from tests.internet import TOGETHER, Internet, refusal, reply
+from tests.internet import TOGETHER, Internet, answer, refusal, reply
 
 CLAUDE = {
     **app_settings.DEFAULTS,
@@ -130,6 +130,29 @@ def test_together_is_asked_only_for_what_can_be_used(internet: Internet) -> None
         f"{TOGETHER}/models?serverless=true",
         "https://api.fireworks.ai/inference/v1/models",
     ]
+
+
+@pytest.mark.parametrize(
+    ("service", "model", "asks"),
+    [
+        ("anthropic", "claude-opus-5-5", {"speed": "fast"}),
+        ("anthropic", "claude-sonnet-5-5", {}),  # refuses a request that says so
+        ("openai", "gpt-6.1-terra", {"service_tier": "fast"}),
+        ("gemini", "gemini-4-hydrogen", {"service_tier": "priority"}),
+    ],
+)
+def test_faster_is_asked_where_it_can_be_had(
+    internet: Internet, service: str, model: str, asks: dict[str, str]
+) -> None:
+    internet.answers = [answer(catalog.SERVICES[service].protocol, "A door.")]
+    settings = {**app_settings.DEFAULTS, "provider": service, f"{service}_model": model}
+    for fast in (False, True):
+        client = connect.create_client(
+            {**settings, f"{service}_api_keys": ["key"], "fast": fast}, None
+        )
+        client.request_scripts("Be exact.", [])
+    usual, quick = (body for _url, _headers, body in internet.asked)
+    assert {name: quick[name] for name in quick if name not in usual} == asks
 
 
 @pytest.mark.parametrize(
