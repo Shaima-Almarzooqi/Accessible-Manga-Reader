@@ -74,3 +74,11 @@ happens = [
     "Its foot with red nails smashes down on the square, and the people run.",
     "Pepper stays cheerful and thinks it is her turn. The Mayor, in a panic, shouts at her to run.",
 ]
+
+# How a script shows whom it means. The name is part of who says it above.
+[people]
+Pepper = 'pepper|girl|witch'
+Mayor = 'mayor|announcer|host'
+Coriander = 'coriander'
+Saffron = 'saffron'
+Shichimi = 'shichimi'

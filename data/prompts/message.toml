@@ -16,10 +16,18 @@ notes = """
 CHARACTER NOTES so far:
 {notes}"""
 no_notes = "CHARACTER NOTES so far: (none yet -- this is the start of the book; introduce characters as they appear)"
-previous_ending = """
+now = "Produce the {result} now."
+
+# The end of the page before.
+[previous]
+# Without it a model that gets a page in the middle of a scene does not know who is there: it gave
+# the lines of somebody outside the picture to "Off-panel voice", or to who was in it.
+panel = """
+THE END OF THE PAGE BEFORE, as it was written. It shows who is there and who was talking: whoever speaks from outside a picture is often one of them. Do not repeat or rewrite any of it:
+{ending}"""
+story = """
 PREVIOUS ENDING FOR CONTINUITY ONLY. Continue naturally from its final moment, but do not repeat, summarize, correct, or rewrite any of it:
 {ending}"""
-now = "Produce the {result} now."
 
 # Between the images. Without the two lines around them, a model describes the
 # reference pictures as if they were pages.

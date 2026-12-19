@@ -89,3 +89,14 @@ happens = [
     "Chip drops him on the helper below, and both go down.",
     "The helper is Hammond. He is on his hands and knees and the man in the green suit lies beside him. Chip points the gun at them.",
 ]
+
+# How a script shows whom it means. The name is part of who says it above.
+[people]
+Chip = 'chip|gardner|detective'
+Ashford = 'ashford|lieutenant'
+Janet = 'janet|miss marcy|blonde|young woman|green'
+policeman = 'police|officer|cop'
+Farwood = 'farwood|doctor|\bdr\b|\bdoc\b'
+Hilda = 'hilda|mrs\.? marcy|aunt|(old|elderly) (woman|lady)'
+Hammond = 'hammond|butler|voice|unknown|off-panel'
+helper = 'hammond|butler|voice|unknown|off-panel|helper|man'

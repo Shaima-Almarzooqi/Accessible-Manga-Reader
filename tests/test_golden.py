@@ -71,6 +71,9 @@ def user_texts(folder: Path) -> str:
         "halfway": prompts.build_user_text(
             [5], notes, "A Book", user_instructions="Call the dog Rex."
         ),
+        "panels halfway": prompts.build_user_text(
+            [5], notes, "A Book", previous_ending='Ann: "Out."'
+        ),
         "story halfway": prompts.build_user_text(
             [5], notes, "A Book", script_style="story", previous_ending="Ann shut the door."
         ),

@@ -61,13 +61,13 @@ def build_user_text(
     """The text that goes beside the page images."""
     parts, result = _MESSAGE["parts"], _MESSAGE["result"][script_style]
     notes = clean_character_notes(character_notes).strip()
-    ending = previous_ending.strip() if script_style == "story" else ""
+    ending = previous_ending.strip()
     chosen = [
         parts["title"] if book_title else "",
         parts["instructions"] if user_instructions.strip() else "",
         parts["pages"],
         parts["notes"] if notes else parts["no_notes"],
-        parts["previous_ending"] if ending else "",
+        _MESSAGE["previous"][script_style] if ending else "",
         parts["now"],
     ]
     return "\n\n".join(

@@ -29,8 +29,8 @@ OnProgress = Callable[[str, int, int], None]
 _TOKENS_PER_PAGE = {"concise": 700, "detailed": 1500, "extensive": 3200}
 _TOKENS_FOR_NOTES = 1000
 
-# How much of the last page goes along, so that a story reads on. Enough for the
-# final moment and who spoke, and no more than that to pay for.
+# How much of the last page goes along, so that a story reads on and a model knows who is
+# there. Enough for the final moment and who spoke, and no more than that to pay for.
 _ENDING = 1600
 
 
@@ -244,9 +244,12 @@ class _Run:
         return {page: self.book.page_image_path(page) for page in pages}
 
     def _ending_before(self, page: int) -> str:
-        """Only a story uses it: prompts.build_user_text decides that."""
-        previous = self.book.scripts.get(page - 1, "")
-        return prompts.strip_panel_labels(previous).strip()[-_ENDING:]
+        """Of a script from the beginning of a line. A story has none of its marks."""
+        previous = self.book.scripts.get(page - 1, "").strip()
+        if self.style == "story":
+            return prompts.strip_panel_labels(previous).strip()[-_ENDING:]
+        start = len(previous) - _ENDING
+        return previous[previous.find("\n", start) + 1 :] if start > 0 else previous
 
     def _ask_again_for_missing(self, batch: list[int]) -> None:
         """Models sometimes put two pages under one header. Sent alone, a page cannot be merged."""

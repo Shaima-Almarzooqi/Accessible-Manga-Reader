@@ -131,14 +131,16 @@ def test_the_readers_instructions_come_before_the_people() -> None:
     assert "READER'S INSTRUCTIONS" not in prompts.build_user_text([1], "", user_instructions="  ")
 
 
-def test_only_a_story_continues_from_how_the_last_pages_ended() -> None:
+@pytest.mark.parametrize(
+    ("style", "asked"), [("panel", "It shows who is there"), ("story", "Continue naturally")]
+)
+def test_the_end_of_the_page_before_goes_along(style: str, asked: str) -> None:
+    """A story reads on from it. A script learns who is there, and who can be talking."""
     ending = "A figure closes the door."
-    story = prompts.build_user_text([5], "", script_style="story", previous_ending=ending)
-    panels = prompts.build_user_text([5], "", script_style="panel", previous_ending=ending)
-    assert ending in story
-    assert story.endswith("Produce the story now.")
-    assert ending not in panels
-    assert panels.endswith("Produce the script now.")
+    text = prompts.build_user_text([5], "", script_style=style, previous_ending=ending)
+    assert asked in text
+    assert ending in text
+    assert asked not in prompts.build_user_text([5], "", script_style=style)
 
 
 def test_notes_saved_with_the_names_for_labels_are_cleaned_before_they_are_sent() -> None:

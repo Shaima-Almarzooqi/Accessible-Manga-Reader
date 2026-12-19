@@ -110,6 +110,23 @@ the speakers. That was before the pictures went along.
 
 An easy page proves nothing: on *My Secret Marriage* 8 nearly every model had nine of ten speakers right.
 
+The app itself, with one page in a request, on four pages of the same comic and five of *Pepper & Carrot*. Lines with
+the right speaker in three rounds, without and with the end of the page before:
+
+| Model | Crime, of 129 | Pepper, of 96 | First lines of a page |
+| --- | --- | --- | --- |
+| Kimi K3.1 Pro, low | 114, 114 | 74, 77 | 30, 30 of 30 |
+| DeepSeek V4.1 Flash, low | 107, one round only | 55, 56 | 3, 6 of 9 |
+
+A good model hardly needs it. A lesser one no longer calls the mayor, who speaks from outside the picture, a voice. Five
+lines of *Pepper* are in two balloons and never count here.
+
+## Pictures of people
+
+For a character bank a model points out who is where, and the app cuts that out. Kimi K3.1 Pro and DeepSeek V4.1 Flash
+did so twice for the six people of two comics: 49 pictures, and none of somebody else. One shows a man from behind and
+one only the paws of a cat.
+
 ## Limits
 
 Four American pages from the fifties, five of a webcomic and five of a manga. An AI wrote down what is on them, and no
@@ -123,9 +140,13 @@ Panels, against `books/`:
     python -m quality.run crime gemini-4-hydrogen --effort medium --size 2576 --cut --rounds 3
         --url https://generativelanguage.googleapis.com/v1beta/openai --key GEMINI_API_KEY
 
-Stories, against `stories/`. Have the app tell the pages that a file there names, export each story as text to
-`quality/out/`, and let two judges read them:
+Stories, against `stories/`, with two judges:
 
     python -m quality.judge crime quality/out/*.txt --model claude-opus-5-5 --effort low
+
+The app does the telling too, and counts who speaks when it goes panel by panel:
+
+    python -m quality.tell crime moonshotai/Kimi-K3.1-Pro --per 1 --rounds 3
+    python -m quality.tell crime moonshotai/Kimi-K3.1-Pro --style story
 
 Results land in `quality/out/`. A new comic is a file in `books/` or `stories/`.
