@@ -1,14 +1,18 @@
 """Getting the pages out of what the reader picked, into the folder of a book."""
 
+import io
+import struct
 import zipfile
+import zlib
 from pathlib import Path
 from typing import Any
 
 import pytest
 from PIL import Image
 
+from core.importing.archives import UnpackError, in_order
 from core.importing.copying import NoPagesError, copy_pages
-from core.importing.images import in_order, pages_of
+from core.importing.images import pages_of
 
 # A PDF of two pages, by hand: pypdfium2 only reads them.
 TWO_PAGES = (
@@ -76,7 +80,101 @@ def test_a_pdf_is_drawn_as_large_as_is_wanted(tmp_path: Path) -> None:
 
 def test_something_else_is_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="Unsupported source type"):
-        pages_of(str(tmp_path / "book.cbr"), 1568)
+        pages_of(str(tmp_path / "book.doc"), 1568)
+
+
+def rar(path: Path, files: dict[str, bytes]) -> Path:
+    """By hand, with nothing made smaller: no program may make one. Version 4, as most CBRs."""
+
+    def block(kind: int, flags: int, rest: bytes) -> bytes:
+        head = struct.pack("<BHH", kind, flags, 7 + len(rest)) + rest
+        return struct.pack("<H", zlib.crc32(head) & 0xFFFF) + head
+
+    packed = b"Rar!\x1a\x07\x00" + block(0x73, 0, bytes(6))
+    for name, data in files.items():
+        named, size, stored = name.encode(), len(data), 0x30
+        told = (size, size, 2, zlib.crc32(data), 0, 20, stored, len(named), 32)
+        packed += block(0x74, 0x8000, struct.pack("<IIBIIBBHI", *told) + named) + data
+    path.write_bytes(packed)
+    return path
+
+
+def picture(width: int) -> bytes:
+    drawn = io.BytesIO()
+    Image.new("RGB", (width, 5), "white").save(drawn, "PNG")
+    return drawn.getvalue()
+
+
+COMIC = {
+    "ch1\\p10.png": picture(3),
+    "ch1\\p9.png": picture(2),
+    "info.txt": b"none",
+    "a.png": picture(1),
+}
+
+
+@pytest.mark.parametrize("name", ["book.cbr", "漫画 é.RAR", "really a rar.cbz"])
+def test_a_rar_gives_its_images_in_order(tmp_path: Path, name: str) -> None:
+    """Also when somebody called it a ZIP."""
+    assert widths(str(rar(tmp_path / name, COMIC))) == [1, 2, 3]
+
+
+def test_a_zip_that_is_called_a_rar_is_still_a_zip(tmp_path: Path) -> None:
+    with zipfile.ZipFile(tmp_path / "book.cbr", "w") as archive:
+        archive.writestr("1.png", picture(7))
+    assert widths(str(tmp_path / "book.cbr")) == [7]
+
+
+def test_a_rar_that_is_damaged_or_none_at_all_is_told(tmp_path: Path) -> None:
+    """Pages must not go missing without a word."""
+    whole = rar(tmp_path / "whole.cbr", COMIC).read_bytes()
+    for damaged in (whole[:-40], b"This is no archive."):
+        (tmp_path / "damaged.cbr").write_bytes(damaged)
+        with pytest.raises(UnpackError, match="could not be unpacked"):
+            widths(str(tmp_path / "damaged.cbr"))
+
+
+CONTAINER = """<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+<rootfiles><rootfile full-path="OEBPS/book.opf"/></rootfiles></container>"""
+PACKAGE = """<package xmlns="http://www.idpf.org/2007/opf">
+<manifest>
+<item id="z" href="z.xhtml"/>
+<item id="a" href="text/a.xhtml"/>
+<item id="c" href="c.xhtml"/>
+<item id="i" href="art/bare.png"/>
+</manifest>
+<spine><itemref idref="c"/><itemref idref="z"/><itemref idref="a"/><itemref idref="i"/></spine>
+</package>"""
+
+
+def epub(path: Path, container: str = CONTAINER) -> Path:
+    """A cover that is there twice, two pages and a bare image, in an order that only the list
+    knows."""
+    files = {
+        "META-INF/container.xml": container,
+        "OEBPS/book.opf": PACKAGE,
+        "OEBPS/c.xhtml": '<img alt="" src="art/cover.png"/>',
+        "OEBPS/z.xhtml": """<img class='x' src='art/cover.png' />
+            <svg><image xlink:href="art/one%20é.png"/></svg>""",
+        "OEBPS/text/a.xhtml": '<img src="../art/two.png"><img src="https://x.org/ad.png">',
+    }
+    with zipfile.ZipFile(path, "w") as archive:
+        for name, text in files.items():
+            archive.writestr(name, text)
+        for width, name in enumerate(("unused", "cover", "one é", "two", "bare"), start=1):
+            archive.writestr(f"OEBPS/art/{name}.png", picture(width))
+    return path
+
+
+def test_an_epub_gives_its_images_in_the_order_of_the_book(tmp_path: Path) -> None:
+    assert widths(str(epub(tmp_path / "book.epub"))) == [2, 3, 4, 5]
+
+
+@pytest.mark.parametrize("broken", ["<container/>", "no xml"])
+def test_an_epub_that_cannot_be_read_is_told(tmp_path: Path, broken: str) -> None:
+    damaged = epub(tmp_path / "book.epub", container=broken)
+    with pytest.raises(UnpackError):
+        widths(str(damaged))
 
 
 # Into the folder of the book.

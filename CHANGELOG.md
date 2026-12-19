@@ -10,6 +10,7 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 - `amr "The Comic.cbz" "The Comic.txt"` in a command prompt turns a comic into a text, web page, e-book, Word file, PDF
   or MP3 without opening the app.
+- CBR and EPUB files can be imported, and other RAR and 7z archives.
 - Pages can be left out of a book, such as adverts or what the writer says about the story at the end.
 - A story is checked when it is told: the model lays the text beside all the pictures and corrects it. Settings turns
   that off.

@@ -15,7 +15,11 @@ def file_type(label: str, *endings: str) -> str:
 
 
 ALL_FILES = file_type(tr("common-all-files"), "*")
-COMICS = file_type(tr("common-comics"), "cbz", "zip", "pdf") + "|" + ALL_FILES
+COMICS = (
+    file_type(tr("common-comics"), "cbz", "cbr", "zip", "rar", "cb7", "7z", "epub", "pdf")
+    + "|"
+    + ALL_FILES
+)
 IMAGES = (
     file_type(tr("common-images"), "jpg", "jpeg", "png", "webp", "bmp", "gif") + "|" + ALL_FILES
 )

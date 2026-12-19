@@ -1,6 +1,6 @@
 # Accessible Manga Reader
 
-A Windows app that turns comics into text for a screen reader. An AI service looks at each page, and you read who does what, who says what, captions and sounds, panel by panel or as a story. For manga, manhwa, webtoons and Western comics, from CBZ, ZIP, PDF or image files.
+A Windows app that turns comics into text for a screen reader. An AI service looks at each page, and you read who does what, who says what, captions and sounds, panel by panel or as a story. For manga, manhwa, webtoons and Western comics, from CBZ, CBR, EPUB, PDF or image files.
 
 ## Install
 

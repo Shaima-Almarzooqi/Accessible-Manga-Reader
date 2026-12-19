@@ -1,5 +1,5 @@
 command-what-it-does = Turns a comic into text or sound, with the settings, keys and library of the app. Stopped with Ctrl+C, the same command goes on where it was.
-command-comic = a CBZ, ZIP or PDF file, or a folder with images
+command-comic = a CBZ, CBR, EPUB or PDF file, or a folder with images
 command-files = where to save it; the ending says as what: { $endings }. Without one the book is only put in the library
 command-pages = read only these pages, and leave out the others until you name them
 command-style = panel by panel, or told as a story. A book that is partly read keeps its own

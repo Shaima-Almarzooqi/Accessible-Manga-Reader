@@ -56,7 +56,7 @@ writes in `data/project.txt` which project it looks to for updates.
     core/series/      the character bank: titles, store, people, notes
     core/library/     the books: book (one, with its file), shelves (the list), status, ranges. Everybody who has
                       a book open has the same Book
-    core/importing/   sources, images (the pages in them), copying (all or none), importing
+    core/importing/   sources, images and archives (the pages in them), copying (all or none), importing
     core/exporting/   outline: a book as headings and lines; a module per format made from that. web is also what
                       the reader shows as a web page and what the PDF is printed from
     core/speech/      reading a book aloud into an MP3. voices: what any voice does, and what the reader chose;
@@ -128,8 +128,9 @@ By expected gain. Measure each with `quality/`.
 3. A short prompt for panels, 135 words instead of 3,034.
 4. Prompt caching, batch requests, and what a book cost.
 5. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
-6. If readers ask: EPUB and CBR as input, and Japanese in Kokoro's voices. eSpeak cannot read kanji; `pyopenjtalk-plus`
-   can, but has no build for ARM.
+
+Left out: Japanese in Kokoro's voices. eSpeak cannot read kanji, and `pyopenjtalk-plus`, which can, has no build for
+ARM. Gemini speaks it.
 
 ## Upstream
 
