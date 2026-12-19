@@ -142,6 +142,17 @@ def test_which_pages_it_looks_at(
     assert model.asked[0][1] == pages
 
 
+def test_a_neighbour_that_was_left_out_is_not_looked_at(
+    open_dialog: Any, model: Model, threads: Threads
+) -> None:
+    dialog = open_dialog(page=2, pages=3)
+    dialog.book.left_out = [3]
+    pick(dialog, 1)
+    put(dialog, "What?")
+    threads.work()
+    assert model.asked[0][1] == [1, 2]
+
+
 @pytest.mark.parametrize(
     ("error", "said"),
     [

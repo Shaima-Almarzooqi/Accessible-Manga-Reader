@@ -67,6 +67,10 @@ def test_a_long_book_is_checked_in_parts_that_are_read_completely(make_book: Mak
     parts = checking.finished_parts(book, [23, 24, 25])
     assert [(part[0], part[-1]) for part in parts] == [(1, 24), (25, 30)]
     assert len(checking.finished_parts(book, [30])) == 1
+    book.left_out = [1, 30]
+    del book.scripts[30]
+    parts = checking.finished_parts(book, [23, 24, 25])
+    assert [(part[0], part[-1]) for part in parts] == [(2, 24), (25, 29)]
 
 
 # What people say stays. The first two are what Gemini 3.8 Flash and Sonnet 5.5 really did.

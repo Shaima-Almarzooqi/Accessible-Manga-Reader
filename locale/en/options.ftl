@@ -14,6 +14,7 @@ options-has-saved-reference =
        *[other] pictures
     }.
 options-script-style = How this book is &told
+options-pages = Pa&ges to read, such as 2-20 or 1-10,15:
 options-series = S&eries:
 options-choose-from-saved-series = Choose from sa&ved series...
 options-use-update-character-bank = &Use and update the character bank

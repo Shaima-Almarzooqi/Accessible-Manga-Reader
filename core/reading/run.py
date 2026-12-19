@@ -245,7 +245,8 @@ class _Run:
 
     def _ending_before(self, page: int) -> str:
         """Of a script from the beginning of a line. A story has none of its marks."""
-        previous = self.book.scripts.get(page - 1, "").strip()
+        before = max((each for each in self.book.wanted_pages if each < page), default=0)
+        previous = self.book.scripts.get(before, "").strip()
         if self.style == "story":
             return prompts.strip_panel_labels(previous).strip()[-_ENDING:]
         start = len(previous) - _ENDING

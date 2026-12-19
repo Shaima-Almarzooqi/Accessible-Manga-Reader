@@ -14,10 +14,10 @@ class Item(NamedTuple):
 
 
 def outline(book: Book, labels: bool, pages: Collection[int] | None = None) -> list[Item]:
-    """All of it, or only the pages that are named. Those keep their number in the book, so that
-    the reader knows where in it they are."""
+    """All that is wanted of it, or only the pages that are named. Those keep their number in the
+    book, so that the reader knows where in it they are."""
     items = [Item("h1", book.name)]
-    for page in book.pages if pages is None else sorted(pages):
+    for page in book.wanted_pages if pages is None else sorted(pages):
         heading = tr("common-page-of", number=page, page_count=book.page_count)
         items.append(Item("h2", heading))
         if script := book.text_of(page):

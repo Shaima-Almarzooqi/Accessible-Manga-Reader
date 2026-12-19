@@ -7,6 +7,13 @@ settings-model = &Model:
 settings-refresh-model-list-from = Refresh model &list from service
 settings-api-keys-service-when =
     API &keys for this service. When a key runs out of quota the next one is used automatically. Keys from the same project share one quota, so only keys from separate projects add capacity:
+settings-test-model = C&heck that this model can see
+settings-testing-model = Asking the model, please wait...
+settings-test-model-title = Check that this model can see
+settings-model-sees = { $model } can see: it read a number from a picture.
+settings-model-never-tried = How well it tells a story was never tried.
+settings-model-blind = { $model } did not read the number in a picture, so it cannot see a comic either. It would make up what is in it. Choose another model.
+settings-model-no-answer = { $model } did not answer, so it is not known whether it can see. { $error }
 settings-add-key = &Add a key
 settings-edit-selected-key = Ed&it the selected key
 settings-remove-selected-key = Remo&ve the selected key

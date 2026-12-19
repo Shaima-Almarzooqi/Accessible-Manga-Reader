@@ -50,7 +50,22 @@ def _kokoro() -> str:
     return str(kokoro.self_test())
 
 
-CHECKS: dict[str, Callable[[], str]] = {"start": _start, "pdf": _pdf, "kokoro": _kokoro}
+def _picture() -> str:
+    """The picture that Settings tests a model with needs the letters that Pillow brings."""
+    from core.services import sight
+
+    dark = sight.draw("1234").convert("L").histogram()[:128]
+    if not any(dark):
+        raise RuntimeError("there is no number in the picture")
+    return f"{sum(dark)} dark pixels"
+
+
+CHECKS: dict[str, Callable[[], str]] = {
+    "start": _start,
+    "pdf": _pdf,
+    "kokoro": _kokoro,
+    "picture": _picture,
+}
 
 
 def run(report: Path) -> int:

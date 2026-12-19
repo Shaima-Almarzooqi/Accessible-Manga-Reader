@@ -36,8 +36,8 @@ class ConvertedPages:
 
     def take_in(self) -> None:
         """Add the pages that were read since the last time."""
-        pages = range(1, self.book.page_count + 1)
-        new = [page for page in pages if page in self.book.scripts and page not in self._known]
+        done = [page for page in self.book.wanted_pages if page in self.book.scripts]
+        new = [page for page in done if page not in self._known]
         self._known.update(new)
         if not new:
             return

@@ -25,10 +25,14 @@ _QUOTATION = re.compile('[“"„«「『]([^“”"„«»「」『』]+)[”"�
 Change = tuple[str, str]
 
 
-def finished_parts(book: library.Book, pages: Iterable[int]) -> list[Sequence[int]]:
-    """The parts of a book that these pages are in and that are read from start to end."""
+def finished_parts(book: library.Book, pages: Iterable[int]) -> list[list[int]]:
+    """The parts of a book that these pages are in and that are read from start to end, without
+    the pages that were left out."""
     starts = sorted({(page - 1) // _PAGES_AT_ONCE * _PAGES_AT_ONCE for page in pages})
-    parts = [book.pages[start : start + _PAGES_AT_ONCE] for start in starts]
+    parts = [
+        [page for page in book.wanted_pages if start < page <= start + _PAGES_AT_ONCE]
+        for start in starts
+    ]
     return [part for part in parts if all(page in book.scripts for page in part)]
 
 

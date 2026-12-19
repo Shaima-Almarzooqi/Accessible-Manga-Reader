@@ -10,7 +10,7 @@ from typing import Any
 import wx
 
 from core import diagnostics, series
-from core.library import Book
+from core.library import Book, parse_pages, write_pages
 from core.texts import tr
 
 from . import bank
@@ -78,6 +78,8 @@ class ReadingOptionsDialog(Dialog):
         self._choose_style(
             self.settled_style or remembered["script_style"] or settings["script_style"]
         )
+        pages_label = wx.StaticText(panel, label=tr("options-pages"))
+        self.pages = wx.TextCtrl(panel, value=write_pages(book.wanted_pages), size=(360, -1))
         series_label = wx.StaticText(panel, label=tr("options-series"))
         self.series_name = wx.TextCtrl(
             panel, value=series.suggested_series_name(book), size=(360, -1)
@@ -100,6 +102,8 @@ class ReadingOptionsDialog(Dialog):
 
         sizer = wx.BoxSizer(wx.VERTICAL)
         sizer.Add(self.style, 0, wx.EXPAND | wx.ALL, 8)
+        sizer.Add(pages_label, 0, wx.LEFT | wx.TOP, 8)
+        sizer.Add(self.pages, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         sizer.Add(series_label, 0, wx.LEFT | wx.TOP, 8)
         sizer.Add(self.series_name, 0, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
         sizer.Add(self.choose, 0, wx.LEFT | wx.TOP, 8)
@@ -124,6 +128,15 @@ class ReadingOptionsDialog(Dialog):
     @property
     def chosen_style(self) -> str:
         return STYLES[self.style.GetSelection()]
+
+    @property
+    def chosen_pages(self) -> list[int]:
+        """Of an empty field all of them. ValueError: the book has no such pages."""
+        typed = self.pages.GetValue().strip()
+        pages = parse_pages(typed) if typed else list(self.book.pages)
+        if not set(pages) <= set(self.book.pages):
+            raise ValueError(typed)
+        return pages
 
     @property
     def chosen_series(self) -> str:
@@ -161,7 +174,19 @@ class ReadingOptionsDialog(Dialog):
             tell(self, tr("options-enter-series-name-use"), tr("options-reading-options"))
             self.series_name.SetFocus()
             return
+        if not self._pages_exist():
+            typed, pages = self.pages.GetValue(), self.book.page_count
+            wrong = tr("common-pages-wrong", text=typed, page_count=pages)
+            tell(self, wrong, tr("options-reading-options"))
+            self.pages.SetFocus()
+            return
         self.EndModal(wx.ID_OK)
+
+    def _pages_exist(self) -> bool:
+        try:
+            return bool(self.chosen_pages)
+        except ValueError:
+            return False
 
 
 def apply_choices(dialog: ReadingOptionsDialog, book: Book) -> None:
@@ -169,8 +194,9 @@ def apply_choices(dialog: ReadingOptionsDialog, book: Book) -> None:
     book.series = dialog.chosen_series
     book.use_character_bank = dialog.bank_wanted
     book.user_instructions = dialog.chosen_instructions
-    if book.processed_count() == 0:
+    if not book.scripts:
         book.script_style = dialog.chosen_style
+    book.choose_pages(dialog.chosen_pages)
     book.save()
     if not book.series:
         return
@@ -196,7 +222,7 @@ def confirm_conversion(parent: wx.Window | None, book: Book, chosen: str) -> boo
     story halfway, so another style means reading it again from the first page.
     """
     current = book.style or "panel"
-    if chosen == current or book.processed_count() == 0:
+    if chosen == current or not book.scripts:
         return True
     answer = wx.MessageBox(
         tr(

@@ -94,10 +94,32 @@ def test_a_folder_is_a_comic_too_and_what_was_read_is_not_read_again(
     assert amr(folder, "--pages", "1,3-3")[0] == 0
     (book,) = library.list_books()
     assert sorted(book.scripts) == [1, 3]
-    assert amr(folder, tmp_path / "out.txt")[0] == 0
+    assert amr(folder, "--pages", "1-3", tmp_path / "out.txt")[0] == 0
+    (book,) = library.list_books()
     assert (len(model.told), book.is_complete()) == (3, True)
     amr(folder, tmp_path / "again.txt")
     assert len(model.told) == 3
+
+
+def test_pages_that_are_not_named_are_left_out_until_they_are(
+    amr: Callable[..., Result], model: Model, comic: Path, tmp_path: Path
+) -> None:
+    text = tmp_path / "out.txt"
+    amr(comic, text, "--pages", "1")
+    assert "Page 2" not in text.read_text(encoding="utf-8")
+    amr(comic, text)
+    assert len(model.told) == 1
+    amr(comic, text, "--pages", "3")
+    told = text.read_text(encoding="utf-8")
+    assert [f"Scene {page}." in told for page in (1, 2, 3)] == [True, False, True]
+
+
+def test_pages_the_comic_does_not_have_are_refused(
+    amr: Callable[..., Result], model: Model, comic: Path
+) -> None:
+    code, _said, wrong = amr(comic, "--pages", "2-30")
+    assert (code, model.told) == (1, [])
+    assert wrong.startswith("There are no pages 2-30 in this book. They go from 1 to 3.")
 
 
 def test_what_the_command_wants_goes_before_the_settings_and_is_not_kept(

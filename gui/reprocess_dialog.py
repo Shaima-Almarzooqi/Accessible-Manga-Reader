@@ -90,7 +90,7 @@ def clear_pages(
     if whole:
         book.start_over()
     else:
-        pages = book.clear_pages(pages)
+        pages = book.clear_pages(page for page in book.wanted_pages if page in pages)
         if not pages:
             tell(parent, tr("reprocess-not-read-yet"), title)
             return None

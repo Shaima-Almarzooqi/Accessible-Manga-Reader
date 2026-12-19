@@ -48,7 +48,8 @@ writes in `data/project.txt` which project it looks to for updates.
     core/texts.py          tr("key", name=value), from locale/
     core/languages.py      language tags and reading direction
     core/services/    catalog: what data/ says; client: the one request loop; gemini, anthropic, openai:
-                      a protocol each; rotation: several keys as one; connect: from settings to a client
+                      a protocol each; rotation: several keys as one; connect: from settings to a client; sight: whether
+                      a model can see
     core/prompts/     build a request, read an answer, repair labels
     core/reading/     run: one run over a book; batches; checking: a look at a whole story when it is told;
                       bank and pictures: its people
@@ -131,13 +132,10 @@ the page as a whole, and never a word about panels, balloons or pictures.
 1. A cast list per book: looks first, a name once the story gives it, no plot.
 2. Check a script in panel style too, as a story is: mostly who speaks.
 3. The short prompt for panels, 135 words instead of 3,034.
-4. Test in Settings whether a model can see, and say when it was never tried on a story. Together does not say it: of
-   the 24 it lists, 4 are blind.
-5. Prompt caching, batch requests, and what a book cost.
-6. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
-7. Choose pages before the first run, to skip adverts and spoilers.
-8. EPUB and CBR as input, if readers ask.
-9. Japanese in Kokoro's voices, if readers ask. Left out because eSpeak cannot read kanji. `pyopenjtalk-plus` can,
+4. Prompt caching, batch requests, and what a book cost.
+5. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
+6. EPUB and CBR as input, if readers ask.
+7. Japanese in Kokoro's voices, if readers ask. Left out because eSpeak cannot read kanji. `pyopenjtalk-plus` can,
    but has no build for ARM and brings a dictionary.
 
 ## Upstream

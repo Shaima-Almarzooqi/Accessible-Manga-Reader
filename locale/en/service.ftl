@@ -5,6 +5,7 @@ service-model-best = the best to read, and the dearest
 service-model-accurate = nearly as accurate, for less
 service-model-value = as accurate as the best, for little money
 service-model-cheap = cheap; gets more wrong and leaves words out
+service-model-free = free, but often full, and gets more wrong
 service-model-credit = as accurate as the best, only with credit
 service-model-open = the best open model
 service-model-open-fast = the same, faster, for three times the price

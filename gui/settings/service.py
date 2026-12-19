@@ -14,6 +14,7 @@ from gui.fields import OneOf, button, labelled
 from gui.messages import complain, tell
 
 from .key_list import KeyList
+from .model_test import ModelTest
 
 
 @dataclass
@@ -68,6 +69,8 @@ class ServicePage(wx.Panel):
         )
         refresh = button(self, tr("settings-refresh-model-list-from"), self.refresh_models)
         sizer.Add(refresh, 0, wx.LEFT | wx.BOTTOM, 6)
+        self.settings = settings
+        sizer.Add(ModelTest(self, self._as_they_stand).button, 0, wx.LEFT | wx.BOTTOM, 6)
         self.key_list = KeyList(self, sizer)
         self.pages = labelled(
             self,
@@ -136,6 +139,18 @@ class ServicePage(wx.Panel):
                 current.model = current.models[0]
             self._show_models()
             self.key_list.show()
+
+    def _as_they_stand(self) -> dict[str, Any]:
+        """The settings with the service, model and keys of this moment."""
+        self.keep()
+        return {
+            **self.settings,
+            "provider": self.name,
+            f"{self.name}_api_keys": list(self.current.keys),
+            f"{self.name}_model": self.current.model,
+            f"{self.name}_base_url": self.current.address,
+            "fast": False,
+        }
 
     def refresh_models(self) -> None:
         self.keep()

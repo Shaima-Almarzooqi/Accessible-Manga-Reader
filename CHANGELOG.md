@@ -16,6 +16,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   wrong, such as words that went to somebody else. Only models that were tried do it, such as Gemini 4 Hydrogen,
   Claude and Kimi; Settings turns it off.
 - The list of models says what each is good for, and Fireworks and Together offer those that were tried there.
+- Pages can be left out of a book, in Reading options: adverts, or what the writer says about the story at the end.
+- Settings can check that a model is able to see. One that is not may make up a whole comic.
 - Faster answers for about twice the price, in Settings: with Gemini, OpenAI and Claude Opus 5.5.
 - From a command prompt: `amr "The Comic.cbz" "The Comic.txt"` turns a comic into a text, web page, e-book, Word file,
   PDF or MP3 without opening the app.

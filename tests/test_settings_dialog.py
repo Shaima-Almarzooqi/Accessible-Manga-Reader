@@ -8,10 +8,12 @@ import pytest
 import wx
 
 from core import app_settings, diagnostics, jobs, series
+from core.services import sight
+from core.services.errors import ApiError
 from gui import bank as bank_windows
 from gui.settings import SettingsDialog
 
-from .conftest import Keep, MakeBook, Questions, answers_with, books_on_disk, click, find
+from .conftest import Keep, MakeBook, Questions, Threads, answers_with, books_on_disk, click, find
 from .internet import TOGETHER, Internet, refusal, reply
 
 OpenSettings = Callable[..., Any]
@@ -383,6 +385,67 @@ def test_without_a_key_there_are_no_models_to_ask_for(
     click(dialog, "Refresh model list")
     assert (len(questions.asked), internet.asked) == (1, [])
     assert find(dialog, MODEL).GetValue() == model
+
+
+SEE, ASKING = "Check that this model can see", "Asking the model"
+
+
+@pytest.mark.parametrize(
+    ("model", "outcome", "said"),
+    [
+        ("gemini-4-hydrogen", True, "gemini-4-hydrogen can see: it read a number from a picture."),
+        (
+            "gemini-9",
+            True,
+            "gemini-9 can see: it read a number from a picture. "
+            "How well it tells a story was never tried.",
+        ),
+        ("gemini-9", False, "gemini-9 did not read the number in a picture"),
+        ("gemini-9", ApiError("No quota."), "gemini-9 did not answer, so it is not known"),
+    ],
+)
+def test_the_model_can_be_tried(
+    open_settings: OpenSettings,
+    questions: Questions,
+    threads: Threads,
+    monkeypatch: pytest.MonkeyPatch,
+    model: str,
+    outcome: bool | Exception,
+    said: str,
+) -> None:
+    """With what is in the window now, before it is saved."""
+    asked: list[Any] = []
+
+    def can_see(settings: dict[str, Any]) -> bool:
+        asked.append((settings["gemini_model"], settings["gemini_api_keys"]))
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(sight, "can_see", can_see)
+    dialog = open_settings(gemini_api_keys=["one-key-1111"])
+    find(dialog, MODEL).SetValue(model)
+    click(dialog, SEE)
+    click(dialog, ASKING)  # pressed again it goes on waiting
+    assert (len(threads.alive), questions.asked) == (1, [])
+    threads.work()
+    assert asked == [(model, ["one-key-1111"])]
+    assert questions.asked[0].startswith(said)
+    assert find(dialog, SEE)
+
+
+def test_who_closes_the_window_hears_nothing_of_the_test(
+    open_settings: OpenSettings,
+    questions: Questions,
+    threads: Threads,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(sight, "can_see", lambda _settings: True)
+    dialog = open_settings(gemini_api_keys=["one-key-1111"])
+    click(dialog, SEE)
+    dialog.closed = True
+    threads.work()
+    assert questions.asked == []
 
 
 # The character bank.

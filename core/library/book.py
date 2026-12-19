@@ -28,6 +28,8 @@ class Book:
     source: str = ""
     source_kind: str = "book"  # book, pdf, images, folder
     page_count: int = 0
+    # Pages the reader wants nothing of, such as adverts. They are not read and not shown.
+    left_out: list[int] = field(default_factory=list)
     scripts: dict[int, str] = field(default_factory=dict)  # the text of each page that was read
     # Of pages that are to be read again: shown until the new text is there.
     old_scripts: dict[int, str] = field(default_factory=dict)
@@ -115,11 +117,20 @@ class Book:
     def pages(self) -> range:
         return range(1, self.page_count + 1)
 
+    @property
+    def wanted_pages(self) -> list[int]:
+        return [page for page in self.pages if page not in self.left_out]
+
+    def choose_pages(self, wanted: Iterable[int]) -> None:
+        """Leave out all others. What was read of those is kept, for when they come back."""
+        chosen = set(wanted)
+        self.left_out = [page for page in self.pages if page not in chosen]
+
     def unprocessed_pages(self) -> list[int]:
-        return [page for page in self.pages if page not in self.scripts]
+        return [page for page in self.wanted_pages if page not in self.scripts]
 
     def processed_count(self) -> int:
-        return self.page_count - len(self.unprocessed_pages())
+        return len(self.wanted_pages) - len(self.unprocessed_pages())
 
     def is_complete(self) -> bool:
         return self.page_count > 0 and not self.unprocessed_pages()
@@ -137,7 +148,7 @@ class Book:
         return self.scripts.get(page) or self.old_scripts.get(page, "")
 
     def can_be_read(self) -> bool:
-        return any(self.text_of(page) for page in self.pages)
+        return any(self.text_of(page) for page in self.wanted_pages)
 
     def start_over(self) -> None:
         """Have every page read again, with new notes. The style stays: it was chosen."""

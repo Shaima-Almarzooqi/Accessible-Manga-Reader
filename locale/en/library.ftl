@@ -165,4 +165,5 @@ library-pages-processed =
        *[other] { $page_count } pages
     } processed
 library-status-busy = being processed now, { $status }
+library-status-left-out = { $status }, { $left_out } left out
 library-status-finished = finished, { $status }

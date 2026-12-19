@@ -32,7 +32,7 @@ class View:
         self.page_count = book.page_count
         self.labels = labels
         self.is_story = book.style == "story"
-        self._scripts = {page: self._script(book, page) for page in book.pages}
+        self._scripts = {page: self._script(book, page) for page in book.wanted_pages}
 
     @staticmethod
     def _script(book: "Book", page: int) -> str:
@@ -50,17 +50,18 @@ class View:
         raise NotImplementedError
 
     def nearest(self, place: Place) -> Place:
-        """This place, or the nearest there is. A book can have lost pages or panels."""
-        return Place(max(1, min(place.page, self.page_count)))
+        """This place, or the nearest there is. A book can have lost pages or panels, and a
+        reader can have left pages out."""
+        return Place(min(self._scripts, key=lambda page: abs(page - place.page), default=1))
 
     def same_page(self, other: "View", page: int) -> bool:
         return self.labels == other.labels and self._scripts.get(page) == other._scripts.get(page)
 
     def after(self, place: Place) -> Place | None:
-        return Place(place.page + 1) if place.page < self.page_count else None
+        return next((Place(page) for page in self._scripts if page > place.page), None)
 
     def before(self, place: Place) -> Place | None:
-        return Place(place.page - 1) if place.page > 1 else None
+        return next((Place(page) for page in reversed(self._scripts) if page < place.page), None)
 
     def _panels(self, page: int) -> list[str]:
         return split_panels(self._scripts[page])
@@ -94,7 +95,8 @@ class WholeBook(View):
         return self._text
 
     def page_at(self, offset: int) -> int:
-        return max((page for page, start in self.starts.items() if start <= offset), default=1)
+        begun = [page for page, start in self.starts.items() if start <= offset]
+        return max(begun) if begun else self.nearest(Place(1)).page  # in the title
 
     def find(self, wanted: str, after: int) -> tuple[int, int] | None:
         """Where it starts and ends: the next one, or else the first in the book."""

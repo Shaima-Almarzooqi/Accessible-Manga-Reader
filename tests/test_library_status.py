@@ -26,3 +26,11 @@ def test_what_the_list_says(
     book = make_book("A", pages=0, read=read, page_count=pages)
     book.set_finished(finished)
     assert status_text(book, processing) == said
+
+
+@pytest.mark.parametrize(
+    ("read", "said"),
+    [(4, "ready to read, 3 pages, 2 left out"), (2, "1 of 3 pages processed, 2 left out")],
+)
+def test_the_list_says_that_pages_are_left_out(make_book: MakeBook, read: int, said: str) -> None:
+    assert status_text(make_book("A", pages=5, read=read, left_out=[1, 5])) == said

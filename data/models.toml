@@ -3,7 +3,7 @@
 #
 # default:      what a new reader starts with.
 # known_for:    why to choose a model, said beside its name in Settings: start, best, accurate,
-#               value, cheap, credit, open or open-fast. Only what was measured, see quality/README.md.
+#               value, cheap, free, credit, open or open-fast. Only what was measured, see quality/README.md.
 # retired:      old name = what a saved choice becomes: a model that is gone, or that has a newer
 #               one which costs no more. Without this a book stops one day with a message about
 #               a model nobody chose.
@@ -25,7 +25,7 @@
 # panel, free within Google's limits and quicker (19 December 2026). Neon and Carbon
 # are as good, but not free.
 default = "gemini-4-hydrogen"
-known_for = { "gemini-4-hydrogen" = "start", "gemini-4-neon" = "credit", "gemini-4-carbon" = "credit" }
+known_for = { "gemini-4-hydrogen" = "start", "gemini-4-neon" = "credit", "gemini-4-carbon" = "credit", "gemini-3.5-flash-lite" = "cheap" }
 suggested = [
     "gemini-4-hydrogen",
     "gemini-helium",
@@ -123,7 +123,7 @@ unfit = [
 [openrouter]
 # The free models that can see are often full: on 19 December 2026 none of them answered.
 default = "google/gemini-4-hydrogen"
-known_for = { "google/gemini-4-hydrogen" = "credit", "openai/gpt-6.1-terra" = "value", "openai/gpt-6.2-sol" = "credit" }
+known_for = { "google/gemini-4-hydrogen" = "credit", "openai/gpt-6.1-terra" = "value", "openai/gpt-6.2-sol" = "credit", "google/gemma-4-31b-it:free" = "free" }
 pictures = ["google/gemini-4-hydrogen", "openai/gpt-6.1-terra", "openai/gpt-6.2-sol"]
 editors = ["google/gemini-4-hydrogen"]
 thinking = { "google/gemini-4-hydrogen" = "medium" }

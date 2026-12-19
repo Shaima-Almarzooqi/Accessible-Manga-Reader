@@ -336,6 +336,22 @@ def test_the_reader_hears_that_another_key_is_used(run: Run, make_book: MakeBook
     assert "Switching to API key 2 of 3. Previous key: used up" in run.said
 
 
+def test_pages_that_are_left_out_are_never_sent(run: Run, make_book: MakeBook) -> None:
+    """What came before is then the last page that is wanted. The check does without them too."""
+    book = make_book("A book", pages=4, left_out=[1, 3])
+    model = Model(pages(2), pages(4), "[]")
+    result = run(book, model, pages_per_request=1, script_style="story")
+    assert (result.pages_done, book.is_complete()) == (2, True)
+    assert "Page 2 as read." in model.asked[1]
+    assert [f"Page {page}:" in model.asked[2] for page in (1, 2, 3, 4)] == [
+        False,
+        True,
+        False,
+        True,
+    ]
+    assert sorted(library.Book.load(book.workspace).scripts) == [2, 4]
+
+
 def test_pages_are_safe_before_anything_else_is_asked(run: Run, make_book: MakeBook) -> None:
     """Whether the reader stops while a missing page is asked for, or something breaks."""
     book = make_book("A book", pages=3)

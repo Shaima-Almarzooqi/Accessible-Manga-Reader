@@ -1,5 +1,7 @@
-"""Which pages a window proposes when it asks for some."""
+"""Which pages a window proposes when it asks for some, and how a reader writes them down."""
 
+import re
+from collections.abc import Iterable
 from typing import Any
 
 from .book import Book
@@ -18,3 +20,26 @@ def range_for_scope(scope: str, current_page: int, page_count: int) -> tuple[int
     """
     page = max(1, min(current_page, page_count))
     return {"whole": (1, page_count), "current": (page, page)}.get(scope, (page, page_count))
+
+
+def parse_pages(text: str) -> list[int]:
+    """1-10,15 as the pages it means. ValueError for anything else."""
+    pages: set[int] = set()
+    for part in text.split(","):
+        found = re.fullmatch(r"\s*(\d{1,5})(?:\s*-\s*(\d{1,5}))?\s*", part)
+        if not found:
+            raise ValueError(text)
+        first, last = sorted((int(found[1]), int(found[2] or found[1])))
+        pages.update(range(first, last + 1))
+    return sorted(pages)
+
+
+def write_pages(pages: Iterable[int]) -> str:
+    """The other way round: as short as it can be said."""
+    runs: list[list[int]] = []
+    for page in sorted(pages):
+        if runs and page == runs[-1][-1] + 1:
+            runs[-1].append(page)
+        else:
+            runs.append([page])
+    return ",".join(f"{run[0]}-{run[-1]}" if len(run) > 1 else str(run[0]) for run in runs)

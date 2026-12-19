@@ -66,6 +66,11 @@ THE TEXT:
 
 {text}"""
 
+# When Settings tests whether a model can see. The picture is a number.
+[seeing]
+role = "You read pictures."
+question = "Which number is in this picture? Answer with the number only. If you cannot see a picture, answer: no picture."
+
 # When asking where the characters are, with pictures.txt.
 [looking]
 role = "You look at comic pages and answer with JSON only."

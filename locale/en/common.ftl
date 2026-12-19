@@ -6,6 +6,7 @@ common-close-button = &Close
 common-from-page = &From page:
 common-to-page = T&o page:
 common-whole-book = The &whole book
+common-pages-wrong = There are no pages { $text } in this book. They go from 1 to { $page_count }. Type for example 2-20 or 1-10,15.
 common-page-range = A page &range
 common-already-processing = Already processing
 common-processing-in-progress = Processing in progress

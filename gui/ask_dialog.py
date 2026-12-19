@@ -100,7 +100,8 @@ class AskDialog(Dialog):
         if scope == A_RANGE:
             first, last = sorted((self.first.GetValue(), self.last.GetValue()))
         elif scope == WITH_ITS_NEIGHBOURS:
-            first, last = max(1, here - 1), min(here + 1, self.book.page_count)
+            near = (here - 1, here, here + 1)
+            return [page for page in near if page == here or page in self.book.wanted_pages]
         else:
             first = last = here
         return list(range(first, last + 1))

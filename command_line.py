@@ -8,7 +8,6 @@ book is in the library afterwards, and a command that was stopped goes on where 
 """
 
 import argparse
-import re
 import signal
 import sys
 import threading
@@ -18,7 +17,7 @@ from typing import Any
 
 from core import app_settings, diagnostics, exporting, reading, running
 from core.importing import archive, folder, import_book
-from core.library import Book
+from core.library import Book, parse_pages, write_pages
 from core.prompts.build import COMIC_TYPES
 from core.services import catalog
 from core.services.errors import ApiError
@@ -58,14 +57,10 @@ def _parser() -> argparse.ArgumentParser:
 
 def _pages(text: str) -> list[int]:
     """1-10,15 as the pages it means. argparse tells the reader when it is something else."""
-    pages: set[int] = set()
-    for part in text.split(","):
-        found = re.fullmatch(r"\s*(\d+)(?:\s*-\s*(\d+))?\s*", part)
-        if not found:
-            raise argparse.ArgumentTypeError(tr("command-pages-wrong", text=text))
-        first, last = int(found[1]), int(found[2] or found[1])
-        pages.update(range(first, last + 1))
-    return sorted(pages)
+    try:
+        return parse_pages(text)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(tr("command-pages-wrong", text=text)) from error
 
 
 def _settings(chosen: argparse.Namespace) -> Any:
@@ -98,7 +93,9 @@ def run(chosen: argparse.Namespace, stopped: Stopped) -> None:
     path = str(chosen.comic.resolve())
     book, _there = import_book(folder(path) if chosen.comic.is_dir() else archive(path))
     print(tr("command-book", title=book.name, pages=book.page_count), flush=True)
-    _read(book, settings, chosen.pages, stopped)
+    if chosen.pages:
+        _choose(book, chosen.pages)
+    _read(book, settings, stopped)
     for file in chosen.files:
         if file.suffix.lower() == ".mp3":
             _speak(book, file, settings, stopped)
@@ -113,8 +110,18 @@ def _say(message: str, _done: int = 0, _total: int = 0) -> None:
     print(message, flush=True)
 
 
-def _read(book: Book, settings: Any, pages: list[int] | None, stopped: Stopped) -> None:
-    result = reading.process_book(book, settings, _say, stopped, pages)
+def _choose(book: Book, pages: list[int]) -> None:
+    """These go with what was read before, so that a book can be read in parts."""
+    if not set(pages) <= set(book.pages):
+        text = write_pages(pages)
+        raise Refusal(tr("common-pages-wrong", text=text, page_count=book.page_count))
+    read = [page for page in book.wanted_pages if page in book.scripts]
+    book.choose_pages([*read, *pages])
+    book.save()
+
+
+def _read(book: Book, settings: Any, stopped: Stopped) -> None:
+    result = reading.process_book(book, settings, _say, stopped)
     if result.error:
         raise Refusal(tr("common-stopped", error=result.error))
     if result.cancelled:

@@ -29,7 +29,10 @@ class Pages:
             self.settings["reader_view"], Place(self.book.last_page, self.book.last_panel)
         )
         if isinstance(self.view, WholeBook):
-            self._put_caret(min(self.book.last_position, field.GetLastPosition()))
+            # On another page it is from before pages were left out, or from another view.
+            caret = min(self.book.last_position, field.GetLastPosition())
+            if self.view.page_at(caret) == self.here.page:
+                self._put_caret(caret)
 
     def _labels_wanted(self) -> bool:
         return self.book.shows_labels(self.settings["show_panel_labels"])
@@ -51,7 +54,7 @@ class Pages:
         if isinstance(self.view, WholeBook):
             self.field.SetValue(self.view.text(place))
             self.window.SetTitle(self._title())
-        self._go(self.view.nearest(place))
+        self._go(place)
 
     def _title(self, header: str = "") -> str:
         where = f" ({header})" if header else ""
@@ -69,6 +72,7 @@ class Pages:
         if place is None:
             wx.Bell()
             return
+        place = self.view.nearest(place)
         self._place = place
         if isinstance(self.view, WholeBook):
             self._put_caret(self.view.starts.get(place.page, 0))
@@ -98,7 +102,7 @@ class Pages:
         here = self.here
         if isinstance(self.view, WholeBook):
             start = self.view.starts[here.page]
-            if here.page == 1 or self.field.GetInsertionPoint() > start:
+            if not self.view.before(here) or self.field.GetInsertionPoint() > start:
                 self._go(here)
                 return
         self._go(self.view.before(here))

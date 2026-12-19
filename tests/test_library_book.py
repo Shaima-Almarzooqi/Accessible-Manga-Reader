@@ -25,6 +25,7 @@ def test_everything_comes_back(tmp_path: Path) -> None:
         source="C:/comics/1.cbz",
         source_kind="images",
         page_count=3,
+        left_out=[3],
         scripts={1: 'Aiko: "ありがとう ♪"', 3: "Panel 1: x"},
         old_scripts={2: "As it was."},
         character_notes="Ann: red hair",
@@ -152,3 +153,30 @@ def test_a_deleted_book_is_not_made_again_by_who_still_has_it_open(tmp_path: Pat
     book.deleted = True
     book.save()
     assert not book.workspace.exists()
+
+
+def test_pages_that_are_left_out_are_not_read_not_shown_and_can_come_back(
+    make_book: MakeBook,
+) -> None:
+    book = make_book("A", pages=5, read=2)
+    book.choose_pages([2, 3, 4])
+    assert book.unprocessed_pages() == [3, 4]
+    assert (book.processed_count(), book.is_complete()) == (1, False)
+    book.store(3, "Panel 1: Rain.")
+    book.store(4, "Panel 1: Sun.")
+    assert book.is_complete()
+    for text in ("\n".join(lines_to_read(book, labels=False)), web.build(book, False, "English")):
+        assert "Rain." in text
+        assert "Page 1." not in text
+        assert "not been processed" not in text
+    assert "Page 1." not in "".join(lines_to_read(book, labels=False, pages=[1, 2]))
+    book.choose_pages(book.pages)
+    assert (book.left_out, book.unprocessed_pages()) == ([], [5])
+    assert "Page 1." in "".join(lines_to_read(book, labels=False))
+
+
+def test_a_book_of_which_only_left_out_pages_were_read_has_nothing_to_read(
+    make_book: MakeBook,
+) -> None:
+    book = make_book("A", pages=3, read=1, left_out=[1])
+    assert not book.can_be_read()

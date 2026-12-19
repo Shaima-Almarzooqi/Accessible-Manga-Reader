@@ -203,3 +203,44 @@ def test_keeping_the_old_style_keeps_the_rest_of_what_was_chosen(
     (saved,) = books_on_disk()
     assert (saved.script_style, saved.processed_count()) == ("panel", 2)
     assert saved.user_instructions == "Call the dog Rex."
+
+
+PAGES = "Pages to read"
+
+
+@pytest.mark.parametrize(
+    ("typed", "left_out", "again"),
+    [("2-3", [1, 4], "2-3"), ("1,3-4", [2], "1,3-4"), (" ", [], "1-4"), ("1-4", [], "1-4")],
+)
+def test_pages_can_be_left_out_before_anything_is_read(
+    keep: Keep,
+    make_book: MakeBook,
+    ended: list[int],
+    typed: str,
+    left_out: list[int],
+    again: str,
+) -> None:
+    """Adverts, and what the writer says about the story at the end of an issue."""
+    book = make_book("01", pages=4)
+    dialog = keep(reading_options.ReadingOptionsDialog(None, book, PANELS))
+    assert find(dialog, PAGES).GetValue() == "1-4"
+    find(dialog, PAGES).SetValue(typed)
+    click(dialog, "Save")
+    assert ended == [wx.ID_OK]
+    reading_options.apply_choices(dialog, book)
+    (saved,) = books_on_disk()
+    assert saved.left_out == left_out
+    dialog = keep(reading_options.ReadingOptionsDialog(None, saved, PANELS))
+    assert find(dialog, PAGES).GetValue() == again
+
+
+@pytest.mark.parametrize("typed", ["2-9", "0", "the first"])
+def test_pages_the_book_does_not_have_are_told(
+    keep: Keep, make_book: MakeBook, questions: Questions, ended: list[int], typed: str
+) -> None:
+    dialog = keep(reading_options.ReadingOptionsDialog(None, make_book("01", pages=4), PANELS))
+    find(dialog, PAGES).SetValue(typed)
+    click(dialog, "Save")
+    assert ended == []
+    (said,) = questions.asked
+    assert said.startswith(f"There are no pages {typed} in this book. They go from 1 to 4.")

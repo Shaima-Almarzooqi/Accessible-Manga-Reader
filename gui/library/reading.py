@@ -50,7 +50,7 @@ class Reading:
                 "library-has-pages-processed-what",
                 title=book.title,
                 done=book.processed_count(),
-                page_count=book.page_count,
+                page_count=len(book.wanted_pages),
             ),
             tr("library-partially-processed"),
             wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION,
@@ -127,11 +127,11 @@ class Reading:
         book = self.list.the_one()
         if not book or busy.this_book(self.window, book):
             return
-        was_read = book.processed_count() > 0
+        was_read = bool(book.scripts)
         if not reading_options.show(self.window, book, self.window.settings):
             return
         self.list.reload(select=book)
-        if was_read and not book.processed_count():
+        if was_read and not book.scripts:
             # Another style cleared the pages, so they have to be read again.
             self.process(asked=True)
 

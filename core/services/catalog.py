@@ -14,6 +14,7 @@ KNOWN_FOR = {
     "accurate": tr("service-model-accurate"),
     "value": tr("service-model-value"),
     "cheap": tr("service-model-cheap"),
+    "free": tr("service-model-free"),
     "credit": tr("service-model-credit"),
     "open": tr("service-model-open"),
     "open-fast": tr("service-model-open-fast"),
@@ -147,6 +148,12 @@ def to_be_fast(service: str, model: str) -> dict[str, str]:
 def can_check(service: str, model: str) -> bool:
     """Whether a model was tried at checking a story, and made it better."""
     return model in SERVICES[service].models.editors
+
+
+def was_tried(service: str, model: str) -> bool:
+    """Whether a model ever told us a story, well or not. See quality/README.md."""
+    models = SERVICES[service].models
+    return model in {*models.known_for, *models.pictures, *models.thinking, *models.editors}
 
 
 def name(service: str, url: str = "") -> str:

@@ -133,3 +133,24 @@ def test_a_story_without_panels_says_only_the_page(book: Any) -> None:
     book.script_style = "story"
     book.scripts[1] = "He ran."
     assert walk(PanelAtATime(book, labels=False), forward=True)[0] == "Page 1 of 3"
+
+
+@pytest.mark.parametrize("kind", [PageAtATime, PanelAtATime, WholeBook])
+def test_going_through_passes_over_pages_that_are_left_out(book: Any, kind: type[View]) -> None:
+    book.page_count, book.left_out = 5, [1, 4]
+    view = kind(book, labels=True)
+    assert view.nearest(Place(1)).page == 2
+    assert view.nearest(Place(4)).page == 3
+    place, seen = view.nearest(Place(1)), []
+    while place := view.after(place):  # type: ignore[assignment]
+        seen.append(place.page)
+    assert sorted(set(seen)) == [3, 5]
+    assert view.before(Place(2)) is None
+    assert view.before(Place(5)).page == 3  # type: ignore[union-attr]
+
+
+def test_the_title_belongs_to_the_first_page_that_is_wanted(book: Any) -> None:
+    book.left_out = [1]
+    view = WholeBook(book, labels=True)
+    assert (view.page_at(0), list(view.starts)) == (2, [2, 3])
+    assert "A door." not in view.text(Place(2))

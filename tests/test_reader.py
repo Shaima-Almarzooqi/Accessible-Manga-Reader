@@ -310,9 +310,11 @@ def test_closing_keeps_the_place(open_reader: OpenReader) -> None:
 
 
 def test_it_opens_where_it_was_closed(open_reader: OpenReader, book: Any) -> None:
-    book.last_page, book.last_position = 3, 20
-    assert line(open_reader("page")) == "Page 3 of 4"
+    book.last_page, book.last_position = 1, 20
+    assert line(open_reader("page")) == "Page 1 of 4"
     assert field(open_reader()).GetInsertionPoint() == 20
+    book.last_page = 3
+    assert line(open_reader()) == "Page 3 of 4"
     book.last_page, book.last_panel, book.last_position = 99, 99, 99999
     assert line(open_reader("page")) == "Page 4 of 4"
     assert line(open_reader("panel")) == "Page 4 of 4, panel 1 of 1"
@@ -521,6 +523,23 @@ def test_it_opens_at_the_panel_where_it_was_closed(open_reader: OpenReader, book
     choose(frame, NEXT)
     click(frame, "Close")
     assert line(open_reader("panel")) == "Page 1 of 4, panel 2 of 2, bottom left"
+
+
+@pytest.mark.parametrize("view", ["book", "page", "panel"])
+def test_pages_that_are_left_out_are_not_in_the_reader(
+    open_reader: OpenReader, book: Any, bells: list[int], view: str
+) -> None:
+    """Also when that was chosen while it was open."""
+    frame = open_reader(view)
+    book.choose_pages([2, 4])
+    frame.pages.reload()
+    assert "Page 2 of 4" in line(frame)
+    choose(frame, PREVIOUS)
+    assert "Page 2 of 4" in line(frame)
+    choose(frame, NEXT)
+    assert "Page 4 of 4" in line(frame)
+    assert bells == ([] if view == "book" else [1])
+    assert "A street." not in field(frame).GetValue()
 
 
 def test_letters_outside_the_basic_plane_do_not_shift_the_pages(
