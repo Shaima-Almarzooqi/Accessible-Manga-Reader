@@ -60,6 +60,9 @@ url = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files
 # voice:   the first choice.
 # voices:  the second letter says whether it is a female or a male one.
 # sample:  what a voice says when the reader tries it.
+#
+# Not Japanese, though Kokoro has five voices for it: eSpeak cannot read kanji, and says the words
+# "Chinese letter" for each (19 December 2026).
 
 [kokoro.languages.en-us]
 label = "American English"
@@ -83,16 +86,6 @@ voices = [
     "bm_lewis",
 ]
 sample = "This is how I sound. A street at dusk, with two characters facing each other."
-
-[kokoro.languages.ja]
-label = "Japanese"
-espeak = "ja"
-books = ["japanese"]
-voice = "jf_alpha"
-voices = [
-    "jf_alpha", "jf_gongitsune", "jf_nezumi", "jf_tebukuro", "jm_kumo",
-]
-sample = "これは声のサンプルです。夕暮れの通りで、二人の登場人物が向き合っています。"
 
 [kokoro.languages.zh]
 label = "Mandarin Chinese"

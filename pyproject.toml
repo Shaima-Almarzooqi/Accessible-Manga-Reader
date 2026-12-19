@@ -54,6 +54,7 @@ module = [
     "lameenc",
     "onnxruntime",
     "espeakng_loader",
+    "phonemizer",
 ]
 ignore_missing_imports = true
 

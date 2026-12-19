@@ -1,5 +1,5 @@
 audio-kokoro-generates-audio-on =
-    Kokoro generates audio on this computer after a one-time model and voice download, and supports the nine language and locale choices shown here. Gemini uses its API key, detects the input language automatically, and supports 78 documented languages. Pages to read chooses the whole processed book or a page range.
+    Kokoro generates audio on this computer after a one-time model and voice download, and supports the eight language and locale choices shown here. Gemini uses its API key, detects the input language automatically, and supports 78 documented languages. Pages to read chooses the whole processed book or a page range.
 audio-pages-read = Pages to read
 audio-say-page-number-before = Say the page &number before each page
 audio-read-with = Read with
@@ -15,6 +15,8 @@ audio-save-as-audio = &Save as audio
 audio-kokoro-model-voice-files = Kokoro model and voice files are ready
 audio-page = page { $first }
 audio-pages = pages { $first }-{ $last }
+audio-kokoro-does-not-speak =
+    This book is in { $language }, and Kokoro does not speak that. Gemini speaks many more languages. Record it with Kokoro anyway?
 audio-nothing-processed-range-yet = Nothing processed in that range yet.
 audio-audio-kokoro-generates-on =
     That is about { $length } of audio. Kokoro generates it on this computer.

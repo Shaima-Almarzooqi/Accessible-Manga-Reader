@@ -9,9 +9,9 @@ import pytest
 import wx
 import wx.adv
 
-from core import app_settings
+from core import app_settings, languages
 from core.services.errors import CancelledError
-from core.speech import Choice, Saved, SpeechError, kokoro_files, sample_file
+from core.speech import Choice, Saved, SpeechError, kokoro, kokoro_files, sample_file
 from gui.speech import options, recording, sample, save_as_audio
 from gui.speech.durations import duration
 from gui.speech.options import AudioOptionsDialog
@@ -111,7 +111,7 @@ def test_some_pages_are_in_the_name_of_the_file(open_dialog: OpenDialog) -> None
 
 def test_it_says_how_long_the_recording_becomes(open_dialog: OpenDialog) -> None:
     dialog = open_dialog()
-    dialog.book.scripts[1] = "word " * 1500
+    dialog.book.scripts[1] = "word " * 2000
     pick(dialog, "Pages to read", WHOLE)
     assert "That is about 10 minutes of audio. Kokoro generates it" in shown(dialog)
     pick(dialog, "Read with", GEMINI)
@@ -154,7 +154,8 @@ def test_what_is_missing_is_told_while_there_is_still_a_choice(
 def test_the_window_explains_both_engines_without_ranking_them(open_dialog: OpenDialog) -> None:
     said = shown(open_dialog()).replace("\n", " ").lower()
     assert "one-time model and voice download" in said
-    assert "nine language and locale choices" in said
+    assert "eight language and locale choices" in said
+    assert len(kokoro.LANGUAGES) == 8
     assert "supports 78 documented languages" in said
     for judgement in ("better but", "free and much faster", "more expressive", "any language"):
         assert judgement not in said
@@ -169,12 +170,12 @@ def test_what_the_engine_does_not_need_is_not_there(open_dialog: OpenDialog) -> 
 
 
 def test_a_voice_is_remembered_for_every_language(open_dialog: OpenDialog) -> None:
-    dialog = open_dialog(kokoro_voice_by_language={"ja": "jm_kumo"})
+    dialog = open_dialog(kokoro_voice_by_language={"zh": "zm_yunxi"})
     assert dialog.choice == Choice("kokoro", "en-us", "af_heart", "gemini-3.8-flash-tts", False)
-    for place, voice in ((1, "bf_emma"), (2, "jm_kumo")):
+    for place, voice in ((1, "bf_emma"), (2, "zm_yunxi")):
         pick(dialog, "Language:", place)
         assert dialog.choice.voice == voice
-    assert find(dialog, "Voice:").GetStringSelection() == "Kumo — male"
+    assert find(dialog, "Voice:").GetStringSelection() == "Yunxi — male"
 
 
 def test_gemini_starts_at_the_voice_and_model_of_last_time(open_dialog: OpenDialog) -> None:
@@ -183,6 +184,24 @@ def test_gemini_starts_at_the_voice_and_model_of_last_time(open_dialog: OpenDial
     assert dialog.choice == Choice("gemini", "en-us", "Puck", "gemini-3.8-flash-lite-tts", True)
     assert find(dialog, "Voice:").GetStringSelection() == "Puck, Upbeat"
     assert "Page 2 of 9." in dialog.lines
+
+
+@pytest.mark.parametrize(
+    ("read_in", "asked"), [("Arabic", 1), ("French", 0), (languages.ORIGINAL, 0)]
+)
+def test_kokoro_is_not_let_loose_on_a_language_it_does_not_speak(
+    open_dialog: OpenDialog, questions: Questions, ended: list[int], read_in: str, asked: int
+) -> None:
+    dialog = open_dialog(output_language=read_in)
+    questions.answers = [wx.NO]
+    click(dialog, SAVE)
+    assert [question[:60] for question in questions.asked] == [
+        "This book is in Arabic, and Kokoro does not speak that. Gemi"
+    ] * asked
+    assert len(ended) == 1 - asked
+    pick(dialog, "Read with", GEMINI)
+    click(dialog, SAVE)
+    assert (len(questions.asked), len(ended)) == (asked, 2 - asked)
 
 
 # Kokoro's files.
@@ -402,9 +421,9 @@ def test_what_was_chosen_is_recorded_and_remembered(
     settings = app_settings.load()
     save_as_audio(keep(wx.Frame(None)), make_book("A", read=2, last_page=2), settings)
     ((title, choice, lines, path),) = recorded
-    assert (title, choice.voice, path) == ("A", "jf_alpha", Path("C:/audio/mine.mp3"))
+    assert (title, choice.voice, path) == ("A", "zf_xiaobei", Path("C:/audio/mine.mp3"))
     assert lines[-1] == 'Ann: "Page 2."'
-    assert app_settings.load()["kokoro_voice_by_language"] == {"ja": "jf_alpha"}
+    assert app_settings.load()["kokoro_voice_by_language"] == {"zh": "zf_xiaobei"}
 
 
 def test_nothing_is_recorded_without_a_text_or_an_answer(

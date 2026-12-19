@@ -41,6 +41,11 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - The download of the Kokoro voices can be followed in a log. A missing key or an empty page range is told before the
   audio window closes, so what you chose is not lost.
 - A recording no longer says that it has time to go when all pages were read.
+- A recording is not lost when it breaks off, or when the older file is open in a player.
+- Kokoro no longer says "en" and "fr" around an English word or name in another language.
+- Kokoro no longer offers Japanese: it said "Chinese letter" for every kanji. Gemini speaks it. For a book in a
+  language that Kokoro does not speak, the app asks before it records.
+- The length of a recording is guessed well for Chinese, Japanese and Korean too.
 - The web page in the reader is read in the voice of the book's language, not always in English. Files of a comic that
   is kept in its own language no longer say that they are English.
 - A PDF export leaves no copy of the book in the folder for temporary files.

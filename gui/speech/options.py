@@ -8,11 +8,11 @@ from core import app_settings
 from core.app_settings import Settings
 from core.library import Book, current_page_of
 from core.services import api_keys
-from core.speech import Choice, lines_to_read
+from core.speech import Choice, expected_seconds, lines_to_read
 from core.texts import tr
 from gui.bases import Dialog
 from gui.file_types import ask_where
-from gui.messages import tell
+from gui.messages import ask, tell
 from gui.page_choice import PageChoice
 
 from .download import KokoroDownload
@@ -20,9 +20,6 @@ from .durations import duration
 from .recording import RecordingWindow
 from .sample import Sample
 from .voices import VoiceChoice
-
-# Close enough to the pace of a voice for a guess beforehand.
-_WORDS_PER_MINUTE = 150
 
 
 class AudioOptionsDialog(Dialog):
@@ -77,9 +74,8 @@ class AudioOptionsDialog(Dialog):
     # What the window does.
 
     def _estimate(self) -> None:
-        words = sum(len(line.split()) for line in self.lines)
-        length = duration(60 * words / _WORDS_PER_MINUTE)
-        if not words:
+        length = duration(expected_seconds(self.lines))
+        if not self.lines:
             said = tr("audio-nothing-processed-range-yet")
         elif self.voice.engine == "kokoro":
             said = tr("audio-audio-kokoro-generates-on", length=length)
@@ -120,12 +116,12 @@ class AudioOptionsDialog(Dialog):
 
     def accept(self) -> None:
         """What is missing is told while something else can still be chosen."""
-        title = tr("common-save-as-audio")
+        title, unspoken = tr("common-save-as-audio"), self.voice.unspoken
         if not self.lines:
             tell(self, tr("speech-there-no-processed-pages"), title)
         elif self.voice.engine == "gemini" and not api_keys.for_service(self.settings, "gemini"):
             tell(self, tr("export-gemini-requires-gemini-api"), title)
-        else:
+        elif not unspoken or ask(self, tr("audio-kokoro-does-not-speak", language=unspoken), title):
             self._after_kokoro(lambda: self.EndModal(wx.ID_OK))
 
     def EndModal(self, code: int) -> None:

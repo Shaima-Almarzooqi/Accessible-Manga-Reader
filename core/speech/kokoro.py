@@ -2,14 +2,12 @@
 
 import os
 import threading
-from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 from typing import Any
 
 from core import data
-from core.library import Book
 from core.services.errors import CancelledError
 from core.texts import tr
 
@@ -49,17 +47,14 @@ def voice_label(voice: str) -> str:
     return f"{name.title()} — {'female' if kind[1] == 'f' else 'male'}"
 
 
-def language_of(book: Book, settings: Mapping[str, Any]) -> str:
-    """The one a book was read in, if Kokoro speaks that. Otherwise the last one chosen."""
-    name = (book.output_language or settings["output_language"]).strip().lower().replace("_", "-")
+def language_for(name: str) -> str | None:
+    """The one to speak when a book is in this language. None when Kokoro does not speak it."""
+    name = name.strip().lower().replace("_", "-")
     for code, language in LANGUAGES.items():
         if name == code or name in language.books:
             return code
-    for code in LANGUAGES:
-        if name.split("-")[0] == code.split("-")[0]:
-            return code
-    last = str(settings["kokoro_language"])
-    return last if last in LANGUAGES else DEFAULT
+    same = (code for code in LANGUAGES if code.split("-")[0] == name.split("-")[0])
+    return next(same, None)
 
 
 class KokoroVoice(Voice):
@@ -150,9 +145,24 @@ def _sounds(engine: Any, text: str, language: str) -> str:
         try:
             if language == "zh":
                 return str(_chinese()(text)[0])
-            return str(engine.tokenizer.phonemize(text, LANGUAGES[language].espeak))
+            return _espeak(engine.tokenizer, text, LANGUAGES[language].espeak)
         except Exception as error:
             raise SpeechError(tr("speech-kokoro-could-not-prepare", error=error)) from error
+
+
+def _espeak(tokenizer: Any, text: str, language: str) -> str:
+    """As the tokenizer of Kokoro does it, but without the marks around a word of another
+    language. It leaves them in, and Kokoro says them: "en", a name, and then "fr"."""
+    from phonemizer import phonemize
+
+    sounds = phonemize(
+        tokenizer.normalize_text(text),
+        language,
+        preserve_punctuation=True,
+        with_stress=True,
+        language_switch="remove-flags",
+    )
+    return "".join(sign for sign in sounds if sign in tokenizer.vocab).strip()
 
 
 def short_enough(sounds: str) -> list[str]:
@@ -172,7 +182,7 @@ def self_test() -> dict[str, object]:
     import onnxruntime
     from kokoro_onnx.tokenizer import Tokenizer
 
-    english = Tokenizer().phonemize("Packaged speech test.", "en-us")
+    english = _espeak(Tokenizer(), "Packaged speech test.", "en-us")
     chinese = _chinese()(LANGUAGES["zh"].sample)[0]
     if not (english and chinese):
         raise SpeechError(f"no sounds: English {english!r}, Chinese {chinese!r}")

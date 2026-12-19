@@ -2,9 +2,13 @@
 
 import re
 from collections.abc import Collection, Iterable, Iterator
+from unicodedata import east_asian_width
 
 from core.exporting.outline import outline
 from core.library import Book
+
+# Kokoro took 800 (Hindi) to 1,090 (French) in seven languages, 19 December 2026.
+_SIGNS_PER_MINUTE = 1000
 
 
 def lines_to_read(
@@ -23,6 +27,13 @@ def lines_to_read(
         for tag, text in outline(book, labels, ready)
         if page_numbers or tag != "h2"
     ]
+
+
+def expected_seconds(lines: Iterable[str]) -> float:
+    """How long reading them aloud takes, give or take a fifth. In signs, because not every
+    script has spaces between words. One of Chinese, Japanese or Korean is a whole syllable."""
+    signs = sum(3 if east_asian_width(sign) in "WF" else 1 for line in lines for sign in line)
+    return 60 * signs / _SIGNS_PER_MINUTE
 
 
 def pieces(lines: Iterable[str], limit: int) -> list[str]:

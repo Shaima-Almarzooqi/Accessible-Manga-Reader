@@ -5,6 +5,7 @@ from collections.abc import Callable
 import wx
 
 from core.app_settings import Settings
+from core.languages import ORIGINAL
 from core.library import Book
 from core.services import catalog
 from core.speech import Choice, gemini, kokoro
@@ -38,12 +39,17 @@ class VoiceChoice:
         self._engine.Bind(wx.EVT_RADIOBOX, self._on_choice)
         sizer.Add(self._engine, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self._explain(panel, sizer)
-        languages = {code: language.label for code, language in kokoro.LANGUAGES.items()}
+        labels = {code: language.label for code, language in kokoro.LANGUAGES.items()}
+        name = book.output_language or settings["output_language"]
+        of_the_book = kokoro.language_for(name)
+        language = of_the_book or settings["kokoro_language"]
+        # Of a comic that keeps its own language, nobody knows which that is.
+        self._unspoken = "" if of_the_book or name == ORIGINAL else name
         self._language = labelled(
             panel,
             sizer,
             tr("audio-language"),
-            lambda parent: OneOf(parent, languages, kokoro.language_of(book, settings)),
+            lambda parent: OneOf(parent, labels, language),
         )
         self._language.Bind(wx.EVT_CHOICE, self._on_choice)
         # A list, because a screen reader says each voice as the arrows reach it.
@@ -70,6 +76,11 @@ class VoiceChoice:
     @property
     def engine(self) -> str:
         return list(ENGINES)[self._engine.GetSelection()]
+
+    @property
+    def unspoken(self) -> str:
+        """The language of the book, when the one who reads does not speak it."""
+        return self._unspoken if self.engine == "kokoro" else ""
 
     def chosen(self, page_numbers: bool) -> Choice:
         return Choice(

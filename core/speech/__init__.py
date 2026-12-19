@@ -3,7 +3,7 @@
 from .audio import Sound
 from .recording import Progress, Saved, record
 from .samples import make_sample, sample_file
-from .text import lines_to_read
+from .text import expected_seconds, lines_to_read
 from .voices import Choice, SpeechError, Voice, chosen_voice
 
 __all__ = [
@@ -14,6 +14,7 @@ __all__ = [
     "SpeechError",
     "Voice",
     "chosen_voice",
+    "expected_seconds",
     "lines_to_read",
     "make_sample",
     "record",

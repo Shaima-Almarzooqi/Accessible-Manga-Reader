@@ -130,7 +130,6 @@ Each in the step that touches its part, or in step 11.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.
 - Dependencies have no upper versions, so two builds of one commit can differ.
 - A picture that is taken out of a character bank stays on disk.
-- How long a recording becomes is guessed from its words, which Chinese and Japanese do not separate.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.
 - Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages, "This
@@ -152,6 +151,8 @@ the page as a whole, and never a word about panels, balloons or pictures.
 6. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
 7. Choose pages before the first run, to skip adverts and spoilers.
 8. EPUB and CBR as input, if readers ask.
+9. Japanese in Kokoro's voices, if readers ask. Left out because eSpeak cannot read kanji. `pyopenjtalk-plus` can,
+   but has no build for ARM and brings a dictionary.
 
 ## Upstream
 

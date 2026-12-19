@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from core.library import Book
-from core.speech import lines_to_read
+from core.speech import expected_seconds, lines_to_read
 from core.speech.text import pieces, shortened
 
 
@@ -38,6 +38,18 @@ def test_a_story_has_no_panels_to_name(book: Book) -> None:
 
 def test_pages_without_a_text_are_not_mentioned(book: Book) -> None:
     assert lines_to_read(book, labels=True, pages=[2, 4], page_numbers=True) == []
+
+
+@pytest.mark.parametrize(
+    ("line", "seconds"),
+    [
+        # Each took Kokoro about as long as is said here.
+        ("Rain falls on the harbour while two people wait under a lamp.", 3.7),
+        ("雨落在港口上，两个人在路灯下等待。她望着他身后的水面。", 4.9),
+    ],
+)
+def test_the_length_of_a_recording_is_guessed_in_any_script(line: str, seconds: float) -> None:
+    assert expected_seconds([line]) == pytest.approx(seconds, abs=0.1)
 
 
 def test_lines_go_together_up_to_the_limit_and_are_never_cut() -> None:

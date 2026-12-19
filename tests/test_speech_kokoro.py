@@ -5,27 +5,23 @@ from typing import Any
 
 import numpy as np
 import pytest
+from kokoro_onnx.tokenizer import Tokenizer
 
 from core import app_settings
-from core.library import Book
+from core.languages import ORIGINAL
 from core.services.errors import CancelledError
 from core.speech import Choice, SpeechError, chosen_voice, kokoro
-from core.speech.kokoro import LANGUAGES, language_of, short_enough
+from core.speech.kokoro import LANGUAGES, language_for, short_enough
 
 CHOICE = Choice("kokoro", "es", "ef_dora", "", False)
 
 
 class Engine:
-    """Writes a text out as it is, and speaks each sign of it as one sample."""
+    """Speaks each sign of sound as one sample."""
 
     def __init__(self) -> None:
-        self.tokenizer = self
-        self.languages: list[str] = []
+        self.tokenizer = Tokenizer()
         self.spoken: list[str] = []
-
-    def phonemize(self, text: str, language: str) -> str:
-        self.languages.append(language)
-        return text
 
     def create(self, sounds: str, **_how: Any) -> tuple[Any, int]:
         self.spoken.append(sounds)
@@ -36,6 +32,7 @@ class Engine:
 def engine(monkeypatch: pytest.MonkeyPatch) -> Engine:
     stand_in = Engine()
     monkeypatch.setattr(kokoro, "_engine", lambda: stand_in)
+    monkeypatch.setattr(kokoro, "_espeak", lambda _tokenizer, text, _language: text)
     return stand_in
 
 
@@ -48,7 +45,6 @@ def test_a_long_text_is_spoken_to_the_end(engine: Engine) -> None:
     sound = speak(text)
     assert "".join(engine.spoken) == text
     assert max(map(len, engine.spoken)) <= 500
-    assert engine.languages == ["es"]
     # Louder than a file can hold is as loud as it can hold.
     assert sound == (b"\xff\x7f" * 1200, 24_000)
 
@@ -76,7 +72,7 @@ def test_what_goes_wrong_is_told(engine: Engine, monkeypatch: pytest.MonkeyPatch
     monkeypatch.setattr(engine, "create", broken)
     with pytest.raises(SpeechError, match="could not generate the selected audio: out of memory"):
         speak("A street.")
-    monkeypatch.setattr(engine, "phonemize", broken)
+    monkeypatch.setattr(kokoro, "_espeak", broken)
     with pytest.raises(SpeechError, match="could not prepare the selected text: out of memory"):
         speak("A street.")
 
@@ -107,11 +103,11 @@ def test_the_size_of_a_piece_follows_the_length_of_the_text(
 
 def test_every_language_has_its_voices() -> None:
     voices = [voice for language in LANGUAGES.values() for voice in language.voices]
-    assert (len(LANGUAGES), len(voices), len(set(voices))) == (9, 54, 54)
+    assert (len(LANGUAGES), len(voices), len(set(voices))) == (8, 49, 49)
     assert all(language.voice in language.voices for language in LANGUAGES.values())
     assert {voice[1] for voice in voices} == {"f", "m"}
     assert kokoro.voice_label("af_heart") == "Heart — female"
-    assert kokoro.voice_label("jm_kumo") == "Kumo — male"
+    assert kokoro.voice_label("em_alex") == "Alex — male"
     assert app_settings.DEFAULTS["kokoro_language"] == kokoro.DEFAULT
 
 
@@ -121,21 +117,30 @@ def test_every_language_has_its_voices() -> None:
         ("English", "en-us"),
         ("en", "en-us"),
         ("en_GB", "en-gb"),
-        ("Japanese", "ja"),
         ("Chinese (Traditional)", "zh"),
         ("zh-Hant", "zh"),
         ("French", "fr-fr"),
         ("fr", "fr-fr"),
         ("Portuguese", "pt-br"),
-        ("Arabic", "it"),  # the last one chosen
-        ("", "es"),  # what the settings say it would be read in
+        ("Arabic", None),
+        ("Japanese", None),
+        (ORIGINAL, None),
     ],
 )
-def test_the_language_is_the_one_the_book_was_read_in(
-    tmp_path: Path, read_in: str, spoken: str
-) -> None:
-    settings = {**app_settings.DEFAULTS, "kokoro_language": "it", "output_language": "Spanish"}
-    assert language_of(Book(tmp_path, output_language=read_in), settings) == spoken
+def test_a_language_is_found_by_its_name_or_its_code(read_in: str, spoken: str | None) -> None:
+    assert language_for(read_in) == spoken
+
+
+@pytest.mark.parametrize(
+    ("language", "text", "brackets"),
+    [
+        ("es", "Ben (que) calla.", 1),
+        # eSpeak writes (en) where it goes into English, and (fr) where it comes back.
+        ("fr-fr", "Un sweat-shirt.", 0),
+    ],
+)
+def test_no_mark_of_a_language_is_said_aloud(language: str, text: str, brackets: int) -> None:
+    assert kokoro._sounds(Engine(), text, language).count("(") == brackets
 
 
 def test_the_packaged_app_can_write_sounds() -> None:
