@@ -17,7 +17,7 @@ import wx
 import wx.html2
 from PIL import Image
 
-from core import app_settings, key_store, library
+from core import app_settings, diagnostics, key_store, library
 from tests.internet import Internet
 from tests.own_desktop import move_there
 
@@ -99,6 +99,16 @@ def app_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         {**app_settings.DEFAULTS, "gemini_api_keys": ["key"], "check_updates_on_start": False}
     )
     return tmp_path
+
+
+@pytest.fixture
+def read_log(app_data: Path) -> Iterator[Callable[[], str]]:
+    """Turns the log on, and gives what is in it."""
+    settings = {"detailed_log": True, "provider": "gemini"}
+    diagnostics.start(settings)
+    (file,) = diagnostics.logs_dir().glob("log-*.txt")
+    yield lambda: file.read_text(encoding="utf-8")
+    diagnostics.start({"detailed_log": False})
 
 
 @pytest.fixture

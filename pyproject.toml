@@ -11,10 +11,8 @@ allowed-confusables = ["’", "–", "，", "！", "？"]
 # package is refactored, and never returns. New files get no exceptions. Named
 # one by one, because a pattern such as core/*.py also covers subfolders.
 [tool.ruff.lint.per-file-ignores]
-"core/diagnostics.py" = ["BLE001", "PTH", "UP031"]
 "self_test.py" = ["BLE001"]
 "tests/test_appicon.py" = ["PTH"]
-"tests/test_diagnostics.py" = ["B017", "PTH", "UP031"]
 "tests/test_keys.py" = ["RUF015"]
 
 [tool.mypy]
@@ -25,9 +23,7 @@ files = ["core", "gui", "quality", "main.py", "check.py", "self_test.py", "tests
 # Debt, as above: untyped modules from before the refactor.
 [[tool.mypy.overrides]]
 module = [
-    "core.diagnostics",
     "tests.test_appicon",
-    "tests.test_diagnostics",
     "tests.test_jobs",
     "tests.test_keys",
 ]

@@ -1,11 +1,10 @@
 import sys
-from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 
 import pytest
 import wx
 
-from core import diagnostics
 from gui import mistakes
 
 from .conftest import Keep, Questions
@@ -51,12 +50,9 @@ def test_another_one_meanwhile_opens_no_second_window(
     assert len(opened) == 1
 
 
-def test_the_log_says_where_it_went_wrong(broken_button: wx.Button, questions: Questions) -> None:
-    diagnostics.start({"detailed_log": True})
-    path = diagnostics.current_path()
-    try:
-        press(broken_button)
-    finally:
-        diagnostics.start({})
-    log = Path(path).read_text(encoding="utf-8")
+def test_the_log_says_where_it_went_wrong(
+    broken_button: wx.Button, questions: Questions, read_log: Callable[[], str]
+) -> None:
+    press(broken_button)
+    log = read_log()
     assert 'raise RuntimeError("no such thing")' in log

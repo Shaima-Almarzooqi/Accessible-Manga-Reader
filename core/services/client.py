@@ -11,6 +11,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from core import diagnostics
 from core.texts import tr
 
 from .catalog import Models
@@ -72,6 +73,7 @@ class ServiceClient(ABC):
         self.name = name
         self.address = address.strip().rstrip("/")
         self.key = key
+        diagnostics.hide(key)  # a service can repeat it in what it answers
         self.model = model
         self.max_tokens = max_tokens
         self.patience = patience or Patience()

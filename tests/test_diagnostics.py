@@ -1,141 +1,154 @@
-import os
-import shutil
-import tempfile
-import unittest
+"""The log that a reader turns on when something goes wrong."""
 
-from core import app_settings, config, library
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from core import app_settings, config, diagnostics
+from core.services import connect
+from core.services.errors import ApiError
+
+from .internet import Internet, refusal
+
+ReadLog = Callable[[], str]
+SECRET = "ExampleKeyMaterial0000"
 
 
-class TestTheDetailedLog(unittest.TestCase):
-    """The log a reader turns on when something goes wrong.
+def start(on: bool) -> None:
+    diagnostics.start({"detailed_log": on, "provider": "gemini"})
 
-    Two things matter more than what it records: it is off until it is
-    asked for, and it never writes a key. A log is a file a reader may
-    well send to somebody else for help.
-    """
 
-    def setUp(self):
-        from core import diagnostics
+def logs() -> list[str]:
+    return sorted(file.name for file in diagnostics.logs_dir().iterdir())
 
-        self.diagnostics = diagnostics
-        self.appdata = tempfile.mkdtemp()
-        self.previous = os.environ.get("APPDATA")
-        os.environ["APPDATA"] = self.appdata
-        os.makedirs(config.data_dir(), exist_ok=True)
-        diagnostics.start({"detailed_log": False})
 
-    def tearDown(self):
-        self.diagnostics.start({"detailed_log": False})
-        if self.previous is None:
-            os.environ.pop("APPDATA", None)
-        else:
-            os.environ["APPDATA"] = self.previous
-        shutil.rmtree(self.appdata, ignore_errors=True)
+def broken() -> ValueError:
+    try:
+        raise ValueError(f"no page for api_key={SECRET}")
+    except ValueError as error:
+        return error
 
-    def _files(self):
-        folder = self.diagnostics.logs_dir()
-        return [name for name in os.listdir(folder) if name.startswith("log-")]
 
-    def _text(self):
-        with open(self.diagnostics.current_path(), encoding="utf-8") as handle:
-            return handle.read()
+def test_nothing_is_written_until_the_reader_turns_it_on(app_data: Path) -> None:
+    diagnostics.start(app_settings.DEFAULTS)
+    diagnostics.write("processing", "batch sent")
+    diagnostics.failure("processing", "batch failed", broken())
+    assert logs() == []
 
-    def test_nothing_is_written_until_it_is_turned_on(self):
-        self.diagnostics.write("processing", "batch sent", pages="1-4")
-        self.assertFalse(self.diagnostics.is_on())
-        self.assertEqual(self._files(), [])
 
-    def test_a_default_settings_file_leaves_it_off(self):
-        self.diagnostics.start(dict(app_settings.DEFAULTS))
-        self.assertFalse(self.diagnostics.is_on())
+def test_a_line_says_when_where_and_what(read_log: ReadLog) -> None:
+    diagnostics.write("processing", "batch sent", pages="1-4", model="a model", seconds=1.23456)
+    started, sent = read_log().splitlines()
+    assert started.split("  ", 1)[1].startswith("log        started")
+    assert started.endswith("provider=gemini version=" + config.APP_VERSION)
+    assert sent[8:] == (
+        "  processing batch sent                 model=a model pages=1-4 seconds=1.23"
+    )
 
-    def test_turning_it_on_records_what_happens(self):
-        self.diagnostics.start({"detailed_log": True, "provider": "gemini"})
-        self.diagnostics.write("processing", "batch sent", pages="1-4", model="a-model")
-        text = self._text()
-        self.assertIn("batch sent", text)
-        self.assertIn("pages=1-4", text)
-        self.assertIn("model=a-model", text)
 
-    def test_turning_it_off_stops_the_writing(self):
-        self.diagnostics.start({"detailed_log": True})
-        path = self.diagnostics.current_path()
-        self.diagnostics.start({"detailed_log": False})
-        self.diagnostics.write("processing", "batch sent")
-        with open(path, encoding="utf-8") as handle:
-            self.assertNotIn("batch sent", handle.read())
+def test_a_fault_comes_with_its_place_in_the_code(read_log: ReadLog) -> None:
+    diagnostics.failure("export", "failed", broken(), format="epub")
+    log = read_log()
+    assert "failed                     format=epub\nTraceback" in log
+    assert "in broken" in log
+    assert "ValueError: no page for [key removed]" in log
 
-    def test_a_failure_records_the_kind_of_error(self):
-        self.diagnostics.start({"detailed_log": True})
-        try:
-            raise ValueError("a page could not be read")
-        except ValueError as error:
-            self.diagnostics.failure("export", "failed", error, format="epub")
-        text = self._text()
-        self.assertIn("ValueError", text)
-        self.assertIn("a page could not be read", text)
-        self.assertIn("format=epub", text)
 
-    def test_keys_are_removed_whatever_shape_they_arrive_in(self):
-        samples = [
-            "AIzaSyExampleKeyMaterial0000",
-            "sk-ExampleKeyMaterial0000",
-            "sk-ant-ExampleKeyMaterial0000",
-            "sk-or-ExampleKeyMaterial0000",
-            "x-goog-api-key: AIzaSyExampleKeyMaterial0000",
-            "Authorization: Bearer sk-ExampleKeyMaterial0000",
-            "api_key=AIzaSyExampleKeyMaterial0000",
-        ]
-        for sample in samples:
-            cleaned = self.diagnostics.redact(sample)
-            self.assertNotIn("ExampleKeyMaterial", cleaned, sample)
-            self.assertIn("[key removed]", cleaned, sample)
+def test_turned_off_it_stops_at_once_and_turned_on_again_it_goes_on(read_log: ReadLog) -> None:
+    start(False)
+    diagnostics.write("processing", "unheard")
+    start(True)
+    start(True)  # every time the settings are saved
+    diagnostics.write("processing", "heard")
+    everything = "".join(
+        file.read_text(encoding="utf-8") for file in diagnostics.logs_dir().iterdir()
+    )
+    assert "unheard" not in everything
+    assert everything.count(" heard") == 1
 
-    def test_a_key_in_a_recorded_field_is_removed_too(self):
-        self.diagnostics.start({"detailed_log": True})
-        self.diagnostics.write(
-            "api", "request refused", detail="key AIzaSyExampleKeyMaterial0000 bad"
-        )
-        self.assertNotIn("ExampleKeyMaterial", self._text())
 
-    def test_ordinary_text_is_left_alone(self):
-        self.assertEqual(
-            self.diagnostics.redact("page 12 of 40, 3 characters named"),
-            "page 12 of 40, 3 characters named",
-        )
+def test_only_the_newest_logs_are_kept(app_data: Path) -> None:
+    for day in range(1, 8):
+        (diagnostics.logs_dir() / f"log-2026-01-0{day}-120000.txt").write_text("old")
+    (diagnostics.logs_dir() / "mine.txt").write_text("kept")
+    start(True)
+    start(False)
+    *older, newest, mine = logs()
+    assert older == [f"log-2026-01-0{day}-120000.txt" for day in (4, 5, 6, 7)]
+    assert newest > older[-1]
+    assert mine == "mine.txt"
 
-    def test_one_marker_is_left_where_two_patterns_overlap(self):
-        cleaned = self.diagnostics.redact("x-goog-api-key: AIzaSyExampleKeyMaterial0000")
-        self.assertEqual(cleaned.count("[key removed]"), 1)
 
-    def test_a_broken_log_does_not_break_the_app(self):
-        self.diagnostics.start({"detailed_log": True})
-        self.diagnostics._path = os.path.join(self.appdata, "no-such-folder", "log.txt")
-        self.diagnostics.write("processing", "batch sent")
-        try:
-            raise ValueError("boom")
-        except ValueError as error:
-            self.diagnostics.failure("processing", "batch failed", error)
+def test_a_full_log_stops(read_log: ReadLog, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(diagnostics, "MAX_BYTES", 200)
+    for _ in range(50):
+        diagnostics.write("processing", "batch sent")
+    assert 200 <= len(read_log()) < 300
 
-    def test_only_the_last_few_logs_are_kept(self):
-        folder = self.diagnostics.logs_dir()
-        for index in range(self.diagnostics.MAX_FILES + 4):
-            name = os.path.join(folder, "log-2026-01-%02d-000000.txt" % (index + 1))
-            with open(name, "w", encoding="utf-8") as handle:
-                handle.write("old\n")
-            os.utime(name, (index, index))
-        self.diagnostics.start({"detailed_log": True})
-        self.assertLessEqual(len(self._files()), self.diagnostics.MAX_FILES)
-        self.assertIn(os.path.basename(self.diagnostics.current_path()), self._files())
 
-    def test_saving_a_book_is_recorded(self):
-        self.diagnostics.start({"detailed_log": True})
-        workspace = os.path.join(self.appdata, "book")
-        os.makedirs(workspace, exist_ok=True)
-        book = library.Book(workspace)
-        book.title = "Harbour Lights"
-        book.page_count = 12
-        book.save()
-        text = self._text()
-        self.assertIn("book saved", text)
-        self.assertIn("pages=12", text)
+def test_a_log_that_cannot_be_written_breaks_nothing(
+    read_log: ReadLog, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def full(*_args: Any) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(diagnostics._LogFile, "flush", full)
+    diagnostics.write("processing", "batch sent")
+    assert "disk full" in capsys.readouterr().err
+    start(False)
+
+
+def test_without_a_place_for_it_the_app_goes_on(app_data: Path) -> None:
+    (app_data / "Accessible Manga Reader" / "logs").write_text("in the way")
+    start(True)
+    diagnostics.write("processing", "batch sent")
+
+
+# Keys.
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"AIza{SECRET}",
+        f"sk-{SECRET}",
+        f"sk-ant-{SECRET}",
+        f"sk-or-v1-{SECRET}",
+        f"fw_{SECRET}",
+        f"tgp_v1_{SECRET}",
+        f"x-goog-api-key: AIza{SECRET}",
+        f"Authorization: Bearer sk-{SECRET}",
+        f"bearer {SECRET}",
+        f"api_key={SECRET}",
+    ],
+)
+def test_what_looks_like_a_key_is_taken_out(text: str) -> None:
+    assert diagnostics.redact(f"refused: {text} is wrong") == "refused: [key removed] is wrong"
+
+
+def test_ordinary_text_stays_as_it_is() -> None:
+    text = "page 12 of 40, 3 characters named, The_Walking_Dead_Deluxe_001_2020.cbz"
+    assert diagnostics.redact(text) == text
+
+
+def test_a_key_of_any_shape_is_kept_out_once_it_was_used(
+    read_log: ReadLog, internet: Internet, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(diagnostics, "_keys", set())
+    for key in ("none", "v1.Of-any-shape"):
+        settings = {**app_settings.DEFAULTS, "gemini_api_keys": [key]}
+        internet.answers = [refusal(401, f"No such key: {key}, sorry.")]
+        with pytest.raises(ApiError, match=key) as refused:
+            connect.create_client(settings).request_scripts("", [{"type": "text", "text": "Read."}])
+        diagnostics.failure("processing", "batch failed", refused.value)
+    assert "No such key: none, sorry." in read_log()
+    assert "No such key: [key removed], sorry." in read_log()
+    assert "Of-any-shape" not in read_log()
+
+
+def test_no_log_is_left_open(read_log: ReadLog) -> None:
+    start(False)
+    for file in diagnostics.logs_dir().iterdir():
+        file.unlink()  # Windows refuses that for an open file
