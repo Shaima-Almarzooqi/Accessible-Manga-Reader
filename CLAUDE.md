@@ -123,7 +123,6 @@ push.
   requests a day for Gemini 4 Hydrogen, the default; Google names no number.
 - Google's terms let only paid use into an app that is offered to people in the EEA, Switzerland or the UK. Here every
   reader brings a key of their own; whether that rule means them is not clear.
-- Together does not say which models can see, so its list has blind ones.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.
 - Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages, "This
@@ -140,7 +139,8 @@ the page as a whole, and never a word about panels, balloons or pictures.
 1. A cast list per book: looks first, a name once the story gives it, no plot.
 2. Check a script in panel style too, as a story is: mostly who speaks.
 3. The short prompt for panels, 135 words instead of 3,034, after its spoiler is gone.
-4. Test in Settings whether a model can see, and say when it was never tried on a story.
+4. Test in Settings whether a model can see, and say when it was never tried on a story. Together does not say it: of
+   the 24 it lists, 4 are blind.
 5. Prompt caching, batch requests, and what a book cost.
 6. Answers as JSON where a service supports it; `core/prompts/labels.py` can go then.
 7. Choose pages before the first run, to skip adverts and spoilers.

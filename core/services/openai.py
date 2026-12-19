@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, Any
 
 from core.texts import tr
 
+from . import catalog
 from .client import THINKING_ROOM, ServiceClient
 from .content import Block, read_image
 from .errors import (
@@ -34,6 +35,10 @@ class OpenAIClient(ServiceClient):
     @property
     def url(self) -> str:
         return f"{self.address}/chat/completions"
+
+    @property
+    def models_url(self) -> str:
+        return f"{super().models_url}?{catalog.listing(self.address)}".rstrip("?")
 
     @property
     def headers(self) -> dict[str, str]:
@@ -107,9 +112,11 @@ class OpenAIClient(ServiceClient):
 
 
 def _may_see(entry: dict[str, Any]) -> bool:
-    """Some services say what a model is for, some what it takes. Silence proves nothing."""
+    """Together says what a model is for, OpenRouter what it takes, Fireworks whether it takes
+    images. Silence proves nothing."""
     takes = (entry.get("architecture") or {}).get("input_modalities") or ["image"]
-    return entry.get("type", "chat") in ("chat", "model") and "image" in takes
+    for_text = entry.get("type", "chat") in ("chat", "model")
+    return for_text and "image" in takes and entry.get("supports_image_input", True)
 
 
 def _asks_too_much_at_once(explanation: str) -> bool:

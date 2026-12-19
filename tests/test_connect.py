@@ -108,6 +108,8 @@ def test_models_that_say_they_cannot_see_are_left_out(internet: Internet) -> Non
                 {"id": "voice", "type": "audio"},
                 {"id": "blind", "architecture": {"input_modalities": ["text"]}},
                 {"id": "seeing", "architecture": {"input_modalities": ["text", "image"]}},
+                {"id": "blind too", "supports_image_input": False},
+                {"id": "seeing too", "supports_image_input": True},
                 {"id": "silent-about-it"},
             ]
         )
@@ -115,7 +117,18 @@ def test_models_that_say_they_cannot_see_are_left_out(internet: Internet) -> Non
     assert connect.fetch_models("custom", "key", TOGETHER) == [
         "reader",
         "seeing",
+        "seeing too",
         "silent-about-it",
+    ]
+
+
+def test_together_is_asked_only_for_what_can_be_used(internet: Internet) -> None:
+    internet.answers = [names("a")]
+    for address in (TOGETHER, "https://api.fireworks.ai/inference/v1"):
+        connect.fetch_models("custom", "key", address)
+    assert [url for url, _headers, _body in internet.asked] == [
+        f"{TOGETHER}/models?serverless=true",
+        "https://api.fireworks.ai/inference/v1/models",
     ]
 
 

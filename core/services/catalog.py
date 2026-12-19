@@ -59,6 +59,7 @@ class Address:
     url: str
     key_variable: str = ""
     models: tuple[str, ...] = ()
+    listing: str = ""
 
 
 @dataclass(frozen=True)
@@ -119,6 +120,12 @@ def key_variable(service: str, url: str = "") -> str:
     return (
         address.key_variable if address and address.key_variable else SERVICES[service].key_variable
     )
+
+
+def listing(url: str) -> str:
+    """What to add to the question which models there are."""
+    address = _address("custom", url)
+    return address.listing if address else ""
 
 
 def takes_pictures(service: str, model: str) -> bool:

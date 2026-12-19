@@ -52,7 +52,8 @@ address = ""
 
 # Addresses offered next to that field. One with a key_variable of its own uses
 # that instead of CUSTOM_API_KEY; a server on this computer needs no key. models is what to
-# offer there before the reader asks for the whole list.
+# offer there before the reader asks for the whole list. listing is added to that question, for a
+# service that also lists what cannot be used.
 [[custom.addresses]]
 name = "Fireworks"
 url = "https://api.fireworks.ai/inference/v1"
@@ -74,6 +75,9 @@ key_variable = "MISTRAL_API_KEY"
 
 [[custom.addresses]]
 name = "Together"
+# Without it 176 models, of which 151 do not exist for who rents no computer there. With it 24, and
+# 20 of those can see (tried on 19 December 2026).
+listing = "serverless=true"
 url = "https://api.together.xyz/v1"
 key_variable = "TOGETHER_API_KEY"
 models = [
