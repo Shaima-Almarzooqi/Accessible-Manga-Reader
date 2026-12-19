@@ -19,13 +19,18 @@ def version(*releases: dict[str, Any], current: str = "0.10.1", betas: bool = Tr
 
 
 def test_the_newest_is_offered_with_its_notes_and_downloads() -> None:
-    file = {"name": "app.zip", "browser_download_url": "https://example.invalid/app", "size": 3}
+    file = {
+        "name": "app.zip",
+        "browser_download_url": "https://example.invalid/app",
+        "size": 3,
+        "digest": "sha256:abc",
+    }
     releases = [release("v0.9.0"), release("v0.12.0", assets=[file]), release("v0.11.0")]
     update = newest_release(releases, "0.10.1")
     assert update
     assert (update.version, update.notes) == ("0.12.0", "notes for v0.12.0")
     assert update.url == "https://example.invalid/v0.12.0"
-    assert update.assets == [Asset("app.zip", "https://example.invalid/app", 3)]
+    assert update.assets == [Asset("app.zip", "https://example.invalid/app", 3, sha256="abc")]
 
 
 def test_the_same_or_an_older_version_is_not_offered() -> None:

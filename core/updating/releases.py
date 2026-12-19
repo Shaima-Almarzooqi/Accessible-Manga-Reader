@@ -12,11 +12,13 @@ _TIMEOUT = 5
 
 @dataclass(frozen=True)
 class Asset:
-    """A file that a release offers. Its size shows whether all of it arrived."""
+    """A file that a release offers. Its size shows whether all of it arrived, and its hash that
+    it is the file that was published. GitHub leaves it out of old releases."""
 
     name: str
     url: str
     size: int
+    sha256: str = ""
 
 
 @dataclass(frozen=True)
@@ -53,7 +55,12 @@ def newest_release(releases: Any, current: str, include_betas: bool = True) -> U
         notes=best.get("body") or "",
         url=best.get("html_url") or "",
         assets=[
-            Asset(item["name"], item["browser_download_url"], int(item.get("size") or 0))
+            Asset(
+                item["name"],
+                item["browser_download_url"],
+                int(item.get("size") or 0),
+                (item.get("digest") or "").removeprefix("sha256:"),
+            )
             for item in best.get("assets") or []
             if item.get("name") and item.get("browser_download_url")
         ],

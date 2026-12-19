@@ -1,5 +1,6 @@
 """Fetches an update."""
 
+import hashlib
 from collections.abc import Callable
 from pathlib import Path
 
@@ -41,6 +42,10 @@ def download(
                     on_progress(min(100, file.tell() * 100 // total))
         if asset.size and partial.stat().st_size != asset.size:
             raise OSError(tr("update-download-did-not-arrive"))
+        with partial.open("rb") as file:
+            found = hashlib.file_digest(file, "sha256").hexdigest()
+        if asset.sha256 and found != asset.sha256:
+            raise OSError(tr("update-download-another-file"))
         partial.replace(target)
         return target
     finally:

@@ -6,6 +6,8 @@ update-copy-folder-cannot-written =
     This copy is in a folder that cannot be written to, so it cannot update itself. Moving it somewhere like your Documents folder would fix that.
 update-download-did-not-arrive =
     The download did not arrive in one piece, so it was discarded rather than installed.
+update-download-another-file =
+    The download is not the file that was published, so it was discarded rather than installed.
 update-update-did-not-unpack = The update did not unpack, so nothing was changed.
 update-stopping = Stopping.
 update-update = Update

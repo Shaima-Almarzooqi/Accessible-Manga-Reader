@@ -119,7 +119,6 @@ Each in the step that touches its part, or in step 10.
 - A model at OpenAI's protocol that was not tried (`thinking` in `data/models.toml`) gets no room to think on top of
   the script, so it can spend all its tokens and answer nothing.
 - Together does not say which models can see, so its list has blind ones.
-- An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.
 - Dependencies have no upper versions, so two builds of one commit can differ.
 - A picture that is taken out of a character bank stays on disk.

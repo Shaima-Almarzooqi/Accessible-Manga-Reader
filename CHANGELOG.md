@@ -32,6 +32,7 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 ### Fixed
 
+- An update is only installed when it is the file that was published: its SHA-256 is compared with GitHub's.
 - The zip version updates itself when it was opened from Explorer, and in a folder with letters such as é in its path.
   Before, it closed and came back as the old version, or not at all.
 - Claude reads books with a character bank.

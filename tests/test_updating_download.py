@@ -1,5 +1,6 @@
 """Fetching an update: all of it, or nothing."""
 
+import hashlib
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -37,9 +38,9 @@ def folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
     return tmp_path / "updates"
 
 
-def fetch(size: int, cancelled: bool = False) -> tuple[Path | None, list[int]]:
+def fetch(size: int, cancelled: bool = False, sha256: str = "") -> tuple[Path | None, list[int]]:
     heard: list[int] = []
-    asset = Asset("app.zip", "https://example.com/app.zip", size)
+    asset = Asset("app.zip", "https://example.com/app.zip", size, sha256)
     return updating.download(asset, heard.append, lambda: cancelled), heard
 
 
@@ -57,6 +58,16 @@ def test_all_of_it_gets_its_own_name(folder: Path) -> None:
 def test_a_part_of_it_is_thrown_away(folder: Path) -> None:
     with pytest.raises(OSError, match="did not arrive in one piece"):
         fetch(999)
+    assert names(folder) == []
+
+
+def test_another_file_than_was_published_is_thrown_away(folder: Path) -> None:
+    """An installer runs with administrator rights."""
+    published = hashlib.sha256(b"new version").hexdigest()
+    assert fetch(11, sha256=published)[0] == folder / "app.zip"
+    (folder / "app.zip").unlink()
+    with pytest.raises(OSError, match="not the file that was published"):
+        fetch(11, sha256=hashlib.sha256(b"old version").hexdigest())
     assert names(folder) == []
 
 
