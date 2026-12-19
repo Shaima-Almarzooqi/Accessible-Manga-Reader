@@ -46,11 +46,8 @@ class AudioOptionsDialog(Dialog):
         self.length = wx.StaticText(panel)
         sizer.Add(self.length, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self.voice = VoiceChoice(panel, sizer, book, settings, self._on_voice)
-        self.files = KokoroDownload(self, panel, self._say, self._on_busy)
-        sizer.Add(self.files.button, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
-        self.status = wx.StaticText(panel)
-        sizer.Add(self.status, 0, wx.LEFT | wx.RIGHT, 10)
-        self.sample = Sample(self, panel, settings, self._say, self._play_sample)
+        self.files = KokoroDownload(self, panel, sizer, self._on_busy)
+        self.sample = Sample(self, panel, settings, self._play_sample)
         sizer.Add(self.sample.button, 0, wx.LEFT | wx.TOP, 10)
         self.lay_out(panel, sizer, self.accept, ok_label=tr("audio-save-as-audio"))
         self._on_voice()
@@ -79,9 +76,6 @@ class AudioOptionsDialog(Dialog):
 
     # What the window does.
 
-    def _say(self, message: str) -> None:
-        self.status.SetLabel(message)
-
     def _estimate(self) -> None:
         words = sum(len(line.split()) for line in self.lines)
         length = duration(60 * words / _WORDS_PER_MINUTE)
@@ -101,14 +95,13 @@ class AudioOptionsDialog(Dialog):
 
     def _on_busy(self, busy: bool) -> None:
         """While Kokoro comes in, that can be stopped or the window closed, and nothing else."""
-        stays = (self.files.button, self.FindWindow(wx.ID_CANCEL))
+        stays = (self.files.button, self.files.log, self.FindWindow(wx.ID_CANCEL))
         for control in self.panel.GetChildren():
             if control not in stays:
                 control.Enable(not busy)
-        if busy:
-            self.files.button.SetFocus()
-        else:
-            self._on_voice()
+        if not busy:
+            self.voice.list.SetFocus()  # the log, where the reader was, goes
+        self._on_voice()
 
     def _after_kokoro(self, work: Callable[[], object]) -> None:
         if self.voice.engine == "kokoro":
@@ -126,7 +119,14 @@ class AudioOptionsDialog(Dialog):
         self._after_kokoro(play)
 
     def accept(self) -> None:
-        self._after_kokoro(lambda: self.EndModal(wx.ID_OK))
+        """What is missing is told while something else can still be chosen."""
+        title = tr("common-save-as-audio")
+        if not self.lines:
+            tell(self, tr("speech-there-no-processed-pages"), title)
+        elif self.voice.engine == "gemini" and not api_keys.for_service(self.settings, "gemini"):
+            tell(self, tr("export-gemini-requires-gemini-api"), title)
+        else:
+            self._after_kokoro(lambda: self.EndModal(wx.ID_OK))
 
     def EndModal(self, code: int) -> None:
         self.files.stop()
@@ -144,9 +144,6 @@ def save_as_audio(parent: wx.Window, book: Book, settings: Settings) -> None:
     choice, lines, name = dialog.choice, dialog.lines, dialog.file_name
     dialog.Destroy()
     if not accepted:
-        return
-    if choice.engine == "gemini" and not api_keys.for_service(settings, "gemini"):
-        tell(parent, tr("export-gemini-requires-gemini-api"), title)
         return
     choice.remember(settings)  # for the next book
     app_settings.save(settings)

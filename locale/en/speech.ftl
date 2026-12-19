@@ -14,7 +14,6 @@ speech-kokoro-generating-audio-on =
     Kokoro is generating the audio on this computer. You can carry on using the app while it works, and stop it at any point. When you stop, you can save the parts completed in order.
 speech-gemini-generating-audio-through =
     Gemini is generating the audio through the API. You can carry on using the app while it works, and stop it at any point. When you stop, you can save the parts completed in order.
-speech-progress = &Progress:
 speech-stop = &Stop
 speech-about-left = About { $length } left.
 speech-saving-as-audio-percent = Saving { $title } as audio - { $percent } percent

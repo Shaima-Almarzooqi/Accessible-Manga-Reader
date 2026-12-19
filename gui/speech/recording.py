@@ -33,7 +33,7 @@ class RecordingWindow(LogWindow):
         super().__init__(
             parent,
             title=tr("speech-saving-as-audio", title=self.title),
-            log_label=tr("speech-progress"),
+            log_label=tr("common-progress"),
             stop_label=tr("speech-stop"),
             intro=tr(
                 "speech-kokoro-generating-audio-on"

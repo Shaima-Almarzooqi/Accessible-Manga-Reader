@@ -65,7 +65,7 @@ def download(keep: Keep, monkeypatch: pytest.MonkeyPatch) -> Any:
 
 def test_a_download_is_installed_and_the_app_closes(download: Any, keep: Keep) -> None:
     def fetch(asset: Asset, on_progress: Any, **_rest: Any) -> Path:
-        for percent in (0, 5, 10, 100):
+        for percent in (0, 5, 10, 10, 11, 100):
             on_progress(percent)
         return Path(asset.name)
 

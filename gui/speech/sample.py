@@ -24,21 +24,19 @@ class Sample:
         window: Dialog,
         panel: wx.Panel,
         settings: Settings,
-        say: Callable[[str], None],
         press: Callable[[], None],
     ) -> None:
-        self.window, self.settings, self.say = window, settings, say
+        self.window, self.settings = window, settings
         self.button = button(panel, tr("audio-play-sample"), press)
         self._sound: wx.adv.Sound | None = None  # what is gone is not heard to the end
 
     def play(self, choice: Choice) -> None:
         file = sample_file(choice)
         if file.exists():
-            self._play(file, choice.voice)
+            self._play(file)
             return
         self.button.SetLabel(tr("audio-generating-sample"))
         self.button.Enable(False)
-        self.say(tr("audio-generating-sample-of", voice=choice.voice))
         threading.Thread(target=self._make, args=(choice,), daemon=True).start()
 
     def _make(self, choice: Choice) -> None:
@@ -55,19 +53,16 @@ class Sample:
         self.button.SetLabel(tr("audio-play-sample"))
         self.button.Enable(True)
         if not problem:
-            self._play(sample_file(choice), choice.voice)
+            self._play(sample_file(choice))
             return
-        self.say(tr("audio-could-not-play-sample"))
         service = choice.engine.title()
         text = tr("audio-could-not-generate-sample", service=service, error=problem)
         tell(self.window, text, tr("audio-play-sample-title"))
 
-    def _play(self, file: Path, voice: str) -> None:
+    def _play(self, file: Path) -> None:
         self._sound = wx.adv.Sound(str(file))
         if self._sound.IsOk():
             self._sound.Play(wx.adv.SOUND_ASYNC)
-            self.say(tr("audio-playing", voice_name=voice))
             return
-        self.say(tr("audio-sample-could-not-played"))
         text = tr("audio-sample-could-not-played-on")
         tell(self.window, text, tr("audio-play-sample-title"))

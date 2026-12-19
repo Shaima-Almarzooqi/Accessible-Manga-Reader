@@ -14,13 +14,11 @@ update-update = Update
 update-still-being-processed-update =
     '{ $current_title }' is still being processed. The update needs the app to close, so let it finish first.
 update-downloading-version = Downloading version { $version }
-update-progress = &Progress:
 update-downloading = Downloading { $name }.
 update-cancelled-nothing-was-changed = Cancelled. Nothing was changed.
 update-download-finished-installing = Download finished. Installing.
 update-could-not-install-update = Could not install the update: { $error }
 update-nothing-was-changed-so = Nothing was changed, so the app still works.
-update-percent-downloaded = { $percent } percent downloaded.
 update-closing-so-update-can = Closing so the update can finish. The app will reopen by itself.
 update-available = Update available
 update-version-available-you-using =

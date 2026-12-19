@@ -134,6 +134,20 @@ def test_a_duration_is_rounded_as_a_person_would(seconds: float, said: str) -> N
     assert duration(seconds) == said
 
 
+def test_what_is_missing_is_told_while_there_is_still_a_choice(
+    open_dialog: OpenDialog, questions: Questions, ended: list[int]
+) -> None:
+    dialog = open_dialog(tts_engine="gemini", gemini_api_keys=[])
+    click(dialog, SAVE)
+    type_in(dialog, "From page:", 8)
+    click(dialog, SAVE)
+    assert questions.asked == [
+        "Gemini requires a Gemini API key in Settings before it can generate audio.",
+        "There are no processed pages in that range to read.",
+    ]
+    assert ended == []
+
+
 # In which voice.
 
 
@@ -192,8 +206,10 @@ def test_the_files_are_asked_for_when_they_are_needed(
     said: list[str] = []
 
     def fetch(on_progress: Any, _stopped: Any) -> None:
-        on_progress(40)
-        said.append(shown(dialog))
+        for percent in (39, 40, 40, 41):
+            on_progress(percent)
+        assert wx.Window.FindFocus() is find(dialog, "Download progress:")
+        said.append(find(dialog, "Download progress:").GetValue())
         usable.extend(
             control.GetLabel()
             for control in inside(dialog)
@@ -202,13 +218,17 @@ def test_the_files_are_asked_for_when_they_are_needed(
 
     files.fetch = fetch
     threads.work()
-    assert "Downloading Kokoro model and voice files. 40 percent." in said[0]
+    assert said == ["Downloading Kokoro model and voice files.\n40 percent downloaded.\n"]
     assert usable == ["&Cancel download", "Cancel"]
     assert ended == [wx.ID_OK]
 
 
 def test_a_download_can_be_stopped(
-    open_dialog: OpenDialog, files: Files, threads: Threads, ended: list[int]
+    open_dialog: OpenDialog,
+    files: Files,
+    threads: Threads,
+    questions: Questions,
+    ended: list[int],
 ) -> None:
     files.there = False
     dialog = open_dialog()
@@ -216,13 +236,14 @@ def test_a_download_can_be_stopped(
     click(dialog, "Cancel download")
     click(dialog, "Stopping download...")
     threads.work()
-    assert "download was cancelled" in shown(dialog)
     assert find(dialog, FETCH).IsEnabled()
+    assert not find(dialog, "Download progress:").IsShown()
+    assert wx.Window.FindFocus() is find(dialog, "Voice:")
     assert find(dialog, SAVE).IsEnabled()
     click(dialog, FETCH)
     threads.work()
     assert not find(dialog, THERE).IsEnabled()
-    assert ended == []
+    assert (questions.asked, ended) == (["Kokoro model and voice files are ready."], [])
 
 
 def test_a_download_that_fails_is_told(
@@ -305,7 +326,6 @@ def test_a_voice_is_made_once_and_heard_at_every_press(
     click(dialog, PLAY)
     assert len(sounds.made) == 1
     assert len(sounds.played) == 2
-    assert f"Playing {sounds.made[0]}." in shown(dialog)
 
 
 def test_after_a_sample_another_voice_is_one_arrow_away(
@@ -387,7 +407,7 @@ def test_what_was_chosen_is_recorded_and_remembered(
     assert app_settings.load()["kokoro_voice_by_language"] == {"ja": "jf_alpha"}
 
 
-def test_nothing_is_recorded_without_a_book_an_answer_or_a_key(
+def test_nothing_is_recorded_without_a_text_or_an_answer(
     make_book: MakeBook,
     keep: Keep,
     files: Files,
@@ -402,9 +422,6 @@ def test_nothing_is_recorded_without_a_book_an_answer_or_a_key(
     book = make_book("A", read=2)
     save_as_audio(parent, book, app_settings.load())
     monkeypatch.setattr(AudioOptionsDialog, "ShowModal", lambda _dialog: wx.ID_OK)
-    without: Any = {**app_settings.load(), "tts_engine": "gemini", "gemini_api_keys": []}
-    save_as_audio(parent, book, without)
-    assert "Gemini requires a Gemini API key" in questions.asked[1]
     answers_with(monkeypatch, "FileDialog", wx.ID_CANCEL)
     save_as_audio(parent, book, app_settings.load())
     assert recorded == []

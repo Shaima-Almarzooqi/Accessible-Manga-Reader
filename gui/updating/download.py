@@ -17,7 +17,7 @@ class UpdateDownloadWindow(LogWindow):
         super().__init__(
             parent,
             title=tr("update-downloading-version", version=update.version),
-            log_label=tr("update-progress"),
+            log_label=tr("common-progress"),
             stop_label=tr("common-cancel-button"),
         )
         self.asset = asset
@@ -53,10 +53,10 @@ class UpdateDownloadWindow(LogWindow):
     # In the window.
 
     def _progress(self, percent: int) -> None:
+        """Every tenth, so a screen reader is not talking all the time."""
+        if percent > self.gauge.GetValue() and percent % 10 == 0:
+            self._say(tr("common-percent-downloaded", percent=percent))
         self.gauge.SetValue(percent)
-        # Every tenth, so a screen reader is not talking all the time.
-        if percent and percent % 10 == 0:
-            self._say(tr("update-percent-downloaded", percent=percent))
 
     def _hand_over(self) -> None:
         """Close the app: the update replaces its files. The wait is to hear why."""
