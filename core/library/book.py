@@ -90,7 +90,6 @@ class Book:
                 setattr(book, each.name, kind(data[each.name]))
         book.scripts = {int(page): text for page, text in book.scripts.items()}
         book.old_scripts = {int(page): text for page, text in book.old_scripts.items()}
-        book.script_style = book.style
         return book
 
     # What was read.

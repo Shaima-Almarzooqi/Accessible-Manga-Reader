@@ -334,3 +334,13 @@ def test_the_library_shows_that_the_reader_has_pages_read_again(
         assert "being processed now" in frame.book_list.GetString(0)
     finally:
         jobs.registry.finish()
+
+
+def test_a_book_that_is_to_be_read_again_can_still_be_read(
+    open_app: OpenApp, make_book: MakeBook, readers: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    book = make_book("A", pages=2, read=2)
+    book.start_over()
+    answers_with(monkeypatch, "MessageDialog", wx.ID_YES)
+    choose(open_app("A"), "Read")
+    assert readers == ["A"]

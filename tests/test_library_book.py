@@ -6,6 +6,7 @@ from typing import Any
 
 import pytest
 
+from core import ask, export, html_export, tts
 from core.library import Book
 
 from .conftest import MakeBook
@@ -90,6 +91,17 @@ def test_pages_are_forgotten_one_by_one_or_all(tmp_path: Path) -> None:
     book.script_style = "story"
     book.start_over()
     assert (book.scripts, book.character_notes, book.style) == ({}, "", "story")
+
+
+def test_old_text_goes_wherever_the_book_goes(tmp_path: Path) -> None:
+    """Into an export, a web page, a recording, and along with a question about the page."""
+    book = Book(tmp_path, title="A", page_count=1, scripts={1: "Panel 1 (top): A door."})
+    book.start_over()
+    assert "A door." in html_export.build_html(book)
+    assert ("p", "A door.") in export.book_outline(book)
+    assert "A door." in "\n".join(tts.book_text(book))
+    asked = ask.build_ask_content(book, [1], "What?")
+    assert "A door." in "\n".join(block.get("text", "") for block in asked)
 
 
 def test_a_book_is_read_without_its_images(make_book: MakeBook) -> None:

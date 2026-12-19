@@ -1,5 +1,7 @@
 """The list of books: in what order, and what is on it."""
 
+import shutil
+
 import pytest
 
 from core import config, library
@@ -95,3 +97,16 @@ def test_a_book_that_comes_back_is_another_one() -> None:
     old.save()
     assert new is not old
     assert library.Book.load(new.workspace).title == "New"
+
+
+def test_a_book_that_could_not_be_deleted_is_still_a_book(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Another program can hold its file. The next change to it has to be kept again."""
+    book = library.list_books()[0]
+    monkeypatch.setattr(shutil, "rmtree", lambda *_, **__: None)
+    library.delete_book(book)
+    again = library.list_books()[0]
+    again.title = "Still here"
+    again.save()
+    assert library.Book.load(book.workspace).title == "Still here"
