@@ -123,7 +123,8 @@ By expected gain. Measure each with `quality/`.
 1. A real story is there, and goes on being improved. The owner, blind from birth, wants a comic to read as
    organically as it must look: who sees one takes in the picture and the words at once. So they come together in
    the prose, with the mood of the drawing and of the page as a whole, and never a word about panels, balloons or
-   pictures. To do: a model that says it cannot do this well, and the people who are drawn very small.
+   pictures. To do: lay the finished story beside all the pages once more and repair it, `quality/check_story.txt`,
+   which does more than a look beforehand; a model that says it cannot do this well; people who are drawn very small.
 2. A cast list per book: looks first, a name once the story gives it, no plot.
 3. A tested model, prompt and effort per service as the default.
 4. The short prompt, 135 words instead of 3,034, after its spoiler is gone.

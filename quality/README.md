@@ -114,15 +114,30 @@ manga in Japanese).
 
 - The second request goes on in the voice, person and tense of the first.
 - The place "before you write what somebody does, look at the pictures before and after it" is for: the gun struck in
-  7 of 7.
+  8 of 8.
 - "The page as a whole" gives a voice of its own to each: dry and quick for the crime comic, light for the witches.
-  It is never named. Of 11 tellings none said panel, page or caption.
+  It is never named. Of 13 tellings none said panel, page or caption.
 - The last row of n5 goes wrong nearly always: two lines of people who are drawn very small go to the wrong one, each
-  in 6 of 7. "Check whether this person would say that" changed nothing and is out again.
-- A scroll with a curled end was a horn in 4 of 4, whatever the prompt said.
+  in 7 of 8. "Check whether this person would say that" changed nothing and is out again.
+- A scroll with a curled end was a horn in 5 of 5, whatever the prompt said.
 - Stress became asterisks, up to 100 in six pages, until the prompt said that a screen reader reads them aloud.
 - It adds small things: feathers that fly up, a gun in the back that is drawn a step away.
 - $2.50 to $6 per hundred pages, four to a request.
+
+### The comic as a whole
+
+A request sees four pages. Two comics of ten pages each, told by Opus 5.5 with a look at the whole before and after.
+
+- Before: a page of direction by somebody who had seen everything, sent along with every request. It said that the
+  man with the gun fires, and so he did, against 0 of 8 without it. The two lines on n5 stayed wrong. A mistake
+  made beforehand is in all that follows, so this is not the way.
+- Afterwards: `check_story.txt`, with all the pages and all the text. It answers with the words to replace. 22
+  changes in three runs, each looked up on the pages: one was about a file name, one a matter of taste, the others
+  right, and none made it worse.
+- It finds what only the whole shows: a man in blue on the first page and in green later, a narrator who calls
+  himself by his name, a skeleton that had feathers all along, the same comparison twice.
+- It does not find the two lines on n5, in two runs, nor the horn.
+- $0.19 to $0.24 for ten pages, on top of $0.33 to $0.50 for the telling.
 
 Read by somebody who knew what to look for. Not in `quality.run` yet.
 
