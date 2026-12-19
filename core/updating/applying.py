@@ -1,5 +1,6 @@
 """Puts an update in the place of this copy, which has to be closed for it."""
 
+import os
 import shutil
 import subprocess
 import sys
@@ -9,6 +10,27 @@ from pathlib import Path
 from core.texts import tr
 
 from .copies import Kind
+
+# A batch file, because it outlives the app. The old copy is only deleted when the new one is in
+# its place, and is put back when that fails.
+_SWAP = """@echo off
+rem Wait for the app to close its own files.
+ping -n 4 127.0.0.1 >nul
+if exist "%AMR_OLD%" rmdir /s /q "%AMR_OLD%"
+move "%AMR_FOLDER%" "%AMR_OLD%" >nul
+if errorlevel 1 goto :failed
+move "%AMR_NEW%" "%AMR_FOLDER%" >nul
+if errorlevel 1 goto :restore
+rmdir /s /q "%AMR_OLD%"
+start "" "%AMR_PROGRAM%"
+goto :done
+:restore
+move "%AMR_OLD%" "%AMR_FOLDER%" >nul
+:failed
+start "" "%AMR_PROGRAM%"
+:done
+del "%~f0"
+"""
 
 
 def apply(kind: Kind, update: Path) -> None:
@@ -33,31 +55,15 @@ def swap_folder(update: Path, program: Path) -> None:
     if not unpacked.is_dir() or not any(unpacked.iterdir()):
         raise OSError(tr("update-update-did-not-unpack"))
     script = update.with_name("finish-update.bat")
-    script.write_text(swap_script(folder, unpacked, program, old), encoding="utf-8", newline="")
+    script.write_text(_SWAP, encoding="ascii", newline="\r\n")
+    # Windows reads a batch file in an old code page, so a path with an é would not be found.
+    # What is handed over arrives as it is.
+    paths = {"FOLDER": folder, "NEW": unpacked, "OLD": old, "PROGRAM": program}
     subprocess.Popen(
-        ["cmd", "/c", script], close_fds=True, creationflags=subprocess.CREATE_NO_WINDOW
+        ["cmd", "/c", f".\\{script.name}"],
+        # Not where the app was started: a folder somebody stands in cannot be moved.
+        cwd=script.parent,
+        env={**os.environ, **{f"AMR_{name}": str(path) for name, path in paths.items()}},
+        close_fds=True,
+        creationflags=subprocess.CREATE_NO_WINDOW,
     )
-
-
-def swap_script(folder: Path, unpacked: Path, program: Path, old: Path) -> str:
-    """A batch file, because it outlives the app. The old copy is only deleted when the new one
-    is in its place, and is put back when that fails."""
-    lines = f"""@echo off
-rem Wait for the app to close its own files.
-ping -n 4 127.0.0.1 >nul
-if exist "{old}" rmdir /s /q "{old}"
-move "{folder}" "{old}" >nul
-if errorlevel 1 goto :failed
-move "{unpacked}" "{folder}" >nul
-if errorlevel 1 goto :restore
-rmdir /s /q "{old}"
-start "" "{program}"
-goto :done
-:restore
-move "{old}" "{folder}" >nul
-:failed
-start "" "{program}"
-:done
-del "%~f0"
-"""
-    return lines.replace("\n", "\r\n")

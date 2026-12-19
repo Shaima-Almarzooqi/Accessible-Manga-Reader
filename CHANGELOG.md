@@ -32,6 +32,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 ### Fixed
 
+- The zip version updates itself when it was opened from Explorer, and in a folder with letters such as é in its path.
+  Before, it closed and came back as the old version, or not at all.
 - Claude reads books with a character bank.
 - The bank recognises names in every script; Arabic and Japanese names were added again after every request.
 - "The man" and "the old man" are no longer one person.
