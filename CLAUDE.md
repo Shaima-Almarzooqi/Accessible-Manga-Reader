@@ -54,10 +54,12 @@ there, and `self_test.py` checks the packaged app from the inside.
     core/importing/   sources, images (the pages in them), copying (all or none), importing
     core/exporting/   outline: a book as headings and lines; a module per format made from that. web is also what
                       the reader shows as a web page and what the PDF is printed from
+    core/speech/      reading a book aloud into an MP3. voices: what any voice does, and what the reader chose;
+                      gemini and kokoro: the two who speak; text: what is read; recording: from lines to a file
     core/updating/    releases: what is on GitHub; copies: which kind of copy this is; download; applying
     core/book_view.py the text of a book and the way through it: whole, by page, by panel
     core/ask.py       a question about a page; core/jobs.py: which book is being read; core/diagnostics.py: the log
-    data/             services, models and languages in TOML; prompts/ for every text to a model
+    data/             services, models, voices and languages in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
     gui/library/      the main window: window (list and keys), menus (every command once), importing,
                       reading, shelf (keeping order), about (help)
@@ -66,10 +68,12 @@ there, and `self_test.py` checks the packaged app from the inside.
     gui/reader/       the window a book is read in: window, pages (going through the text), work (all
                       else that can be done with the book), menus
     gui/settings/     the settings window: dialog, a module per page
-    gui/exporting/    the Export menu, and saving (where to, and how it went)
+    gui/exporting/    the Export menu, and saving (how it went)
+    gui/speech/       options: the window before a recording, with voices, sample and download as its parts;
+                      recording: the window during it
     gui/updating/     offer (when the app starts), dialog, download
-    gui/              every other window, one per module; bases, commands, fields, messages, busy,
-                      mistakes, keys and file_types are what they share
+    gui/              every other window, one per module; bases, commands, fields, page_choice, messages, busy,
+                      mistakes, keys and file_types are what they share. bases has the windows that show work
     quality/          measures how well a model reads and tells; not shipped
 
 Not refactored yet is what `pyproject.toml` lists as an exception to ruff and mypy. A module leaves that list
@@ -91,7 +95,8 @@ when it is done, and a new one never joins it.
 - Golden files hold what is sent to a model, word for word. They change only in a commit that means it.
 - No network: use the `internet` fixture. Use `questions` for message boxes.
 - Tests open their windows on a Windows desktop of their own (`tests/own_desktop.py`). On the normal one they
-  take the focus and slow a screen reader down, even unseen. A script that opens a window goes there too.
+  take the focus and slow a screen reader down, even unseen. A script that opens a window goes there too. Sound is
+  not held back there.
 - `test_windows.py` opens every window unseen: names, Alt letters, Enter and Escape.
 - `test_texts.py` finds sentences that are missing, unused or lack a value, in every language.
 
@@ -99,9 +104,6 @@ when it is done, and a new one never joins it.
 
 Steps, each with its checks green, documents true and a push:
 
-9. Speech, a package with its windows: `core/tts.py`, `core/kokoro.py`, `gui/audio_dialog.py`, `gui/speech_window.py`
-   and `gui/export_menu.py`. Objects that hold each other, no mixins. The branch `speech` has the core half, and its
-   last commit says what is left.
 10. What else is an exception in `pyproject.toml`: `core/ask.py`, `core/diagnostics.py` and their tests.
 11. The defects and improvements below.
 
@@ -128,6 +130,8 @@ Each in the step that touches its part, or in step 11.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.
 - Dependencies have no upper versions, so two builds of one commit can differ.
 - A picture that is taken out of a character bank stays on disk.
+- A recording that takes the place of a file which is open in a player fails at the very end, and is lost.
+- How long a recording becomes is guessed from its words, which Chinese and Japanese do not separate.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.
 - Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages, "This

@@ -36,6 +36,11 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - An update is only installed when it is the file that was published: its SHA-256 is compared with GitHub's.
 - The zip version updates itself when it was opened from Explorer, on a busy computer, and in a folder with letters
   such as é in its path. Before, it closed and came back as the old version, or not at all.
+- Closing the reader no longer breaks off the processing or the recording that was started from it.
+- Closing the app asks before it breaks off a recording. Before, that went on to the end without a window.
+- The download of the Kokoro voices can be followed in a log. A missing key or an empty page range is told before the
+  audio window closes, so what you chose is not lost.
+- A recording no longer says that it has time to go when all pages were read.
 - The web page in the reader is read in the voice of the book's language, not always in English. Files of a comic that
   is kept in its own language no longer say that they are English.
 - A PDF export leaves no copy of the book in the folder for temporary files.
