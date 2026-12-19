@@ -60,7 +60,7 @@ def run(report: Path) -> int:
     for name, check in CHECKS.items():
         try:
             results[name] = f"ok: {check()}"
-        except Exception:
+        except Exception:  # noqa: BLE001 it is in the report, and the others go on
             results[name] = f"FAILED: {traceback.format_exc()}"
             failed += 1
     report.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -1,75 +1,67 @@
-import unittest
+"""Which book is being read, and what has to wait for it."""
+
+from pathlib import Path
+
+import pytest
+
+from core.jobs import JobRegistry
+from core.library import Book
 
 
-class TestJobRegistry(unittest.TestCase):
-    """Only one book processes at a time, and the app must know which,
-    so it can refuse actions that would disturb a running job. This is
-    what lets processing be modeless without the app tripping over
-    itself."""
+@pytest.fixture
+def registry() -> JobRegistry:
+    return JobRegistry()
 
-    class FakeBook:
-        def __init__(self, workspace, title):
-            self.workspace = workspace
-            self.title = title
 
-    def setUp(self):
-        from core import jobs
+@pytest.fixture
+def first(tmp_path: Path) -> Book:
+    return Book(tmp_path / "1", title="First", series="Riverside Diary")
 
-        self.jobs = jobs
-        self.reg = jobs.JobRegistry()
-        self.a = self.FakeBook("/ws/a", "Book A")
-        self.b = self.FakeBook("/ws/b", "Book B")
 
-    def test_starts_idle(self):
-        self.assertFalse(self.reg.busy_reason())
-        self.assertIsNone(self.reg.busy_reason())
-        self.assertIsNone(self.reg.blocked_reason(self.a))
+@pytest.fixture
+def second(tmp_path: Path) -> Book:
+    return Book(tmp_path / "2", title="Second", series="Harbour Lights")
 
-    def test_start_claims_the_slot(self):
-        self.assertTrue(self.reg.start(self.a))
-        self.assertTrue(self.reg.busy_reason())
-        self.assertTrue(self.reg.is_processing(self.a))
-        self.assertFalse(self.reg.is_processing(self.b))
 
-    def test_only_one_job_at_a_time(self):
-        self.reg.start(self.a)
-        self.assertFalse(self.reg.start(self.b))
-        self.assertIsNotNone(self.reg.busy_reason())
-        self.assertIn("Book A", self.reg.busy_reason())
+def test_while_nothing_is_read_nothing_has_to_wait(registry: JobRegistry, first: Book) -> None:
+    assert registry.busy_reason() is None
+    assert registry.blocked_reason(first) is None
+    assert registry.series_reason("Riverside Diary") is None
+    assert registry.current_title() == ""
 
-    def test_same_book_cannot_start_twice(self):
-        self.reg.start(self.a)
-        self.assertFalse(self.reg.start(self.a))
 
-    def test_finish_frees_the_slot(self):
-        self.reg.start(self.a)
-        self.assertTrue(self.reg.finish(self.a))
-        self.assertFalse(self.reg.busy_reason())
-        self.assertTrue(self.reg.start(self.b))
+def test_one_book_is_read_at_a_time(registry: JobRegistry, first: Book, second: Book) -> None:
+    assert registry.start(first)
+    assert not registry.start(second)
+    assert not registry.start(first)
+    assert "'First' is still being processed" in str(registry.busy_reason())
+    assert registry.finish(first)
+    assert registry.start(second)
 
-    def test_a_late_finish_cannot_clear_a_newer_job(self):
-        # An old dialog finishing after a new job started must not
-        # release the new job's slot.
-        self.reg.start(self.a)
-        self.reg.finish(self.a)
-        self.reg.start(self.b)
-        self.assertFalse(self.reg.finish(self.a))
-        self.assertTrue(self.reg.is_processing(self.b))
 
-    def test_the_processing_book_is_blocked(self):
-        self.reg.start(self.a)
-        reason = self.reg.blocked_reason(self.a)
-        self.assertIsNotNone(reason)
-        self.assertIn("Book A", reason)
+def test_a_book_that_is_read_must_not_change_and_others_may(
+    registry: JobRegistry, first: Book, second: Book
+) -> None:
+    registry.start(first)
+    assert (registry.is_processing(first), registry.is_processing(second)) == (True, False)
+    assert "First" in str(registry.blocked_reason(first))
+    assert registry.blocked_reason(second) is None
+    assert registry.blocked_reason(None) is None
 
-    def test_other_books_stay_usable_while_one_processes(self):
-        # The whole point: reading another book must remain possible.
-        self.reg.start(self.a)
-        self.assertIsNone(self.reg.blocked_reason(self.b))
 
-    def test_blocked_reason_handles_no_book(self):
-        self.reg.start(self.a)
-        self.assertIsNone(self.reg.blocked_reason(None))
+def test_nor_may_the_people_of_its_series(registry: JobRegistry, first: Book) -> None:
+    registry.start(first)
+    assert "First" in str(registry.series_reason("riverside diary"))
+    assert registry.series_reason("Harbour Lights") is None
 
-    def test_module_exposes_a_shared_registry(self):
-        self.assertIsInstance(self.jobs.registry, self.jobs.JobRegistry)
+
+def test_a_late_end_does_not_end_the_next_run(
+    registry: JobRegistry, first: Book, second: Book
+) -> None:
+    registry.start(first)
+    registry.finish(first)
+    registry.start(second)
+    assert not registry.finish(first)
+    assert registry.is_processing(second)
+    assert registry.finish()
+    assert registry.busy_reason() is None

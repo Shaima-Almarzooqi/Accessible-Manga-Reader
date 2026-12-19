@@ -7,32 +7,12 @@ select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
 # Meant where they stand: comics and their readers use more than ASCII.
 allowed-confusables = ["’", "–", "，", "！", "？"]
 
-# Debt: modules from before the refactor. A module leaves this list when its
-# package is refactored, and never returns. New files get no exceptions. Named
-# one by one, because a pattern such as core/*.py also covers subfolders.
-[tool.ruff.lint.per-file-ignores]
-"self_test.py" = ["BLE001"]
-"tests/test_appicon.py" = ["PTH"]
-"tests/test_keys.py" = ["RUF015"]
-
 [tool.mypy]
 python_version = "3.12"
 strict = true
 files = ["core", "gui", "quality", "main.py", "check.py", "self_test.py", "tests"]
-
-# Debt, as above: untyped modules from before the refactor.
-[[tool.mypy.overrides]]
-module = [
-    "tests.test_appicon",
-    "tests.test_jobs",
-    "tests.test_keys",
-]
-ignore_errors = true
-
-# Until the last module is typed, these call into untyped code.
-[[tool.mypy.overrides]]
-module = ["tests.*", "main", "self_test", "core.reading.*", "gui.*"]
-disallow_untyped_calls = false
+# Some functions of wxPython have no types.
+untyped_calls_exclude = ["wx"]
 
 # These come without types.
 [[tool.mypy.overrides]]

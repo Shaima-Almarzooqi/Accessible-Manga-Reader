@@ -58,7 +58,8 @@ there, and `self_test.py` checks the packaged app from the inside.
                       gemini and kokoro: the two who speak; text: what is read; recording: from lines to a file
     core/updating/    releases: what is on GitHub; copies: which kind of copy this is; download; applying
     core/book_view.py the text of a book and the way through it: whole, by page, by panel
-    core/ask.py       a question about a page; core/jobs.py: which book is being read; core/diagnostics.py: the log
+    core/ask.py       a question about a page; core/conversation.py: those with their answers, as a web page
+    core/jobs.py      which book is being read; core/diagnostics.py: the log
     data/             services, models, voices and languages in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
     gui/library/      the main window: window (list and keys), menus (every command once), importing,
@@ -76,8 +77,8 @@ there, and `self_test.py` checks the packaged app from the inside.
                       mistakes, keys and file_types are what they share. bases has the windows that show work
     quality/          measures how well a model reads and tells; not shipped
 
-Not refactored yet is what `pyproject.toml` lists as an exception to ruff and mypy. A module leaves that list
-when it is done, and a new one never joins it.
+Every module is refactored. `pyproject.toml` has no exceptions to ruff and mypy, and gets none: what is meant stands
+in the code itself, with its reason.
 
 - **A model or service** is an entry in `data/models.toml` and `data/services.toml`; a service also has two
   settings in `app_settings.py`. What a model is good for, and whether it may check a story, is there only after it
@@ -102,14 +103,10 @@ when it is done, and a new one never joins it.
 
 ## To do
 
-Steps, each with its checks green, documents true and a push:
-
-10. What else is an exception in `pyproject.toml`: `core/ask.py`, `core/diagnostics.py` and their tests.
-11. The defects and improvements below.
+The refactor is done. Left are the defects and improvements below, each with its checks green, documents true and a
+push.
 
 ### Defects
-
-Each in the step that touches its part, or in step 11.
 
 - In panel style a request knows nothing of the page before, so a scene loses who was talking.
   `_ending_before`, `core/reading/run.py`.
