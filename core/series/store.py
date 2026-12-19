@@ -1,5 +1,6 @@
 """The bank of a series on disk: who is in it, their pictures, and how it is read."""
 
+import contextlib
 import json
 import shutil
 from pathlib import Path
@@ -126,15 +127,20 @@ def _dicts(entries: Any) -> list[dict[str, Any]]:
 
 
 def save_series(record: Series) -> None:
-    """Write beside the file and swap, so a crash never leaves half a file."""
+    """Write beside the file and swap, so a crash never leaves half a file. Pictures that are no
+    longer in the bank go: here, because until the reader saves it nothing is final."""
     name = record["name"].strip()
     if not name:
         raise ValueError("A series bank needs a name.")
     path = _file(name)
     path.parent.mkdir(parents=True, exist_ok=True)
+    before = _read(path)
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(record, indent=2, ensure_ascii=False), encoding="utf-8")
     temporary.replace(path)
+    for file in _pictures(before) - _pictures(record) if before else ():
+        with contextlib.suppress(OSError):  # gone already, or in use: the bank itself is saved
+            (pictures_dir(name) / file).unlink()
     summary = _summary(record)
     diagnostics.write(
         "bank",
@@ -143,6 +149,12 @@ def save_series(record: Series) -> None:
         characters=summary["characters"],
         pictures=summary["pictures"],
     )
+
+
+def _pictures(record: Series) -> set[str]:
+    """The names of the files. Only names: a file that was sent by somebody leads nowhere else."""
+    files = (picture["file"] for person in record["characters"] for picture in person["pictures"])
+    return {Path(file).name for file in files}
 
 
 def _summary(record: Series) -> Summary:

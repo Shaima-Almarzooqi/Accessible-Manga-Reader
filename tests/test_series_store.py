@@ -93,6 +93,21 @@ def test_a_deleted_series_is_gone_with_its_pictures() -> None:
     series.delete_series("Diary")  # a second time is no problem
 
 
+def test_a_picture_goes_when_the_bank_is_saved_without_it(app_data: Path) -> None:
+    record = series.blank_series("Diary")
+    folder = series.pictures_dir("Diary")
+    for person, file in (("Ann", "a.png"), ("Ann", "b.png"), ("Bob", "c.png"), ("Cora", "d.png")):
+        (folder / file).write_bytes(b"x")
+        series.add_picture(record, person, file)
+    (folder / "just copied.png").write_bytes(b"x")  # for a bank that is not saved yet
+    series.save_series(record)
+    series.remove_picture(record, "Ann", "a.png")
+    series.remove_character(record, "Bob")
+    assert len(list(folder.iterdir())) == 5
+    series.save_series(record)
+    assert sorted(file.name for file in folder.iterdir()) == ["b.png", "d.png", "just copied.png"]
+
+
 def test_a_renamed_series_keeps_its_people_its_pictures_and_its_books(make_book: MakeBook) -> None:
     """The pictures were deleted, and the books went on looking for the old name."""
     record = series.blank_series("Walking Deed")

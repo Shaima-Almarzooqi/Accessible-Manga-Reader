@@ -126,7 +126,6 @@ push.
 - A model at OpenAI's protocol that was not tried (`thinking` in `data/models.toml`) gets no room to think on top of
   the script, so it can spend all its tokens and answer nothing.
 - Together does not say which models can see, so its list has blind ones.
-- A picture that is taken out of a character bank stays on disk.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.
 - Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages, "This
