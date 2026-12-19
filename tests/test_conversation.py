@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from core import conversation
+from core import conversation, languages
 
 
 def headings(page: str) -> list[str]:
@@ -12,7 +12,7 @@ def headings(page: str) -> list[str]:
 
 
 def test_every_question_and_answer_is_a_heading() -> None:
-    page = conversation.page("A & B", [("Who?", "Ann."), ("Why?", "Nobody knows.")])
+    page = conversation.page("A & B", [("Who?", "Ann.")], "English", ("Why?", "Waiting."))
     assert headings(page) == [
         "h2>Question 1: Who?",
         "h3>Answer",
@@ -22,8 +22,23 @@ def test_every_question_and_answer_is_a_heading() -> None:
     assert "<title>Ask - A &amp; B</title>" in page
 
 
+@pytest.mark.parametrize(
+    ("language", "marked"),
+    [
+        ("Arabic", '<div lang="ar" dir="auto">'),
+        ("Dutch", '<div lang="nl" dir="auto">'),
+        (languages.ORIGINAL, '<div dir="auto">'),
+    ],
+)
+def test_an_answer_is_read_in_the_voice_of_its_language(language: str, marked: str) -> None:
+    page = conversation.page("A Book", [("Who?", "Ann.")], language, ("Why?", "Waiting."))
+    assert '<html lang="en">' in page
+    assert f"{marked}\n<p>Ann.</p>\n</div>" in page
+    assert page.count("<div") == 1  # what the app says itself is in the language of the app
+
+
 def test_before_the_first_question_the_reader_hears_what_to_do() -> None:
-    assert "<p>No questions yet. Type a question" in conversation.page("A Book", [])
+    assert "<p>No questions yet. Type a question" in conversation.page("A Book", [], "Dutch")
 
 
 @pytest.mark.parametrize(

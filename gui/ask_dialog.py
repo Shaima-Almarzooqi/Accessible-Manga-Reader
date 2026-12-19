@@ -109,8 +109,10 @@ class AskDialog(Dialog):
         """The conversation, with a question that has no answer yet and how it is doing."""
         if self:
             title = self.book.title or tr("common-book")
-            pending = [(question, status)] if question else []
-            self.answers.SetPage(conversation.page(title, [*self.history, *pending]), "")
+            pending = (question, status) if question else None
+            language = self.settings["output_language"]
+            html = conversation.page(title, self.history, language, pending)
+            self.answers.SetPage(html, "")
 
     # Asking.
 

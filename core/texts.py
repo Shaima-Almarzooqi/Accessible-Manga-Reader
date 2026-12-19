@@ -48,6 +48,11 @@ def tr(key: str, **values: object) -> str:
     raise KeyError(key)
 
 
+def spoken() -> str:
+    """The language that the sentences are in."""
+    return LANGUAGE if LANGUAGE in languages() else ENGLISH
+
+
 def document(name: str) -> str:
     """A whole text of its own, such as the manual."""
     ours = FOLDER / LANGUAGE / name

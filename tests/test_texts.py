@@ -115,8 +115,11 @@ def test_what_is_not_translated_yet_is_said_in_english() -> None:
 
 
 @pytest.mark.usefixtures("dutch")
-def test_a_language_we_do_not_have_is_english() -> None:
+def test_a_language_we_do_not_have_is_english(monkeypatch: pytest.MonkeyPatch) -> None:
     assert [bundle.get_translation("close") for bundle in texts.load("fy")] == ["&Close"]
+    assert texts.spoken() == "nl"
+    monkeypatch.setattr(texts, "LANGUAGE", "fy")
+    assert texts.spoken() == "en"
 
 
 def test_a_sentence_that_does_not_exist_is_a_mistake_of_ours() -> None:

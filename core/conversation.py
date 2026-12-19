@@ -2,10 +2,12 @@
 reader goes through them with H, or with 2 for the next question and 3 for the next answer."""
 
 import re
-from collections.abc import Iterable
+from collections.abc import Sequence
 from html import escape
 from itertools import groupby
 
+from . import languages, texts
+from .ask import Exchange
 from .texts import tr
 
 _STYLE = """
@@ -23,16 +25,24 @@ _HEADING = re.compile(r"#{1,6}\s*(.+?)\s*#*")
 _RULE = re.compile(r"[-_*]{3,}")
 
 
-def page(title: str, exchanges: Iterable[tuple[str, str]]) -> str:
-    """A question with what there is to say to it: the answer, or that it is not there yet."""
+def page(
+    title: str, history: Sequence[Exchange], language: str, pending: Exchange | None = None
+) -> str:
+    """language: what the model answers in, so that a screen reader takes that voice for it.
+    pending: a question that has no answer yet, and why not."""
+    tag = languages.code(language)
+    named = f'lang="{escape(tag)}" ' if tag else ""  # unknown for a comic in its own language
     parts = []
-    for number, (question, answer) in enumerate(exchanges, 1):
-        heading = tr("ask-question-number", number=number, question=_inline(question))
-        parts += [f"<h2>{heading}</h2>", f"<h3>{tr('ask-answer')}</h3>", answer_to_html(answer)]
+    for number, (question, answer) in enumerate(history, 1):
+        said = f'<div {named}dir="auto">\n{answer_to_html(answer)}\n</div>'
+        parts += [*_headings(number, question), said]
+    if pending:
+        question, status = pending
+        parts += [*_headings(len(history) + 1, question), f"<p>{escape(status)}</p>"]
     return "\n".join(
         [
             "<!DOCTYPE html>",
-            '<html lang="en">',
+            f'<html lang="{texts.spoken()}">',
             "<head>",
             '<meta charset="utf-8">',
             f"<title>{escape(tr('ask-document-title', title=title))}</title>",
@@ -44,6 +54,11 @@ def page(title: str, exchanges: Iterable[tuple[str, str]]) -> str:
             "</html>",
         ]
     )
+
+
+def _headings(number: int, question: str) -> list[str]:
+    asked = tr("ask-question-number", number=number, question=_inline(question))
+    return [f"<h2>{asked}</h2>", f"<h3>{tr('ask-answer')}</h3>"]
 
 
 def answer_to_html(text: str) -> str:
