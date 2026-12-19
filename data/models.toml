@@ -10,6 +10,7 @@
 #               lists a lot more. Leave it out to take all that the service lists.
 # unfit:        words in the names of family members that cannot. Only what is certain:
 #               a model left out wrongly is one a reader cannot find.
+# pictures:     the models that take some 30 images in a request, for a service where not all do.
 # thinking:     how hard a model should think, where that was tried: its name = low, medium
 #               or high. Any other model does what it does by itself. A service may ignore
 #               a word it does not know, so look at what it spends.
@@ -105,6 +106,21 @@ suggested = [
 [custom]
 default = ""
 suggested = []
+# At Together. Qwen3.5 9B takes no more than 10 images, so only what was tried is here.
+pictures = [
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
+    "elorian-labs/glimpse-1.0",
+    "meta-models/Muse-Glimmer-30B",
+    "meta-models/Muse-Spark-Open-816B-A42B",
+    "MiniMaxAI/MiniMax-M3.1-Flash",
+    "moonshotai/Kimi-K3",
+    "moonshotai/Kimi-K3.1-Pro",
+    "nvidia/NVIDIA-Nemotron-3.5-Super-VL",
+    "stepfun-ai/Step-5",
+    "thinkingmachines/Inkling-2-Small",
+    "zai-org/GLM-5.3-Flash",
+]
 
 # At Together, on four pages of a crime comic, 19 December 2026. By itself GLM-5.3-Flash
 # thinks until its tokens are gone and writes nothing. Strangely it thinks less at high than

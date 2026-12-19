@@ -65,7 +65,8 @@ def test_a_service_that_takes_few_images_gets_whole_pages(tmp_path: Path) -> Non
 
 
 def test_which_services_get_the_pictures() -> None:
-    assert catalog.takes_pictures("anthropic")
-    assert catalog.takes_pictures("custom", "https://api.together.xyz/v1")
-    assert not catalog.takes_pictures("custom", "https://api.groq.com/openai/v1")
-    assert not catalog.takes_pictures("custom", "http://localhost:11434/v1")
+    """Qwen3.5 9B refused every request with more than ten images."""
+    assert catalog.takes_pictures("anthropic", "any-claude")
+    assert catalog.takes_pictures("custom", "zai-org/GLM-5.3-Flash")
+    assert not catalog.takes_pictures("custom", "Qwen/Qwen3.5-9B")
+    assert not catalog.takes_pictures("custom", "a-model-of-ones-own")

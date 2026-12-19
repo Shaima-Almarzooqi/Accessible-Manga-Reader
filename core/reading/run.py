@@ -202,7 +202,7 @@ class _Run:
             self._images(pages).values(),
             text,
             references,
-            cut=catalog.takes_pictures(provider, self.settings["custom_base_url"]),
+            cut=catalog.takes_pictures(provider, self.settings[f"{provider}_model"]),
         )
         answer = self.client.request_scripts(self.system_prompt, content, self.cancel_check)
         scripts, new_notes = prompts.parse_response(answer, self.book.character_notes)

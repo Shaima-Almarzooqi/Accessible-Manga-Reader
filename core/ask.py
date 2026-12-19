@@ -41,7 +41,8 @@ def ask_question(book, settings, question, page_numbers, history=None, cancel_ch
     system_prompt = prompts.build_ask_system_prompt(
         settings["comic_type"], settings["output_language"]
     )
-    cut = catalog.takes_pictures(settings["provider"], settings["custom_base_url"])
+    provider = settings["provider"]
+    cut = catalog.takes_pictures(provider, settings[f"{provider}_model"])
     content = build_ask_content(book, page_numbers, question, history, cut)
     return client.request_scripts(system_prompt, content, cancel_check=cancel_check).strip()
 

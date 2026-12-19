@@ -6,7 +6,7 @@
 # protocol:      how to talk to it: gemini, anthropic or openai, which most others copied.
 # address:       where its API starts.
 # pictures:      whether a page goes there with its pictures cut out, some 30 images in a request.
-#                Tried with Claude and Together. Some services take no more than 5 or 8.
+#                Where that differs per model, models.toml names those that take it.
 #
 # A service that speaks one of these protocols needs an entry here and one in models.toml.
 
@@ -66,7 +66,6 @@ key_variable = "MISTRAL_API_KEY"
 name = "Together"
 url = "https://api.together.xyz/v1"
 key_variable = "TOGETHER_API_KEY"
-pictures = true
 
 [[custom.addresses]]
 name = "Local Ollama"

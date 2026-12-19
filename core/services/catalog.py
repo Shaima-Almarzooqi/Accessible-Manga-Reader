@@ -20,6 +20,7 @@ class Models:
     retired: dict[str, str] = field(default_factory=dict)
     families: list[str] = field(default_factory=list)
     unfit: list[str] = field(default_factory=list)
+    pictures: list[str] = field(default_factory=list)
     thinking: dict[str, str] = field(default_factory=dict)
 
     def usable(self, listed: list[str]) -> list[str]:
@@ -47,7 +48,6 @@ class Address:
     name: str
     url: str
     key_variable: str = ""
-    pictures: bool = False
 
 
 @dataclass(frozen=True)
@@ -100,10 +100,10 @@ def key_variable(service: str, url: str = "") -> str:
     )
 
 
-def takes_pictures(service: str, url: str = "") -> bool:
+def takes_pictures(service: str, model: str) -> bool:
     """Whether a page can go there with its pictures cut out: that is many images at once."""
-    address = _address(service, url)
-    return SERVICES[service].pictures or bool(address and address.pictures)
+    chosen = SERVICES[service]
+    return chosen.pictures or model in chosen.models.pictures
 
 
 def name(service: str, url: str = "") -> str:

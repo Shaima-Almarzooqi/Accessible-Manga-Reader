@@ -105,7 +105,8 @@ Each in the step that touches its part, or in step 10.
 - The western prompt says such comics are mostly in colour.
 - A webtoon strip goes to a model in pieces, but whole to a service that takes few images, which shrinks it to a
   thread. Not tried on a real one.
-- Which services take many images is only tried with Claude and Together (`pictures` in `data/services.toml`).
+- Which services and models take many images is only tried with Claude and Together (`pictures` in
+  `data/services.toml` and `data/models.toml`).
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
   `rmtree` in `core/export.py` ignores that.
 - A model that was not tried (`thinking` in `data/models.toml`) can spend all its tokens on reasoning and answer
