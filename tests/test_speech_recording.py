@@ -3,6 +3,7 @@
 import threading
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -53,7 +54,7 @@ class Recorder:
             raise CancelledError
         return a_second(text)
 
-    def record(self, *lines: str, voice: Voice | None = None, keep: bool = False) -> float | None:
+    def record(self, *lines: str, voice: Voice | None = None, keep: bool = False) -> Any:
         def on_progress(message: str, done: int, total: int) -> None:
             self.heard.append((message, done, total))
             if done == self.stop_after:
@@ -70,7 +71,7 @@ class Recorder:
 
     @property
     def files(self) -> list[str]:
-        return [file.name for file in self.path.parent.iterdir()]
+        return sorted(file.name for file in self.path.parent.iterdir())
 
 
 @pytest.fixture
@@ -79,7 +80,7 @@ def recorder(tmp_path: Path) -> Recorder:
 
 
 def test_all_of_it_becomes_one_file(recorder: Recorder) -> None:
-    assert recorder.record("one", "two") == pytest.approx(2)
+    assert recorder.record("one", "two") == (pytest.approx(2), recorder.path, "")
     assert recorder.files == ["book.mp3"]
     assert recorder.path.read_bytes()[0] == 0xFF
     assert recorder.heard == [
@@ -122,7 +123,9 @@ def test_pieces_stay_in_order_when_a_later_one_is_ready_first(
 def test_whoever_stops_can_keep_what_was_finished(recorder: Recorder) -> None:
     recorder.stop_after = 1
     voice = StandIn(recorder.one_piece)
-    assert recorder.record("one", "two", "three", voice=voice, keep=True) == pytest.approx(1)
+    recorder.path.write_bytes(b"older")
+    saved = recorder.record("one", "two", "three", voice=voice, keep=True)
+    assert saved == (pytest.approx(1), recorder.path, "")
     assert recorder.files == ["book.mp3"]
     assert recorder.heard[-1] == ("Saving the completed audio.", 1, 3)
 
@@ -150,22 +153,45 @@ def test_stopping_keeps_what_is_done_and_waits_for_nothing_else(recorder: Record
         return a_second(text)
 
     try:
-        assert recorder.record("one", "two", voice=StandIn(speak), keep=True) == pytest.approx(1)
+        saved = recorder.record("one", "two", voice=StandIn(speak), keep=True)
     finally:
         over.set()
+    assert saved.seconds == pytest.approx(1)
 
 
-def test_a_fault_leaves_everything_as_it_was(recorder: Recorder) -> None:
-    recorder.path.write_bytes(b"older")
-
+def fails_at(wrong: str) -> Speak:
     def speak(text: str) -> Sound:
-        if text == "two":
+        if text == wrong:
             raise ApiError("No credit left.")
         return a_second(text)
 
+    return speak
+
+
+def test_a_fault_halfway_keeps_what_was_finished(recorder: Recorder) -> None:
+    voice = StandIn(fails_at("three"))
+    part = (pytest.approx(2), recorder.path, "No credit left.")
+    assert recorder.record("one", "two", "three", voice=voice) == part
+    whole = recorder.path.read_bytes()
+    saved = recorder.record("one", "three", voice=voice)
+    assert saved == (pytest.approx(1), recorder.path.with_name("book (2).mp3"), "No credit left.")
+    assert (recorder.files, recorder.path.read_bytes()) == (["book (2).mp3", "book.mp3"], whole)
+
+
+def test_a_fault_at_the_start_leaves_everything_as_it_was(recorder: Recorder) -> None:
+    recorder.path.write_bytes(b"older")
     with pytest.raises(ApiError, match="No credit left"):
-        recorder.record("one", "two", "three", voice=StandIn(speak))
+        recorder.record("one", "two", voice=StandIn(fails_at("one")))
     assert (recorder.files, recorder.path.read_bytes()) == (["book.mp3"], b"older")
+
+
+def test_a_file_that_is_open_in_a_player_does_not_spoil_the_recording(recorder: Recorder) -> None:
+    for name in ("book.mp3", "book (2).mp3"):
+        recorder.path.with_name(name).write_bytes(b"older")
+    with recorder.path.open("rb"):
+        saved = recorder.record("one")
+    assert saved == (pytest.approx(1), recorder.path.with_name("book (3).mp3"), "")
+    assert recorder.files == ["book (2).mp3", "book (3).mp3", "book.mp3"]
 
 
 def test_pages_without_a_text_are_told(recorder: Recorder) -> None:

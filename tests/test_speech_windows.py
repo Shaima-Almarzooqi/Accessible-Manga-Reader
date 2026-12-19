@@ -11,7 +11,7 @@ import wx.adv
 
 from core import app_settings
 from core.services.errors import CancelledError
-from core.speech import Choice, SpeechError, kokoro_files, sample_file
+from core.speech import Choice, Saved, SpeechError, kokoro_files, sample_file
 from gui.speech import options, recording, sample, save_as_audio
 from gui.speech.durations import duration
 from gui.speech.options import AudioOptionsDialog
@@ -436,13 +436,13 @@ class Recording:
     def __init__(self) -> None:
         self.window: Any = None
         self.now = 0.0
-        self.work: Callable[[], float | None] = lambda: None
+        self.work: Callable[[], Saved | None] = lambda: None
         self.wait: Callable[[float], None] = lambda _seconds: None
         self.wrong: AssertionError | None = None
 
     def record(
         self, lines: Any, voice: Any, path: Any, on_progress: Any, stopped: Any, keep_a_part: Any
-    ) -> float | None:
+    ) -> Saved | None:
         self.asked = (lines, voice, path)
         self.say, self.stopped, self.keep_a_part = on_progress, stopped, keep_a_part
         try:
@@ -484,7 +484,7 @@ def run(job: Recording, threads: Threads) -> None:
 def test_it_says_how_far_it_is_and_how_much_longer(job: Recording, threads: Threads) -> None:
     seen: list[tuple[str, int]] = []
 
-    def work() -> float:
+    def work() -> Saved:
         job.say("Starting to read.", 0, 4)
         job.now += 600
         job.say("25 percent read.", 1, 4)
@@ -493,7 +493,7 @@ def test_it_says_how_far_it_is_and_how_much_longer(job: Recording, threads: Thre
         seen.append((job.window.GetTitle(), bar.GetValue()))
         job.say("100 percent read.", 4, 4)
         job.say("Saving the audio file.", 4, 4)
-        return 300.0
+        return Saved(300, Path("a.mp3"))
 
     job.work = work
     assert job.window.GetTitle() == "Saving Harbour Lights as audio"
@@ -514,7 +514,7 @@ def test_it_says_how_far_it_is_and_how_much_longer(job: Recording, threads: Thre
 
 
 def test_a_fault_is_in_the_log(job: Recording, threads: Threads) -> None:
-    def work() -> float:
+    def work() -> Saved:
         raise SpeechError("No credit left.")
 
     job.work = work
@@ -524,9 +524,36 @@ def test_a_fault_is_in_the_log(job: Recording, threads: Threads) -> None:
 
 
 @pytest.mark.parametrize(
+    ("problem", "said"),
+    [
+        (
+            "No credit left.",
+            [
+                "Stopped: No credit left.",
+                "What was finished is saved: about 5 minutes of audio in a (2).mp3",
+            ],
+        ),
+        (
+            "",
+            [
+                "Finished. Saved about 5 minutes of audio to a (2).mp3",
+                "It has another name, because a.mp3 is open in another program.",
+            ],
+        ),
+    ],
+)
+def test_it_says_where_a_recording_went_instead(
+    job: Recording, threads: Threads, problem: str, said: list[str]
+) -> None:
+    job.work = lambda: Saved(300, Path("a (2).mp3"), problem)
+    run(job, threads)
+    assert job.log == said
+
+
+@pytest.mark.parametrize(
     ("answer", "seconds", "said"),
     [
-        (wx.ID_YES, 60.0, "Stopped. Saved about 1 minute of completed audio to a.mp3"),
+        (wx.ID_YES, 60, "Stopped. Saved about 1 minute of completed audio to a.mp3"),
         (wx.ID_NO, None, "Stopped. No completed audio was saved."),
     ],
 )
@@ -538,7 +565,7 @@ def test_whoever_stops_is_asked_what_to_do_with_the_rest(
     seconds: float | None,
     said: str,
 ) -> None:
-    def work() -> float | None:
+    def work() -> Saved | None:
         answers_with(monkeypatch, "MessageDialog", wx.ID_CANCEL)
         click(job.window, STOP)
         assert not job.stopped()
@@ -547,7 +574,7 @@ def test_whoever_stops_is_asked_what_to_do_with_the_rest(
         assert (job.stopped(), job.keep_a_part()) == (True, answer == wx.ID_YES)
         click(job.window, "Stopping...")  # once is enough
         job.say("Saving the completed audio.", 1, 3)
-        return seconds
+        return Saved(seconds, Path("a.mp3")) if seconds else None
 
     job.work = work
     run(job, threads)

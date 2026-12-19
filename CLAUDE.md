@@ -130,7 +130,6 @@ Each in the step that touches its part, or in step 11.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.
 - Dependencies have no upper versions, so two builds of one commit can differ.
 - A picture that is taken out of a character bank stays on disk.
-- A recording that takes the place of a file which is open in a player fails at the very end, and is lost.
 - How long a recording becomes is guessed from its words, which Chinese and Japanese do not separate.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.

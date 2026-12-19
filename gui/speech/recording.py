@@ -9,7 +9,7 @@ import wx
 from core import diagnostics
 from core.app_settings import Settings
 from core.library import Book
-from core.speech import Choice, chosen_voice, record
+from core.speech import Choice, Saved, chosen_voice, record
 from core.texts import tr
 from gui.bases import LogWindow, post
 
@@ -56,7 +56,7 @@ class RecordingWindow(LogWindow):
             voice = chosen_voice(
                 choice, settings, on_wait=lambda seconds: post(self, self._on_wait, seconds)
             )
-            seconds = record(
+            saved = record(
                 lines,
                 voice,
                 self.path,
@@ -68,15 +68,22 @@ class RecordingWindow(LogWindow):
             diagnostics.failure("audio", "not saved", error)
             post(self, self._on_end, tr("common-stopped", error=error))
             return
-        post(self, self._on_end, self._result(seconds))
+        post(self, self._on_end, self._result(saved))
 
-    def _result(self, seconds: float | None) -> str:
-        if seconds is None:
+    def _result(self, saved: Saved | None) -> str:
+        if not saved:
             return tr("speech-stopped-no-completed-audio")
-        length = duration(seconds)
+        length, path = duration(saved.seconds), saved.path
+        if saved.problem:
+            stopped = tr("common-stopped", error=saved.problem)
+            return f"{stopped}\n{tr('speech-saved-until-there', length=length, path=path)}"
         if self._stopped.is_set():
-            return tr("speech-stopped-saved-completed-audio", length=length, path=self.path)
-        return tr("speech-finished-saved-audio", length=length, path=self.path)
+            said = tr("speech-stopped-saved-completed-audio", length=length, path=path)
+        else:
+            said = tr("speech-finished-saved-audio", length=length, path=path)
+        if path != self.path:
+            said += "\n" + tr("speech-other-name", name=self.path.name)
+        return said
 
     # In the window.
 

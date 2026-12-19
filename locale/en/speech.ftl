@@ -20,6 +20,8 @@ speech-saving-as-audio-percent = Saving { $title } as audio - { $percent } perce
 speech-stopped-no-completed-audio = Stopped. No completed audio was saved.
 speech-stopped-saved-completed-audio =
     Stopped. Saved about { $length } of completed audio to { $path }
+speech-saved-until-there = What was finished is saved: about { $length } of audio in { $path }
+speech-other-name = It has another name, because { $name } is open in another program.
 speech-finished-saved-audio = Finished. Saved about { $length } of audio to { $path }
 speech-save-audio-parts-have =
     Save the audio parts that have finished in their original order?
