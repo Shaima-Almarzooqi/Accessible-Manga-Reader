@@ -14,7 +14,6 @@ allowed-confusables = ["’", "–", "，"]
 "core/ask.py" = ["E402", "UP031"]
 "core/diagnostics.py" = ["BLE001", "PTH", "UP031"]
 "core/export.py" = ["BLE001", "E501", "PTH", "SIM105", "UP022", "UP031"]
-"core/extract.py" = ["B904", "PTH", "UP031"]
 "core/html_export.py" = ["UP031"]
 "core/install.py" = ["PTH", "UP031"]
 "core/kokoro.py" = ["B904", "BLE001", "E501", "PTH", "RUF001", "SIM105", "UP031"]
@@ -29,7 +28,6 @@ allowed-confusables = ["’", "–", "，"]
 "tests/test_ask.py" = ["PTH", "UP031"]
 "tests/test_diagnostics.py" = ["B017", "PTH", "UP031"]
 "tests/test_export.py" = ["PTH", "SIM115", "UP031"]
-"tests/test_extract.py" = ["PTH", "RUF015", "UP031"]
 "tests/test_install.py" = ["PTH", "RUF012"]
 "tests/test_keys.py" = ["RUF015"]
 "tests/test_kokoro.py" = ["PTH", "SIM115", "UP031"]
@@ -47,7 +45,6 @@ module = [
     "core.ask",
     "core.diagnostics",
     "core.export",
-    "core.extract",
     "core.html_export",
     "core.install",
     "core.kokoro",
@@ -61,7 +58,6 @@ module = [
     "tests.test_ask",
     "tests.test_diagnostics",
     "tests.test_export",
-    "tests.test_extract",
     "tests.test_html_export",
     "tests.test_install",
     "tests.test_jobs",
@@ -80,7 +76,7 @@ disallow_untyped_calls = false
 
 # These come without types.
 [[tool.mypy.overrides]]
-module = ["win32ctypes.*", "rustfluent", "fluent.*"]
+module = ["win32ctypes.*", "rustfluent", "fluent.*", "pypdfium2"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

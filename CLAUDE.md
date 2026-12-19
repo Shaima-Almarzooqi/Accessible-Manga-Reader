@@ -46,6 +46,9 @@ there, and `self_test.py` checks the packaged app from the inside.
     core/prompts/     build a request, read an answer, repair labels
     core/reading/     run: one run over a book; batches; bank and pictures: its people
     core/series/      the character bank: titles, store, people, notes
+    core/library/     the books: book (one, with its file), shelves (the list), status, ranges. Everybody who has
+                      a book open has the same Book
+    core/importing/   sources, images (the pages in them), copying (all or none), importing
     core/book_view.py the text of a book and the way through it: whole, by page, by panel
     data/             services, models and languages in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
@@ -86,9 +89,8 @@ when it is done, and a new one never joins it.
 
 Steps, each with its checks green, documents true and a push:
 
-9. Speech, export, import, library and update, a package each, with the windows that belong to them: those three
-   in `gui/` that are still an exception in `pyproject.toml`. Objects that hold each other, no mixins. In the
-   library one `Book` per folder, shared by all who use it: see the defect about copies.
+9. Speech, export and update, a package each, with the windows that belong to them: those three in `gui/` that
+   are still an exception in `pyproject.toml`. Objects that hold each other, no mixins.
 10. The defects and improvements below.
 
 ### Defects
@@ -102,11 +104,7 @@ Each in the step that touches its part, or in step 10.
 - The rules for balloons name a `<THINKING>` form that the story prompt and the question prompt do not
   explain. Expected failure in `tests/test_prompt_build.py`.
 - The western prompt says such comics are mostly in colour.
-- An import is not all or nothing: one that fails leaves a book without pages or with only the first ones, and
-  trying again says it is already there. A folder without images becomes a book too, and an error without words
-  counts as success. A book whose images were removed must keep its text when importing it again fails.
 - Pages are shrunk to 1568 px and saved as JPEG again. A webtoon strip of 800 x 12000 becomes unreadable.
-- A transparent page turns black, its lettering too.
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
   `rmtree` in `core/export.py` ignores that.
 - Only Gemini has a cap on reasoning; elsewhere a model can spend everything on it and answer nothing.
@@ -114,12 +112,7 @@ Each in the step that touches its part, or in step 10.
 - An update is installed with administrator rights after a check of its size only. Check GitHub's SHA-256.
 - The updater looks at upstream, so a build of this fork would replace itself with upstream's.
 - Dependencies have no upper versions, so two builds of one commit can differ.
-- Pages that are read again are forgotten first. When the run then fails, on a used up key for one, the old text
-  is gone as well. Keep it with the book until the new text is there.
-- Several windows and a run each hold a copy of a book, and saving writes all of it. So a book that is renamed
-  or moved while it is read gets its old title and place back.
 - A picture that is taken out of a character bank stays on disk.
-- Pages added to a book of images in the reader are shrunk by the defaults, not by the settings.
 - NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
   scripts are loaded for the library list, and one edit field holds a whole book.
 - Not in `locale/` yet: the character of voices, Kokoro's languages, the names of services and languages.

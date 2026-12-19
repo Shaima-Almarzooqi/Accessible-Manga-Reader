@@ -1,6 +1,6 @@
 wxpython>=4.2
 requests>=2.31
-pillow>=10.0
+pillow>=10.1
 
 # The sentences in locale/, in the format of Project Fluent. This one is ready in
 # 0.01 s; Mozilla's own for Python takes 0.5 s, which would triple the start.

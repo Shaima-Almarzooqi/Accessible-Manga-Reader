@@ -36,6 +36,12 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - When pages were read again, the reader stays at the same line.
 - An emoji in the text no longer shifts the pages after it.
 - A story that is read again as a whole stays a story.
+- Pages that are read again keep their old text until the new one is there, also when the run fails.
+- An import that fails leaves nothing behind, and can be tried again. A folder without images is no book.
+- A transparent page gets a white background instead of a black one.
+- A book that is renamed while it is read keeps its new name.
+- A reader of a book that was deleted can be closed.
+- A book whose file cannot be read is left out of the list and left alone, instead of saved as an empty one.
 - Without an API key, reading pages again from the reader no longer wipes them.
 - When a book is done, Enter presses the button you are on instead of always opening the reader.
 - What you type while waiting for an answer to a question stays, and copying an answer says so.

@@ -1,0 +1,74 @@
+"""Copying pages into the folder of a book: all of them, or none."""
+
+import shutil
+from collections.abc import Callable, Mapping
+from pathlib import Path
+from typing import Any
+
+from PIL import Image
+
+from core.texts import tr
+
+from .images import pages_of
+
+# Called with how many pages are done, and how many there are.
+OnProgress = Callable[[int, int], None]
+
+
+class NoPagesError(ValueError):
+    def __init__(self) -> None:
+        super().__init__(tr("import-no-pages"))
+
+
+def copy_pages(
+    files: str | list[str],
+    target: Path,
+    settings: Mapping[str, Any],
+    on_progress: OnProgress | None = None,
+    first: int = 1,
+) -> int:
+    """Put the images in a folder as 0001.jpg and on. Returns how many.
+
+    They are made beside it and moved when all are there. With the first half of a book it
+    would look complete, and importing it again would say that it is there already.
+    """
+    longest = settings["image_max_dimension"]
+    beside = target.with_name(target.name + ".new")
+    shutil.rmtree(beside, ignore_errors=True)
+    beside.mkdir(parents=True)
+    count = 0
+    try:
+        for count, (total, image) in enumerate(pages_of(files, longest), start=1):
+            page = _smaller(_on_white(image), longest)
+            file = beside / f"{first + count - 1:04d}.jpg"
+            page.save(file, "JPEG", quality=settings["image_jpeg_quality"])
+            if on_progress:
+                on_progress(count, total)
+        if not count:
+            raise NoPagesError
+        target.mkdir(exist_ok=True)
+        for file in beside.iterdir():
+            file.replace(target / file.name)
+    finally:
+        shutil.rmtree(beside, ignore_errors=True)
+    return count
+
+
+def _on_white(image: Image.Image) -> Image.Image:
+    """A JPEG cannot be transparent. Without paper under it a page turns black, and so do the
+    black letters on it."""
+    if not image.has_transparency_data:
+        return image if image.mode in ("RGB", "L") else image.convert("RGB")
+    drawn = image.convert("RGBA")
+    paper = Image.new("RGB", image.size, "white")
+    paper.paste(drawn, mask=drawn)
+    return paper
+
+
+def _smaller(image: Image.Image, longest: int) -> Image.Image:
+    """The longest side fits what a model looks at. More only costs more."""
+    scale = longest / max(image.size)
+    if scale >= 1:
+        return image
+    width, height = (max(1, round(side * scale)) for side in image.size)
+    return image.resize((width, height), Image.Resampling.LANCZOS)

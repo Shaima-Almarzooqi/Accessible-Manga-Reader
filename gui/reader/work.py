@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING
 
 import wx
 
-from core import diagnostics, extract, html_export
+from core import diagnostics, html_export
+from core.importing import add_images
 from core.texts import tr
 from gui import busy
 from gui.ask_dialog import AskDialog
@@ -73,14 +74,11 @@ class Work:
         title = tr("reader-import-more-pages-title")
         first = self.book.page_count + 1
         try:
-            added = extract.append_image_files(paths, str(self.book.workspace))
+            added = add_images(self.book, paths, self.settings)
         except Exception as error:  # noqa: BLE001 an image can be broken in many ways
             diagnostics.failure("library", "pages not added", error)
             complain(self.window, tr("reader-those-images-could-not", error=error), title)
             return
-        # Not book.source: the folder of the book is named after it.
-        self.book.detect_page_count()
-        self.book.save()
         last = self.book.page_count
         question = tr("reader-pages-added", added=added, first_new=first, page_count=last)
         if ask(self.window, question, title):

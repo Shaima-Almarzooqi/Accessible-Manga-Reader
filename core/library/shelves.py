@@ -13,7 +13,10 @@ from .book import Book
 _in_use: WeakValueDictionary[Path, Book] = WeakValueDictionary()
 
 
-def _open(folder: Path) -> Book:
+def book_in(folder: Path) -> Book | None:
+    """The book of this folder, or None. Raises OSError or ValueError when it cannot be read."""
+    if not (folder / "book.json").exists():
+        return None
     book = _in_use.get(folder)
     if book is None:
         book = _in_use[folder] = Book.load(folder)
@@ -28,7 +31,8 @@ def list_books() -> list[Book]:
     books = []
     for path in config.books_dir().glob("*/book.json"):
         try:
-            books.append(_open(path.parent))
+            if book := book_in(path.parent):
+                books.append(book)
         except (OSError, ValueError) as error:
             diagnostics.failure("library", "book not read", error, folder=path.parent.name)
     return sorted(books, key=lambda book: (book.position, book.title.lower()))
@@ -59,16 +63,15 @@ def create_book(folder: str, title: str, source: str, kind: str = "book") -> Boo
     In a library that was put in order it goes to the end. At the front it would push aside
     what the reader placed there.
     """
-    book = Book(config.books_dir() / folder)
-    if book.path.exists():
-        return _open(book.workspace)
+    workspace = config.books_dir() / folder
+    if there := book_in(workspace):
+        return there
     last = max((other.position for other in list_books()), default=0)
-    book.title, book.source, book.source_kind = title, source, kind
-    book.position = last + 1 if last else 0
-    book.workspace.mkdir(exist_ok=True)
+    book = Book(workspace, title, source, kind, position=last + 1 if last else 0)
+    workspace.mkdir(exist_ok=True)
     book.set_finished(False)  # the mark of an older book, if deleting that left something
     book.save()
-    _in_use[book.workspace] = book
+    _in_use[workspace] = book
     diagnostics.write(
         "library", "book created", title=title, kind=kind, folder=folder, position=book.position
     )

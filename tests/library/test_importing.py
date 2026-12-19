@@ -9,8 +9,10 @@ import pytest
 import wx
 from PIL import Image
 
+from core import config
 from gui import reading_options
-from gui.library.importing import Result, archive, folder, loose_images, summary
+from gui.library import importing
+from gui.library.importing import Result, summary
 from tests.conftest import Keep, Questions, answers_with, books_on_disk, choose
 
 from .conftest import OpenApp, only_book, titles
@@ -161,32 +163,51 @@ def test_the_counts_come_first_and_only_failures_are_named(
     assert summary(results).split("\n") == said
 
 
-@pytest.mark.parametrize(
-    ("path", "title", "kind"),
-    [
-        ("C:/manga/Volume 3.cbz", "Volume 3", "book"),
-        ("C:/manga/Ch1.CBZ", "Ch1", "book"),
-        ("C:/manga/Vol. 1.zip", "Vol. 1", "book"),
-        ("C:/manga/Ch1.PDF", "Ch1", "pdf"),
-    ],
-)
-def test_an_archive_is_named_after_its_file(path: str, title: str, kind: str) -> None:
-    assert archive(path) == (path, title, kind)
+@pytest.mark.usefixtures("at_once")
+def test_a_failed_import_leaves_nothing_and_can_be_tried_again(
+    open_app: OpenApp,
+    questions: Questions,
+    make_folder: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Half a book stayed in the library, and the next try said that it was there already."""
+    folder = make_folder("Harbour Lights", pages=3)
+    (Path(folder) / "1.png").write_bytes(b"not an image")
+    answers_with(monkeypatch, "DirDialog", wx.ID_OK, GetPaths=[folder])
+    frame = open_app()
+    choose(frame, "Import folder of images...")
+    assert questions.asked[0].startswith("Import failed: cannot identify image file")
+    assert (titles(), list(config.books_dir().iterdir())) == ([], [])
+    Image.new("RGB", (60, 90), "white").save(Path(folder) / "1.png")
+    choose(frame, "Import folder of images...")
+    assert questions.asked[1].startswith("Imported 3 pages.")
+    assert titles() == ["Harbour Lights"]
 
 
-@pytest.mark.parametrize(
-    ("path", "title"),
-    [
-        ("C:/manga/Chapter 12", "Chapter 12"),
-        ("C:/manga/Chapter 12/", "Chapter 12"),
-        ("D:/", "Folder"),
-    ],
-)
-def test_a_folder_gives_its_own_name(path: str, title: str) -> None:
-    assert folder(path) == (path, title, "folder")
+@pytest.mark.usefixtures("at_once")
+def test_a_folder_without_images_is_no_book(
+    open_app: OpenApp,
+    questions: Questions,
+    make_folder: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    answers_with(monkeypatch, "DirDialog", wx.ID_OK, GetPaths=[make_folder("Empty", pages=0)])
+    choose(open_app(), "Import folder of images...")
+    assert questions.asked == ["Import failed: There are no images in it that this app can read."]
+    assert titles() == []
 
 
-def test_loose_images_are_the_same_book_in_any_order() -> None:
-    one, other = (loose_images([f"C:/Pages/{n}.png" for n in order]) for order in ("12", "21"))
-    assert one.title == "Pages"
-    assert one.name == other.name == "C:/Pages/1.png|C:/Pages/2.png"
+@pytest.mark.usefixtures("at_once")
+def test_an_error_without_words_is_an_error_too(
+    open_app: OpenApp,
+    questions: Questions,
+    make_folder: Callable[..., str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def fail(*_anything: Any) -> None:
+        raise MemoryError
+
+    monkeypatch.setattr(importing, "import_book", fail)
+    answers_with(monkeypatch, "DirDialog", wx.ID_OK, GetPaths=[make_folder("Big")])
+    choose(open_app(), "Import folder of images...")
+    assert questions.asked == ["Import failed: MemoryError"]
