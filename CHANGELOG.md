@@ -17,6 +17,9 @@ Work in the fork aradix85/Accessible-Manga-Reader.
   Claude and Kimi; Settings turns it off.
 - The list of models says what each is good for, and Fireworks and Together offer those that were tried there.
 
+- From a command prompt: `amr "The Comic.cbz" "The Comic.txt"` turns a comic into a text, web page, e-book, Word file,
+  PDF or MP3 without opening the app.
+
 ### Changed
 
 - The story style reads like a novel. Picture and words come together in one telling, with the mood of the drawings,
@@ -54,6 +57,9 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - A build looks for updates in the project where it was made.
 - The log keeps every API key out. Those of Fireworks, Together and Nebius could end up in it.
 - The answers to your questions about a page are read in the voice of their language, not always in English.
+- A strip to scroll through goes in pieces to every model, and a model that takes few images gets no more than that.
+- The library is read from disk once, and not again at every return to it. With 200 large books the app, and the screen
+  reader with it, stood still for over a tenth of a second each time, or longer on a slow disk.
 - The length of a recording is guessed well for Chinese, Japanese and Korean too.
 - The web page in the reader is read in the voice of the book's language, not always in English. Files of a comic that
   is kept in its own language no longer say that they are English.

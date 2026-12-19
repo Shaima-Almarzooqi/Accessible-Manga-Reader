@@ -3,6 +3,7 @@ __pycache__/
 build/
 dist/
 *.spec
+!app.spec
 .venv/
 venv/
 settings.json

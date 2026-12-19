@@ -10,7 +10,7 @@ allowed-confusables = ["’", "–", "，", "！", "？"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["core", "gui", "quality", "main.py", "check.py", "self_test.py", "tests"]
+files = ["core", "gui", "quality", "main.py", "command_line.py", "check.py", "self_test.py", "tests"]
 # Some functions of wxPython have no types.
 untyped_calls_exclude = ["wx"]
 

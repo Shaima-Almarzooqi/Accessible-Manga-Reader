@@ -20,6 +20,8 @@ The app is not code-signed. If SmartScreen warns, select **More info**, then **R
 
 Press F1 for the manual: every setting and key, the character bank, export to EPUB, Word, PDF and MP3, and what to do when something fails.
 
+The same from a command prompt, without the windows: `amr "The Comic.cbz" "The Comic.txt"`. `amr --help` says what else it can do.
+
 ## API keys
 
 A key you enter is kept in the Windows Credential Manager and sent only to its service. Without one, the app reads an environment variable: `GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`, `FIREWORKS_API_KEY`, `TOGETHER_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, or `CUSTOM_API_KEY` for any other address.

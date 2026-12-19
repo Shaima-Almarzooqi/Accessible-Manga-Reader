@@ -5,10 +5,9 @@ from collections.abc import Callable
 import wx
 
 from core.app_settings import Settings
-from core.languages import ORIGINAL
 from core.library import Book
 from core.services import catalog
-from core.speech import Choice, gemini, kokoro
+from core.speech import Choice, gemini, kokoro, last_choice, unspoken
 from core.texts import tr
 from gui.fields import OneOf, labelled
 
@@ -35,21 +34,18 @@ class VoiceChoice:
             majorDimension=1,
             style=wx.RA_SPECIFY_COLS,
         )
-        self._engine.SetSelection(list(ENGINES).index(settings["tts_engine"]))
+        last = last_choice(book, settings)
+        self._engine.SetSelection(list(ENGINES).index(last.engine))
         self._engine.Bind(wx.EVT_RADIOBOX, self._on_choice)
         sizer.Add(self._engine, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 10)
         self._explain(panel, sizer)
         labels = {code: language.label for code, language in kokoro.LANGUAGES.items()}
-        name = book.output_language or settings["output_language"]
-        of_the_book = kokoro.language_for(name)
-        language = of_the_book or settings["kokoro_language"]
-        # Of a comic that keeps its own language, nobody knows which that is.
-        self._unspoken = "" if of_the_book or name == ORIGINAL else name
+        self._unspoken = unspoken(book, settings)
         self._language = labelled(
             panel,
             sizer,
             tr("audio-language"),
-            lambda parent: OneOf(parent, labels, language),
+            lambda parent: OneOf(parent, labels, last.language),
         )
         self._language.Bind(wx.EVT_CHOICE, self._on_choice)
         # A list, because a screen reader says each voice as the arrows reach it.

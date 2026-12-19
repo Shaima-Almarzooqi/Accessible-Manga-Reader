@@ -52,9 +52,9 @@ def mistakes(language: Path) -> list[str]:
 
 
 def code() -> Iterator[ast.AST]:
-    for folder in ("core", "gui"):
-        for file in (ROOT / folder).rglob("*.py"):
-            yield from ast.walk(ast.parse(file.read_text(encoding="utf-8")))
+    folders = [(ROOT / folder).rglob("*.py") for folder in ("core", "gui")]
+    for file in [*folders[0], *folders[1], ROOT / "command_line.py"]:
+        yield from ast.walk(ast.parse(file.read_text(encoding="utf-8")))
 
 
 def test_every_sentence_the_code_asks_for_is_there_with_its_values() -> None:

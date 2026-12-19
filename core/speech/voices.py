@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from core.app_settings import Settings
+from core.languages import ORIGINAL
+from core.library import Book
 from core.texts import tr
 
 from .audio import Sound
@@ -57,6 +59,32 @@ class Choice:
         else:
             settings["kokoro_language"] = self.language
             settings["kokoro_voice_by_language"][self.language] = self.voice
+
+
+def last_choice(book: Book, settings: Mapping[str, Any]) -> Choice:
+    """What to begin with for this book: as the last one was read, in its own language."""
+    from .kokoro import DEFAULT, LANGUAGES, language_for
+
+    kokoro, last = settings["tts_engine"] == "kokoro", settings["kokoro_language"]
+    read_in = language_for(book.output_language or settings["output_language"])
+    language = read_in or (last if last in LANGUAGES else DEFAULT)
+    chosen = settings["kokoro_voice_by_language"].get(language, LANGUAGES[language].voice)
+    return Choice(
+        engine=settings["tts_engine"],
+        language=language,
+        voice=chosen if kokoro else settings["tts_voice"],
+        model=settings["tts_model"],
+        page_numbers=settings["say_page_numbers"],
+    )
+
+
+def unspoken(book: Book, settings: Mapping[str, Any]) -> str:
+    """The language of a book that Kokoro does not speak. Empty when it does, and for a comic
+    that keeps its own language: nobody knows which that is."""
+    from .kokoro import language_for
+
+    name = str(book.output_language or settings["output_language"])
+    return "" if name == ORIGINAL or language_for(name) else name
 
 
 def chosen_voice(

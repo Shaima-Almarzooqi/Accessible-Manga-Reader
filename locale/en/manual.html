@@ -337,13 +337,34 @@ text, and Ctrl+Shift+E exports HTML.</p>
 <h3>Audio export</h3>
 <p>MP3 export supports Gemini 3.8 Flash TTS, Gemini 3.8 Flash-Lite TTS,
 and offline Kokoro voices. Gemini uses the configured Gemini API keys.
-Kokoro runs on the computer and requires a one-time model and voice
-download.</p>
+Kokoro runs on the computer, needs no key and no internet after a one-time
+model and voice download of about 196 MB, and speaks English, Mandarin
+Chinese, Spanish, French, Hindi, Italian and Brazilian Portuguese. On a
+current laptop it records some three times as fast as you listen. For other
+languages, such as Arabic, Dutch or Japanese, choose Gemini.</p>
 <p>Audio does not announce page numbers by default. Select Say the page
 number before each page in the audio window to include them.</p>
 <p>The progress window reports the percentage read and an estimated time
 remaining. A cancelled export can save the completed audio or discard
 it. Closing the app ends an export without saving it, after a question.</p>
+
+<h2>From a command prompt</h2>
+<p>In the folder of the app, beside it, is amr.exe. It turns a comic into a
+file with one command, in PowerShell or the command prompt:</p>
+<pre>amr "The Comic.cbz" "The Comic.txt"</pre>
+<p>In PowerShell write .\amr, or &amp; and the whole path between quotation
+marks. The installer puts the app in Program Files, in the folder
+Accessible Manga Reader.</p>
+<p>The ending of the file says what it becomes: txt, html, epub, docx, pdf or
+mp3. You can name several files after each other. Without one, the comic is
+only read and put in the library.</p>
+<p>The command uses the settings, keys and library of the app. Options change
+something for this time only: --style story, --language Dutch, --type western,
+--pages 1-10, --service and --model. amr --help lists them all. Sound is made
+in the voice you used last in the app.</p>
+<p>It prints how far it is. Ctrl+C stops it, and the same command goes on from
+there later. It does not work while the app itself is open, because both
+would change the same books.</p>
 
 <h2>Settings</h2>
 
@@ -390,6 +411,9 @@ options. See Step 4.</p>
 The instructions in the Reading options of a book go before them. A change in
 instructions or verbosity is for pages processed afterwards; use Reprocess
 pages to replace existing text.</p>
+<p>Names that you give in the instructions are used from the first page. To
+hear a name only when the story gives it, write that too: the person is then
+called by how they look until that moment.</p>
 
 <h3>Output language</h3>
 <p>Select a listed language or enter another language. All script content uses

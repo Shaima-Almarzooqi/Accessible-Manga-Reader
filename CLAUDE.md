@@ -11,14 +11,14 @@ This fork refactors the code and offers the result to the original project, `ups
     python -m venv .venv
     .venv\Scripts\python -m pip install -r requirements-dev.txt
     .venv\Scripts\python main.py
+    .venv\Scripts\python command_line.py "a comic.cbz" "a comic.txt"
     .venv\Scripts\python check.py                layout, lint, types and tests
     .venv\Scripts\python -m tests.test_golden    write the golden files again
 
 Books and settings are in `%APPDATA%\<APP_NAME>`, API keys in the Credential Manager under `APP_NAME`. Change
-both before an experiment. `constraints.txt` says exactly which version of everything goes into a build.
-`.github/workflows` builds with PyInstaller; a new folder needs `--add-data`
-there, and `self_test.py` checks the packaged app from the inside. A build writes in `data/project.txt` which project
-it looks to for updates.
+both before an experiment. `constraints.txt` says exactly which version of everything goes into a build, and `app.spec`
+what is packaged: a new folder has to be named there. `self_test.py` checks the packaged app from the inside. A build
+writes in `data/project.txt` which project it looks to for updates.
 
 ## Rules
 
@@ -39,6 +39,7 @@ it looks to for updates.
 
 ## Where things are
 
+    main.py                the app with its windows; command_line.py: without them, packaged as amr.exe
     core/config.py         who the app is, where its files are
     core/app_settings.py   what the reader chose: a TypedDict with its defaults
     core/key_store.py      API keys
@@ -62,7 +63,7 @@ it looks to for updates.
     core/updating/    releases: what is on GitHub; copies: which kind of copy this is; download; applying
     core/book_view.py the text of a book and the way through it: whole, by page, by panel
     core/ask.py       a question about a page; core/conversation.py: those with their answers, as a web page
-    core/jobs.py      which book is being read; core/diagnostics.py: the log
+    core/jobs.py      which book is being read; core/running.py: whether the app is open; core/diagnostics.py: the log
     data/             services, models, voices and languages in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
     gui/library/      the main window: window (list and keys), menus (every command once), importing,
@@ -111,21 +112,12 @@ push.
 
 ### Defects
 
-- In panel style a request knows nothing of the page before, so a scene loses who was talking.
-  `_ending_before`, `core/reading/run.py`.
-- The model that mixes people up also picks their reference picture, and the first one is never replaced.
-- The prompt has the model use the reader's names before the story reveals them: a spoiler.
-- The western prompt says such comics are mostly in colour.
-- A webtoon strip goes to a model in pieces, but whole to a service that takes few images, which shrinks it to a
-  thread. Not tried on a real one.
 - OpenAI was never tried, for want of credit: not how many images it takes (`pictures` in `data/services.toml`), nor
   how well it reads. OpenRouter still starts with a free model that was not tried either.
 - What Google allows a day without payment is left to readers to find out: all tests were paid. Sites report 20
   requests a day for Gemini 4 Hydrogen, the default; Google names no number.
 - Google's terms let only paid use into an app that is offered to people in the EEA, Switzerland or the UK. Here every
   reader brings a key of their own; whether that rule means them is not clear.
-- NVDA freezes for a moment when the app opens or returns, says a user. Not reproduced. Suspects: all
-  scripts are loaded for the library list, and one edit field holds a whole book.
 
 ### Improvements
 
@@ -137,7 +129,7 @@ the page as a whole, and never a word about panels, balloons or pictures.
 
 1. A cast list per book: looks first, a name once the story gives it, no plot.
 2. Check a script in panel style too, as a story is: mostly who speaks.
-3. The short prompt for panels, 135 words instead of 3,034, after its spoiler is gone.
+3. The short prompt for panels, 135 words instead of 3,034.
 4. Test in Settings whether a model can see, and say when it was never tried on a story. Together does not say it: of
    the 24 it lists, 4 are blind.
 5. Prompt caching, batch requests, and what a book cost.

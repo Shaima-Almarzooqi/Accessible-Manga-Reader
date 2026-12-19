@@ -38,26 +38,11 @@ jobs:
         shell: pwsh
         run: Set-Content data/project.txt "${{ github.repository }}"
 
-      # Build the folder version used by both the ZIP and the installer.
-      # --noupx: never UPX-compress. UPX slows startup and is a strong
-      #          antivirus red flag.
-      # --exclude-module tkinter: the app is wxPython only and never
-      #          imports tkinter; PyInstaller would otherwise bundle it as
-      #          dead weight. The interface is unaffected.
+      # The folder version, which the ZIP and the installer are made of.
       - name: Build folder version
-        run: >
-          pyinstaller --onedir --windowed --clean --noupx
-          --exclude-module tkinter
-          --icon assets/AccessibleMangaReader.ico
-          --add-data "assets/AccessibleMangaReader.ico;assets"
-          --add-data "data;data"
-          --add-data "locale;locale"
-          --collect-all espeakng_loader
-          --collect-all kokoro_onnx
-          --collect-data language_tags
-          --distpath dist-folder --workpath build-folder
-          --name AccessibleMangaReader-${{ matrix.arch }}
-          main.py
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: pyinstaller app.spec --distpath dist-folder --workpath build-folder
 
       # Tests on the source cannot show that PyInstaller left out a library or
       # a data file; the packaged app looks for itself. See self_test.py.
@@ -72,6 +57,8 @@ jobs:
             throw "The packaged app failed its own test with exit code $($process.ExitCode)."
           }
           Remove-Item self-test.json -Force
+          & "dist-folder/$name/amr.exe" --help
+          if ($LASTEXITCODE -ne 0) { throw "amr.exe does not start." }
 
       # The folder version is kept and used on its own, often long
       # after any link to the project. The GPL asks that the licence

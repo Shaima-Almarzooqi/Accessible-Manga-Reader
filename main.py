@@ -20,9 +20,11 @@ def main() -> int:
 
     import wx
 
+    from core import running
     from gui import mistakes
     from gui.library import MainFrame
 
+    running.say_so()
     sys.excepthook = mistakes.tell
     app = wx.App()
     frame = MainFrame()
