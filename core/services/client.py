@@ -197,6 +197,12 @@ class ServiceClient(ABC):
                 tr("service-rejected-api-key-check", name=self.name, explanation=explanation),
                 key_exhausted=True,
             )
+        if status == 402:
+            theirs = tr("service-explanation", name=self.name, explanation=explanation)
+            return ApiError(
+                tr("service-your-account-has-no", name=self.name, advice="", theirs=theirs),
+                key_exhausted=True,
+            )
         if status == 404:
             return ApiError(tr("service-does-not-have-model", name=self.name, model=self.model))
         if status == 400:

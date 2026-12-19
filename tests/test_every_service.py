@@ -108,6 +108,16 @@ def test_a_script_that_was_cut_off_is_never_taken_for_a_whole_one(
 
 
 @every_service
+def test_a_key_without_credit_makes_way_for_another(
+    internet: Internet, service: str, name: str, protocol: str
+) -> None:
+    internet.answers = [refusal(402, "Your prepayment credits are depleted.")]
+    error = failure(service)
+    assert str(error).startswith(f"Your {name} account has no API credit")
+    assert error.key_exhausted
+
+
+@every_service
 def test_a_model_that_spent_everything_on_thinking_is_not_asked_again(
     internet: Internet, service: str, name: str, protocol: str
 ) -> None:
