@@ -4,6 +4,8 @@ import json
 import re
 from typing import Any
 
+from core import data
+
 from .labels import FALLBACK, apply_labels, clean_character_notes, labels_from_notes
 
 _PAGE = re.compile(r"^===\s*PAGE\s+(\d+)\s*===\s*$", re.MULTILINE)
@@ -12,13 +14,17 @@ _NOTES = re.compile(r"^===\s*CHARACTER NOTES\s*===\s*$", re.MULTILINE)
 _PANEL = re.compile(r"^Panel\s+\d+\s*(?:\(([^)\n]*)\))?\s*:\s*", re.MULTILINE)
 
 # After a sentence, who says or thinks something: Ann: "..." or Ann (thinking): ... A word in
-# a name has no full stop after it, but for a title or an initial in front.
+# a name has no full stop after it, but for a title or an initial. The same tells that nothing
+# ends there: "Mr. Smith" is one name.
+_TITLE = rf"(?:(?:[^\W\d_]|{'|'.join(data.load('titles')['titles'])})\.)+"
+_WORD = rf"(?:{_TITLE}|[^\s:\"“]*[^\s:\"“.!?…])"
 _SOMEBODY = re.compile(
-    r"(?<=[.!?…\"”»」)])[ \t]+"
-    r"((?:(?:[^\W\d_]{1,4}\.)+ ){0,2}"
-    r"(?=[^\W\d_])(?:[^\s:\"“]*[^\s:\"“.!?…] ){0,5}?[^\s:\"“]+"
-    r"(?: \([^)\n]{1,30}\):|:(?= ?[\"“«「])))"
+    r"(?P<before>\S{0,20}[.!?…\"”»」)])[ \t]+"
+    rf"(?P<who>(?=[^\W\d_])(?:{_WORD} ){{0,5}}?[^\s:\"“]+"
+    r"(?: \([^)\n]{1,30}\):|:(?= ?[\"“«「])))",
+    re.IGNORECASE,
 )
+_ONLY_A_TITLE = re.compile(_TITLE, re.IGNORECASE)
 
 _JSON = json.JSONDecoder()
 
@@ -67,7 +73,13 @@ def _a_line_each(script: str) -> str:
     lines = [line for line in script.splitlines() if line.strip()]
     if not all(_PANEL.match(line) for line in lines):
         return script
-    return _SOMEBODY.sub(r"\n\1", script)
+
+    def apart(found: re.Match[str]) -> str:
+        if _ONLY_A_TITLE.fullmatch(found["before"]):
+            return found[0]
+        return f"{found['before']}\n{found['who']}"
+
+    return _SOMEBODY.sub(apart, script)
 
 
 def read_list(answer: str) -> list[Any] | None:

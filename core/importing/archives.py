@@ -6,10 +6,10 @@ import posixpath
 import re
 import tempfile
 import zipfile
-from collections.abc import Iterable, Iterator
+from collections.abc import Container, Iterable, Iterator
 from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote
 from xml.etree import ElementTree
 
 from PIL import Image
@@ -68,25 +68,31 @@ def from_epub(path: Path) -> Iterator[Page]:
 
 def _in_reading_order(archive: zipfile.ZipFile) -> list[str]:
     """The images on the pages of the book, each once: a cover can be there twice. A page can
-    also be nothing but an image."""
+    also be nothing but an image. Raises ValueError for a page of which no image is there."""
     container = ElementTree.fromstring(archive.read("META-INF/container.xml"))
     package = container.findall(".//{*}rootfile")[0].get("full-path", "")
     book = ElementTree.fromstring(archive.read(package))
     files = {item.get("id"): item.get("href", "") for item in book.findall(".//{*}item")}
+    there = set(archive.namelist())
     images: dict[str, None] = {}
+    missing: list[str] = []
     for entry in book.findall(".//{*}itemref"):
-        page = _beside(package, files[entry.get("idref")])
-        if _is_image(page):
-            images[page] = None
-            continue
-        found = _Images()
-        found.feed(archive.read(page).decode("utf-8", errors="replace"))
-        for link in found.links:
-            images[_beside(page, link)] = None
-    wanted = list(filter(_is_image, images))
-    if missing := set(wanted) - set(archive.namelist()):
-        raise UnpackError(", ".join(sorted(missing)))
-    return wanted
+        page = _beside(package, files[entry.get("idref")], there)
+        links = [page] if _is_image(page) else _links_on(page, archive, there)
+        found = [link for link in links if link in there and _is_image(link)]
+        images |= dict.fromkeys(found)
+        if links and not found:
+            missing.append(links[0])
+    if missing:
+        raise ValueError(tr("import-pages-missing", count=len(missing), name=missing[0]))
+    return list(images)
+
+
+def _links_on(page: str, archive: zipfile.ZipFile, there: Container[str]) -> list[str]:
+    """What the images on a page refer to in the archive."""
+    found = _Images()
+    found.feed(archive.read(page).decode("utf-8", errors="replace"))
+    return [_beside(page, link, there) for link in found.links]
 
 
 class _Images(HTMLParser):
@@ -97,17 +103,31 @@ class _Images(HTMLParser):
         self.links: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        if tag.rpartition(":")[2] not in ("img", "image"):  # svg:image
-            return
-        for name, value in attrs:
-            if name in ("src", "href", "xlink:href") and value:
-                link = urlsplit(value)
-                if not link.scheme:
-                    self.links.append(link.path)
+        if _bare(tag) in ("img", "image"):
+            links = [(value or "").strip() for name, value in attrs if _bare(name) in _LINKS]
+            self.links += [link for link in links if link and not _ELSEWHERE.match(link)]
 
 
-def _beside(file: str, link: str) -> str:
-    return posixpath.normpath(posixpath.join(posixpath.dirname(file), unquote(link)))
+_LINKS = ("src", "href")
+# On the internet, in the link itself, or on the same page.
+_ELSEWHERE = re.compile(r"[a-z]{2,}:|//|#", re.IGNORECASE)
+
+
+def _bare(name: str) -> str:
+    """Without what stands before a colon, as in svg:image and xlink:href."""
+    return name.rpartition(":")[2]
+
+
+def _beside(file: str, link: str, there: Container[str]) -> str:
+    """The name in the archive that a link in a file means. One with # or ? should be written in
+    another way, but often is not: "No #1.png"."""
+
+    def name(link: str) -> str:
+        path = unquote(link.replace("\\", "/"))
+        return posixpath.normpath(posixpath.join(posixpath.dirname(file), path))
+
+    whole = name(link)
+    return whole if whole in there else name(re.split("[#?]", link, maxsplit=1)[0])
 
 
 # RAR, 7z and whatever else. Windows 10 and 11 have libarchive, the library behind tar.exe. That

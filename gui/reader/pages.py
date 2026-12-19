@@ -120,6 +120,7 @@ class Pages:
         if typed is None:
             return
         page = int(typed) if typed.isdecimal() else 0
+        self.reload()  # it can have been left out or brought back while this was open
         if page in self.book.wanted_pages:
             self._go(Place(page))
         elif page in self.book.pages:

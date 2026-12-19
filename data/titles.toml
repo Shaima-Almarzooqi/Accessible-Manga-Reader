@@ -1,0 +1,7 @@
+# Words that stand before or after a name with a full stop, which ends no sentence. In small
+# letters. A single letter, as in "J. Smith", needs no place here.
+titles = [
+    "adm", "capt", "cmdr", "col", "cpl", "det", "dir", "dr", "dra", "fr", "gen", "gov", "hon",
+    "hr", "insp", "jr", "lt", "maj", "messrs", "mlle", "mme", "mr", "mrs", "ms", "prof", "pvt",
+    "rep", "rev", "sen", "sgt", "sig", "sr", "sra", "srta", "st", "ste",
+]

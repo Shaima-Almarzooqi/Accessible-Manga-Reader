@@ -68,7 +68,7 @@ writes in `data/project.txt` which project it looks to for updates.
     core/book_view.py the text of a book and the way through it: whole, by page, by panel
     core/ask.py       a question about a page; core/conversation.py: those with their answers, as a web page
     core/jobs.py      which book is being read; core/running.py: whether the app is open; core/diagnostics.py: the log
-    data/             services, models, voices and languages in TOML; prompts/ for every text to a model
+    data/             services, models, voices, languages and titles in TOML; prompts/ for every text to a model
     locale/           per language the sentences (.ftl, Project Fluent) and manual.html
     gui/library/      the main window: window (list and keys), menus (every command once), importing,
                       reading, shelf (keeping order), about (help)

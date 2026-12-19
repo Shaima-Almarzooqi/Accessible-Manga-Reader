@@ -1,5 +1,7 @@
 """Reading a model's answer, and the panels in a script."""
 
+import time
+
 import pytest
 
 from core import prompts
@@ -98,11 +100,29 @@ def test_what_is_said_gets_a_line_of_its_own() -> None:
         ),
         ('A bar. He sees Ann. Bob: "Hi."', ['Bob: "Hi."']),
         ('He runs! Old Bob Jr.: "Wait!"', ['Old Bob Jr.: "Wait!"']),
+        ('Dr. Strange: "Hello."', []),  # there is nothing in front of it
+        ('A ship. Monkey D. Luffy: "Go!"', ['Monkey D. Luffy: "Go!"']),
+        (
+            'A bar. Old Mr. Smith: "No." Detective Sgt. Miller: "Why?"',
+            ['Old Mr. Smith: "No."', 'Detective Sgt. Miller: "Why?"'],
+        ),
+        ('He says to Mrs. Jones: "Wait."', []),
+        ('Night. Rain. Ann: "Hi."', ['Ann: "Hi."']),
+        ('The door slams. BAM. Ann: "What?"', ['Ann: "What?"']),
+        ("A hall. Mme. Blanc: « Oui. »", ["Mme. Blanc: « Oui. »"]),
     ],
 )
 def test_a_title_stays_with_its_name(said: str, lines: list[str]) -> None:
     scripts, _notes = prompts.parse_response(f"=== PAGE 1 ===\nPanel 1 (top): {said}")
     assert scripts[1].split("\n")[1:] == lines
+
+
+def test_an_answer_that_went_off_the_rails_takes_no_time() -> None:
+    """A model can repeat itself until its tokens are gone. Looked at from every letter to the
+    end, this took a minute."""
+    started = time.process_time()
+    prompts.parse_response("=== PAGE 1 ===\nPanel 1 (top): " + "a" * 60_000 + " " + "b.c" * 20_000)
+    assert time.process_time() - started < 10
 
 
 def test_a_page_with_lines_of_its_own_is_left_alone() -> None:

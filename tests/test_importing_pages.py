@@ -171,7 +171,7 @@ def test_a_rar_that_is_damaged_or_none_at_all_is_told(tmp_path: Path) -> None:
             widths(str(tmp_path / "damaged.cbr"))
 
 
-NAMES = ("unused", "cover", "one é", "two", "bare", "Bob's Q&A")
+NAMES = ("unused", "cover", "one é", "two", "bare", "Bob's Q&A", "No #1?")
 CONTAINER = """<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
 <rootfiles><rootfile full-path="OEBPS/book.opf"/></rootfiles></container>"""
 PACKAGE = """<package xmlns="http://www.idpf.org/2007/opf">
@@ -221,10 +221,30 @@ def test_a_link_in_an_epub_can_be_written_in_many_ways(tmp_path: Path, page: str
     assert widths(str(epub(tmp_path / "book.epub", last=page))) == [2, 3, 6, 5]
 
 
-def test_a_page_that_is_not_in_the_epub_is_told(tmp_path: Path) -> None:
-    missing = epub(tmp_path / "book.epub", last='<img src="../art/three.png">')
-    with pytest.raises(UnpackError, match=r"three\.png"):
+@pytest.mark.parametrize(
+    "page",
+    [
+        '<img src="../art/No #1?.png"/>',  # not as it should be written, and common
+        '<image ns1:href="../art/No%20%231%3F.png"/>',
+        '<img src="..\\art\\No #1?.png "/>',
+        '<img src="../art/logo.png"/><img src="../art/No #1?.png"/><img src="../art/line.svg"/>',
+    ],
+)
+def test_a_link_that_is_written_wrongly_is_followed(tmp_path: Path, page: str) -> None:
+    """What is not there beside a picture that is, is an ornament."""
+    assert widths(str(epub(tmp_path / "book.epub", last=page))) == [2, 3, 7, 5]
+
+
+@pytest.mark.parametrize("file", ["three.png", "three.svg"])
+def test_a_page_without_its_picture_is_told(tmp_path: Path, file: str) -> None:
+    missing = epub(tmp_path / "book.epub", last=f'<img src="../art/{file}"><img src="gone.png">')
+    with pytest.raises(ValueError, match=f"^1 page of this file .* such as OEBPS/art/{file}"):
         widths(str(missing))
+
+
+def test_a_page_with_words_only_is_no_page_of_a_comic(tmp_path: Path) -> None:
+    words = '<p>Once.</p><svg><image href="#drawn"/></svg><img src="data:image/png;base64,AAAA">'
+    assert widths(str(epub(tmp_path / "book.epub", last=words))) == [2, 3, 5]
 
 
 @pytest.mark.parametrize("broken", ["<container/>", "no xml"])

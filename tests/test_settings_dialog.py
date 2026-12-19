@@ -178,6 +178,18 @@ def test_a_model_that_has_a_newer_one_is_replaced_and_told(
     ]
 
 
+def test_a_model_of_another_service_is_replaced_and_told_too(
+    open_settings: OpenSettings, questions: Questions
+) -> None:
+    dialog = open_settings()
+    pick(dialog, SERVICE, CLAUDE)
+    find(dialog, MODEL).SetValue("claude-opus-5")
+    pick(dialog, SERVICE, GEMINI)
+    click(dialog, "OK")
+    assert dialog.settings["anthropic_model"] == "claude-opus-5-5"
+    assert len(questions.asked) == 1
+
+
 def test_every_service_keeps_its_own_model_and_keys(open_settings: OpenSettings) -> None:
     dialog = open_settings(anthropic_api_keys=["claude-key-9999"])
     find(dialog, MODEL).SetValue("my-own-gemini")

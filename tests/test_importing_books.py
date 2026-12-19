@@ -44,6 +44,19 @@ def test_a_book_without_images_gets_them_again_and_keeps_its_text(
     assert book.is_complete()
 
 
+def test_text_of_images_that_were_added_stays_when_the_others_come_back(
+    comic: Callable[[int], str],
+) -> None:
+    path = comic(2)
+    book, _ = import_book(folder(path))
+    add_images(book, [str(Path(path) / "1.png")])
+    book.scripts = {page: f"Panel 1: Page {page}." for page in (1, 2, 3)}
+    book.delete_page_images()
+    import_book(folder(path))
+    (kept,) = books_on_disk()
+    assert (kept.page_count, kept.text_of(3)) == (3, "Panel 1: Page 3.")
+
+
 def test_when_that_fails_the_text_is_still_there(comic: Callable[[int], str]) -> None:
     """The book was counted again first: without images it had no pages, and no text."""
     path = comic(2)

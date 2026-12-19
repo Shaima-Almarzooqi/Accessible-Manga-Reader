@@ -229,6 +229,9 @@ def test_going_to_a_page_that_is_left_out_says_so(
     assert questions.asked == [
         "Page 3 is left out of this book. Reading options in the library can bring it back."
     ]
+    book.choose_pages(book.pages)
+    choose(frame, "Go to page...")
+    assert line(frame) == "Page 3 of 4"
 
 
 def test_finding_goes_on_from_here_and_starts_over(

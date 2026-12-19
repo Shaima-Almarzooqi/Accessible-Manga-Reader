@@ -32,7 +32,8 @@ def import_book(source: Source, on_progress: OnProgress | None = None) -> tuple[
         "library", "pages read", kind=source.kind, pages=pages, seconds=time.time() - started
     )
     book = book or library.create_book(source.book_folder, source.title, source.name, source.kind)
-    book.page_count = pages
+    # Images that were added later are not in the source, and their text is still there.
+    book.page_count = max(book.page_count, pages)
     book.save()
     return book, False
 
