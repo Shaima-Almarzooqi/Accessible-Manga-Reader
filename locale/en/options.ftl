@@ -1,8 +1,8 @@
 options-before-processing = Reading options before processing { $title }
 options-for-book = Reading options for { $title }
 options-this-book = this book
-options-panel-by-panel-description = Panel-by-panel description
-options-continuous-story-narration = Continuous story narration
+options-panel-by-panel-description = Panel by panel: what each picture shows, with its words
+options-continuous-story-narration = As a story: one flowing whole, like a novel
 options-no-series-set-so = No series set, so no character bank is used.
 options-has-no-saved-characters =
     { $name } has no saved characters yet. The characters found while reading are saved to it.

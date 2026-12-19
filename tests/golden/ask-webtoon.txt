@@ -12,6 +12,6 @@ How speech is attached to a speaker in this kind of comic:
 - A bubble with no tail normally continues the previous speaker; carry that speaker forward.
 - Bubbles joined by a neck or in an overlapping chain are one speaker continuing; attribute the whole chain to the character the tailed bubble points at.
 - A tail pointing off the edge points to a speaker drawn elsewhere in the strip, usually just above or below. Use the surrounding panels to name them.
-- A cloud-shaped bubble, or one trailing small circles toward a head, is thought: use the <THINKING> form. Free-floating or faded text with no bubble is usually internal monologue -- attribute it to the viewpoint character when clear, otherwise treat it as narration.
-- Caption boxes, often coloured and set at the top of a panel, are narration: use the <NARRATION> form, not a character name.
+- A cloud-shaped bubble, or one trailing small circles toward a head, is thought. Free-floating or faded text with no bubble is usually internal monologue -- attribute it to the viewpoint character when clear, otherwise treat it as narration.
+- Caption boxes, often coloured and set at the top of a panel, are narration, not a character name.
 - Jagged outlines mean shouting; dashed outlines mean whispering; angular or squared bubbles mean an electronic voice. Note the manner, but take the speaker from the tail.

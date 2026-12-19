@@ -15,6 +15,13 @@ _ASK = data.text("prompts/ask")
 _PICTURES = data.text("prompts/pictures")
 
 
+def _about(comic_type: str, forms: str) -> dict[str, str]:
+    """What this kind of comic needs explained. A script has forms for a thought and a caption,
+    and where it has none they are not named."""
+    about = COMIC_TYPES[comic_type]
+    return {**about, "speakers": about["speakers"].format(**_CHOICES["forms"][forms])}
+
+
 def build_system_prompt(
     comic_type: str,
     verbosity: str,
@@ -29,7 +36,7 @@ def build_system_prompt(
         language, rules = output_language, _CHOICES["translated"]
     extra = custom_prompt.strip()
     return _SCRIPT[script_style].format(
-        **COMIC_TYPES[comic_type],
+        **_about(comic_type, "script" if script_style == "panel" else "prose"),
         verbosity=_CHOICES["verbosity"][script_style][verbosity],
         language=language,
         language_rule=rules[script_style].format(language=language),
@@ -39,7 +46,7 @@ def build_system_prompt(
 
 def build_ask_system_prompt(comic_type: str, output_language: str) -> str:
     """How to answer a reader's question about a page."""
-    return _ASK.format(**COMIC_TYPES[comic_type], language=output_language)
+    return _ASK.format(**_about(comic_type, "prose"), language=output_language)
 
 
 def build_user_text(

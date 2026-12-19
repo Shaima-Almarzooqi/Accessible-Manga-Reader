@@ -138,7 +138,7 @@ def test_a_story_goes_on_from_the_page_before(run: Run, make_book: MakeBook) -> 
     book = make_book("A book", pages=2, read=1, script_style="story")
     model = Model(pages(2))
     run(book, model)
-    assert "continuous story" in model.told
+    assert "You are a novelist" in model.told
     assert "PREVIOUS ENDING FOR CONTINUITY ONLY" in model.asked[0]
     assert 'A door.\nAnn: "Page 1."' in model.asked[0]
 

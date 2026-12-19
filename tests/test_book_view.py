@@ -115,3 +115,21 @@ def test_old_text_says_that_it_is_old(book: Any) -> None:
         "Panel 1 (top): A door.",
     ]
     assert view.after(Place(1)) == Place(1, 1)
+
+
+def test_a_story_is_not_interrupted_by_its_pages(book: Any) -> None:
+    book.script_style = "story"
+    book.scripts = {1: "He ran.", 3: "Rain fell."}
+    view = WholeBook(book, labels=False)
+    assert view.text(Place(1)) == (
+        "Harbour Lights\n\nHe ran.\n\n"
+        "Page 2 of 3\n(This page has not been processed yet.)\n\nRain fell.\n"
+    )
+    assert view.text(Place(1))[view.starts[3] :] == "Rain fell.\n"
+    assert PageAtATime(book, labels=False).text(Place(3)) == "Page 3 of 3\n\nRain fell."
+
+
+def test_a_story_without_panels_says_only_the_page(book: Any) -> None:
+    book.script_style = "story"
+    book.scripts[1] = "He ran."
+    assert walk(PanelAtATime(book, labels=False), forward=True)[0] == "Page 1 of 3"

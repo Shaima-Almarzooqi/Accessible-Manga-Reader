@@ -3,7 +3,7 @@
 # What the result is called in the parts below.
 [result]
 panel = "script"
-story = "story narration"
+story = "story"
 
 [parts]
 title = "Book: {title}"

@@ -101,8 +101,6 @@ Each in the step that touches its part, or in step 10.
   `_ending_before`, `core/reading/run.py`.
 - The model that mixes people up also picks their reference picture, and the first one is never replaced.
 - The prompt has the model use the reader's names before the story reveals them: a spoiler.
-- The rules for balloons name a `<THINKING>` form that the story prompt and the question prompt do not
-  explain. Expected failure in `tests/test_prompt_build.py`.
 - The western prompt says such comics are mostly in colour.
 - Pages are shrunk to 1568 px and saved as JPEG again. A webtoon strip of 800 x 12000 becomes unreadable.
 - A PDF export can leave its folder in `%TEMP%`, the text of the book included: Edge still holds it and
@@ -122,13 +120,10 @@ Each in the step that touches its part, or in step 10.
 
 By expected gain. Measure each with `quality/`.
 
-1. A real story. The owner, blind from birth, wants a comic to read as organically as it must look: who sees one
-   takes in the picture and the words at once. So they come together in the prose, a gesture in the sentence
-   somebody says, a place when it is new or matters, and never a word about panels, balloons or pictures. Not
-   mechanical, as the story style is now. Tried on 19 December 2026, see `quality/README.md`: `story_sober.txt`
-   or `story_rich.txt`, straight from the pages, with Opus 5.5. Which of the two is for her to say; how much is
-   described can be a setting. To do: a marker per page and none per panel, the ending of the request before, a
-   second scene and a manga, and a model that says it cannot do this well.
+1. A real story is there, and goes on being improved. The owner, blind from birth, wants a comic to read as
+   organically as it must look: who sees one takes in the picture and the words at once. So they come together in
+   the prose, with the mood of the drawing and of the page as a whole, and never a word about panels, balloons or
+   pictures. To do: a model that says it cannot do this well, and the people who are drawn very small.
 2. A cast list per book: looks first, a name once the story gives it, no plot.
 3. A tested model, prompt and effort per service as the default.
 4. The short prompt, 135 words instead of 3,034, after its spoiler is gone.

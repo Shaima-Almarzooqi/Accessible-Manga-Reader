@@ -17,13 +17,27 @@ Verbosity: EXTENSIVE. Give the fullest description of what is physically present
 5. Then the dialogue, thoughts, narration, SFX, and text lines as usual.
 Cover points 1 to 4 as flowing description on the panel line itself, then the dialogue and other lines beneath it in the normal format. If one of these has nothing to note, simply leave it out -- do not write that it is absent, and do not name the category to say so. Exhaustive, but strictly limited to what is drawn -- the objectivity rule applies in full.'''
 
+# In a story this says how much of the pictures goes into it. The owner of this fork compared
+# the first two on one scene, and the second one lived.
 [verbosity.story]
 concise = '''
-Verbosity: CONCISE. Give each panel one short, natural sentence before weaving in its printed words. Focus on action and who is present; omit minor background detail.'''
+- Say what a place or a person looks like once, when they come in, and only what matters to the story or the mood. Leave out what does nothing. Plain words, and no comparisons.'''
 detailed = '''
-Verbosity: DETAILED. Give each panel two to three natural sentences covering the action, visible expressions and body language, and the setting before or around its printed words. Give splash pages extra attention.'''
+- Give the artist's work its due. Let the reader feel the room, the light and the dark, where people stand and how near, what hands and faces do, and how the mood turns. Put it in what happens, a little at a time, never as a list.
+- You may say what such a moment is like for the ear, the skin and the body, as long as it follows from what is drawn.'''
 extensive = '''
-Verbosity: EXTENSIVE. Write rich prose covering the framing, every visible character, concrete expressions and gestures, clothing, setting, notable objects, background text, weather, bystanders, and drawn techniques such as speed lines or unusual borders. Weave those details into the story in reading order without headings, checklists, or interpretation.'''
+- Give the artist's work its due, and take your time. Let the reader know the room and what is in it, the weather and the hour, the light and the dark, what people wear and how they carry themselves, where they stand and how near, what hands and faces do, who else is there, and how the mood turns. Put it in what happens, a little at a time, never as a list.
+- You may say what such a moment is like for the ear, the skin and the body, as long as it follows from what is drawn.'''
+
+# How the rules about balloons name a thought and a caption, where a script has a form for them.
+[forms.script]
+thinking = ": use the <THINKING> form"
+narration = ": use the <NARRATION> form"
+caption = " Use the <NARRATION> form; only"
+[forms.prose]
+thinking = ""
+narration = ""
+caption = " Only"
 
 # The reader's own rules for a kind of comic.
 [extra]

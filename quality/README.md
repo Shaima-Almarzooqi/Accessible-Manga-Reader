@@ -101,20 +101,34 @@ December 2026, 26 attempts, about two dollars. Read against the pages on six pla
 who says goodbye, what is thought and not said, who carries whom, who calls from the balcony, who cries out
 below, and whether a gun strikes or fires.
 
-- The prompt makes it live, the model makes it right. The app's story prompt gave a list of panels with Sonnet
-  5.5 and with Opus 5.5. `story_sober.txt` and `story_rich.txt` gave a story with every model.
+- The prompt makes it live, the model makes it right. The prompt the app had gave a list of panels with Sonnet
+  5.5 and with Opus 5.5. The one that became `data/prompts/story.txt` gave a story with every model.
 - Tell it from the pages at once, and not from a script. Opus 5.5 had the first five places right in 9 of 9,
   with a cast list or without, at low effort too. The gun fired in 3 of those 9, and it was used as a club.
 - From a script with four mistakes all four came back, and in a story nobody notices them.
 - Sonnet 5.5 gave the goodbye to the butler in 3 of 3. Haiku 5.5 makes things up: smells, sounds, a trellis.
-- Words that are spoken stay as they are printed. Opus broke up or changed two lines in eight attempts.
-- Opus 5.5 at low effort would cost about $4 per hundred pages, four to a request.
 
-One scene of one book, read by somebody who knew what to look for. Not in `quality.run` yet.
+Then through the app itself, Opus 5.5, the same day: the crime comic (n4 to n9, in two requests), *Pepper & Carrot*
+6 by David Revoy (six pages in colour, no narrator) and *Balloon Dream* from the OpenMantra set (eight pages of
+manga in Japanese).
+
+- The second request goes on in the voice, person and tense of the first.
+- The place "before you write what somebody does, look at the pictures before and after it" is for: the gun struck in
+  7 of 7.
+- "The page as a whole" gives a voice of its own to each: dry and quick for the crime comic, light for the witches.
+  It is never named. Of 11 tellings none said panel, page or caption.
+- The last row of n5 goes wrong nearly always: two lines of people who are drawn very small go to the wrong one, each
+  in 6 of 7. "Check whether this person would say that" changed nothing and is out again.
+- A scroll with a curled end was a horn in 4 of 4, whatever the prompt said.
+- Stress became asterisks, up to 100 in six pages, until the prompt said that a screen reader reads them aloud.
+- It adds small things: feathers that fly up, a gun in the back that is drawn a step away.
+- $2.50 to $6 per hundred pages, four to a request.
+
+Read by somebody who knew what to look for. Not in `quality.run` yet.
 
 ## Limits
 
-Four American pages from the fifties, no manga. A few percent is chance. Our cast list was written by
+For the script: four American pages from the fifties, no manga. A few percent is chance. Our cast list was written by
 somebody who had read the pages.
 
 ## Do it again

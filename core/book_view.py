@@ -31,6 +31,7 @@ class View:
         self.title = book.title
         self.page_count = book.page_count
         self.labels = labels
+        self.is_story = book.style == "story"
         self._scripts = {page: self._script(book, page) for page in book.pages}
 
     @staticmethod
@@ -72,7 +73,11 @@ class View:
 
 
 class WholeBook(View):
-    """One long text. starts has where each page begins in it, counted as a window does."""
+    """One long text. starts has where each page begins in it, counted as a window does.
+
+    A story goes on from page to page without a line in between. It only says where a page
+    is that has no new text.
+    """
 
     def __init__(self, book: "Book", labels: bool) -> None:
         super().__init__(book, labels)
@@ -80,7 +85,9 @@ class WholeBook(View):
         self.starts = {}
         for page, script in self._scripts.items():
             self.starts[page] = sum(width(piece) + 1 for piece in pieces)
-            pieces.append(f"{self._page_header(page)}\n{self._clean(script)}\n")
+            flows = self.is_story and page in book.scripts
+            header = "" if flows else f"{self._page_header(page)}\n"
+            pieces.append(f"{header}{self._clean(script)}\n")
         self._text = "\n".join(pieces)
 
     def text(self, place: Place) -> str:
@@ -117,6 +124,8 @@ class PanelAtATime(View):
 
     def header(self, place: Place) -> str:
         panels = self._panels(place.page)
+        if self.is_story and len(panels) == 1:
+            return self._page_header(place.page)
         header = tr(
             "reader-page-panel",
             current_page=place.page,

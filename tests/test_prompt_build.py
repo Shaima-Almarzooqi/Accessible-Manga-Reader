@@ -41,18 +41,19 @@ def test_the_model_is_told_the_markers_the_answer_is_read_by(style: str) -> None
     prompt = system_prompt(style=style)
     assert "\n=== PAGE <number> ===\n" in prompt
     assert "\n=== CHARACTER NOTES ===\n" in prompt
-    assert "\nPanel <n> (<position>):" in prompt
+    # A marker for every panel made a list of panels of a story.
+    assert ("\nPanel <n> (<position>):" in prompt) is (style == "panel")
 
 
 def test_a_panel_script_names_every_label_the_app_replaces() -> None:
     assert all(f"<{name}>" in system_prompt() for name in labels.SLOTS)
 
 
-@pytest.mark.xfail(strict=True, reason="a defect in CLAUDE.md")
 @pytest.mark.parametrize("comic_type", COMIC_TYPES)
 def test_labels_are_named_only_where_they_are_explained(comic_type: str) -> None:
     story = system_prompt(comic_type, style="story")
     answer = prompts.build_ask_system_prompt(comic_type, "English")
+    assert "<THINKING> form" in system_prompt(comic_type)
     assert not any(f"<{name}>" in story + answer for name in labels.SLOTS)
 
 
@@ -81,7 +82,7 @@ def test_the_readers_own_rules_are_passed_on_as_typed(style: str) -> None:
 def test_a_question_is_answered_in_the_readers_language_by_the_rules_of_the_comic() -> None:
     prompt = prompts.build_ask_system_prompt("western", "Dutch")
     assert "Answer in Dutch." in prompt
-    assert COMIC_TYPES["western"]["speakers"] in prompt
+    assert COMIC_TYPES["western"]["speakers"].split("\n")[1] in prompt
 
 
 @pytest.mark.parametrize("name", ["panel", "story", "ask", "pictures"])
@@ -135,7 +136,7 @@ def test_only_a_story_continues_from_how_the_last_pages_ended() -> None:
     story = prompts.build_user_text([5], "", script_style="story", previous_ending=ending)
     panels = prompts.build_user_text([5], "", script_style="panel", previous_ending=ending)
     assert ending in story
-    assert story.endswith("Produce the story narration now.")
+    assert story.endswith("Produce the story now.")
     assert ending not in panels
     assert panels.endswith("Produce the script now.")
 

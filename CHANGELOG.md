@@ -14,6 +14,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 
 ### Changed
 
+- The story style reads like a novel. Picture and words come together in one telling, with the mood of the drawings,
+  and no page or panel lines in between.
 - API keys move from the settings file to the Windows Credential Manager. Older versions do not find them there.
 - Some Alt letters, so that each does one thing in its window.
 
