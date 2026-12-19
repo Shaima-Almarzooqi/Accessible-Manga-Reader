@@ -2,6 +2,7 @@
 
 import subprocess
 import threading
+import time
 import zipfile
 from pathlib import Path
 from typing import Any
@@ -71,8 +72,16 @@ def test_it_waits_until_the_app_has_let_go_of_its_files(
 ) -> None:
     """On a busy computer that takes longer than a few seconds."""
     run_the_script(monkeypatch, started_in=tmp_path)
+    again = applying._SWAP.replace("goto :again", "(echo>missed & goto :again)")
+    monkeypatch.setattr(applying, "_SWAP", again)
     held = program.open()
-    threading.Timer(3, held.close).start()
+
+    def let_go() -> None:
+        while not (tmp_path / "missed").exists():
+            time.sleep(0.1)
+        held.close()
+
+    threading.Thread(target=let_go, daemon=True).start()
     applying.swap_folder(update(tmp_path, app="new"), program)
     assert held.closed
     assert program.read_text() == "new"
