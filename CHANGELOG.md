@@ -45,6 +45,8 @@ Work in the fork aradix85/Accessible-Manga-Reader.
 - Pages that are read again keep their old text until the new one is there, also when the run fails.
 - An import that fails leaves nothing behind, and can be tried again. A folder without images is no book.
 - A transparent page gets a white background instead of a black one.
+- A photographed page stands upright, a scan with 16 bits of grey no longer turns white, and thin coloured lines stay
+  sharp.
 - A book that is renamed while it is read keeps its new name.
 - A reader of a book that was deleted can be closed.
 - A book whose file cannot be read is left out of the list and left alone, instead of saved as an empty one.

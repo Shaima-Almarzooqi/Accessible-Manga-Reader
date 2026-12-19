@@ -4,7 +4,7 @@ import shutil
 from collections.abc import Callable
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageOps
 
 from core.texts import tr
 
@@ -45,9 +45,10 @@ def copy_pages(
     count = 0
     try:
         for count, (total, image) in enumerate(pages_of(files, LONGEST), start=1):
-            page = _smaller(_on_white(image))
+            page = _smaller(_on_white(_upright(image)))
             file = beside / f"{first + count - 1:04d}.jpg"
-            page.save(file, "JPEG", quality=_QUALITY)
+            # Without subsampling, which keeps half the colours and smears thin lines.
+            page.save(file, "JPEG", quality=_QUALITY, subsampling=0)
             if on_progress:
                 on_progress(count, total)
         if not count:
@@ -58,6 +59,14 @@ def copy_pages(
     finally:
         shutil.rmtree(beside, ignore_errors=True)
     return count
+
+
+def _upright(image: Image.Image) -> Image.Image:
+    """As it was meant to be looked at: a camera only writes down how to turn it. And in the
+    256 shades of a JPEG, where a scan with 65,536 would turn white."""
+    if image.mode.startswith("I;16"):
+        image = image.point(lambda shade: shade / 256).convert("L")
+    return ImageOps.exif_transpose(image)
 
 
 def _on_white(image: Image.Image) -> Image.Image:

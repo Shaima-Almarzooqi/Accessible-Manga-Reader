@@ -135,3 +135,41 @@ def test_a_transparent_page_is_put_on_white_paper(tmp_path: Path, mode: str) -> 
     letter, paper = kept.getpixel((5, 20)), kept.getpixel((35, 20))
     assert isinstance(letter, int) and isinstance(paper, int)
     assert letter < 30 and paper > 225
+
+
+def test_a_photographed_page_stands_upright(tmp_path: Path) -> None:
+    """A camera saves what it saw and adds how to turn it."""
+    page = Image.new("RGB", (60, 90), "white")
+    page.paste("black", (0, 0, 60, 20))
+    turned = Image.Exif()
+    turned[0x0112] = 6  # turn it a quarter to the right to look at it
+    page.transpose(Image.Transpose.ROTATE_90).save(tmp_path / "1.jpg", exif=turned, quality=95)
+    copy_pages([str(tmp_path / "1.jpg")], tmp_path / "pages")
+    kept: Any = Image.open(tmp_path / "pages" / "0001.jpg").convert("L")
+    assert kept.size == (60, 90)
+    assert kept.getpixel((30, 5)) < 30
+    assert kept.getpixel((30, 80)) > 225
+
+
+def test_a_scan_with_more_shades_keeps_them(tmp_path: Path) -> None:
+    """65,536 shades of grey became a white page."""
+    scan = Image.new("I;16", (256, 10))
+    scan.putdata([column * 257 for _row in range(10) for column in range(256)])
+    scan.save(tmp_path / "1.png")
+    copy_pages([str(tmp_path / "1.png")], tmp_path / "pages")
+    kept: Any = Image.open(tmp_path / "pages" / "0001.jpg").convert("L")
+    for shade in (0, 128, 255):
+        assert kept.getpixel((shade, 5)) == pytest.approx(shade, abs=5)
+
+
+def test_fine_coloured_lines_survive(tmp_path: Path) -> None:
+    """Saving with half the colours smeared thin red lines into the paper beside them."""
+    page = Image.new("RGB", (200, 200), "white")
+    for column in range(0, 200, 2):
+        page.paste((220, 0, 0), (column, 0, column + 1, 200))
+    page.save(tmp_path / "1.png")
+    copy_pages([str(tmp_path / "1.png")], tmp_path / "pages")
+    kept: Any = Image.open(tmp_path / "pages" / "0001.jpg")
+    line, paper = kept.getpixel((100, 100)), kept.getpixel((101, 100))
+    assert line[0] - line[1] > 180
+    assert paper[0] - paper[1] < 40
