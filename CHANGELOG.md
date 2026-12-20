@@ -4,8 +4,6 @@ Notable changes to Accessible Manga Reader are listed below, newest first.
 
 ## Unreleased
 
-Work in the fork aradix85/Accessible-Manga-Reader.
-
 ### Added
 
 - `amr "The Comic.cbz" "The Comic.txt"` in a command prompt turns a comic into a text, web page, e-book, Word file, PDF

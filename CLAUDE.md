@@ -4,8 +4,6 @@ A Windows app (Python 3.12, wxPython) that turns comic pages into text for scree
 use it and maintain it, with AI doing the code work: small files, one place per fact, tests that say what
 broke.
 
-This fork refactors the code and offers the result to the original project, `upstream`.
-
 ## Commands
 
     python -m venv .venv
@@ -120,9 +118,3 @@ Nothing is left that can be done here. Open, for want of credit or an answer:
 
 Decided against: `quality/README.md` has what was measured and did not help. And Japanese in Kokoro's voices: eSpeak cannot
 read kanji, and `pyopenjtalk-plus`, which can, has no build for ARM. Gemini speaks it.
-
-## Upstream
-
-- Fetch `upstream` at the start of a step and merge what is new.
-- A small fix for upstream branches from `upstream/main`, one defect per pull request.
-- The owner of this fork approves every text before it is sent there.
