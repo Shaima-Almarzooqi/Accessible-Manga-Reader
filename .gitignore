@@ -3,6 +3,7 @@ __pycache__/
 build/
 dist/
 *.spec
+!app.spec
 .venv/
 venv/
 settings.json
@@ -11,3 +12,7 @@ settings.json
 .cursor/
 /.codex-artifacts/
 /.tmp/
+
+# Reports of the checks
+.coverage
+quality/out/

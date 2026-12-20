@@ -1,0 +1,33 @@
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "BLE", "PTH", "RUF", "SIM", "UP"]
+# Meant where they stand: comics and their readers use more than ASCII.
+allowed-confusables = ["’", "–", "，", "！", "？"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["core", "gui", "quality", "main.py", "command_line.py", "check.py", "self_test.py", "tests"]
+# Some functions of wxPython have no types.
+untyped_calls_exclude = ["wx"]
+
+# These come without types.
+[[tool.mypy.overrides]]
+module = [
+    "win32ctypes.*",
+    "rustfluent",
+    "fluent.*",
+    "pypdfium2",
+    "lameenc",
+    "onnxruntime",
+    "espeakng_loader",
+    "phonemizer",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

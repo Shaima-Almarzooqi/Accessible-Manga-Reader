@@ -1,0 +1,102 @@
+# What is on four pages of "Crime Does Not Pay" 88 (1950), written down by looking at them.
+# A judge lays a story beside this. It never sees the pages, and not who wrote the story.
+title = "The Case of the Substitute Nephew"
+source = "https://archive.org/details/CrimeDoesNotPay088"
+pages = [
+    "https://archive.org/download/CrimeDoesNotPay088/page/n4_w1400.jpg",
+    "https://archive.org/download/CrimeDoesNotPay088/page/n5_w1400.jpg",
+    "https://archive.org/download/CrimeDoesNotPay088/page/n6_w1400.jpg",
+    "https://archive.org/download/CrimeDoesNotPay088/page/n7_w1400.jpg",
+]
+comic_type = "western"
+teller = "Chip Gardner, a private detective, in the first person and the past tense, dry and wisecracking"
+
+# Who says it, and the first words, enough to find it.
+said = [
+    ["Lieutenant Ashford", "The whole department's burned up about this, Gardner!"],
+    ["Chip", "Why wait, Ashford? If you want my badge"],
+    ["Chip", "Add that to your collection, Ashford!"],
+    ["Ashford", "You bet I will!"],
+    ["Ashford", "Well, of all the... Gardner, I won't forget this!"],
+    ["Janet", "You... you're a detective? My name's Janet Marcy"],
+    ["Chip", "All right, Miss Marcy! I've got big ears"],
+    ["Janet", "I hardly know where to begin"],
+    ["Chip, thinking", "Ashford will have me up for grand larceny"],
+    ["a policeman in uniform", "A young lady was waiting to see you, but she... she's gone!"],
+    ["Ashford", "I get it! This is Chip Gardner's idea of a joke!"],
+    ["Janet", "And that's the story... Aunt Hilda knows she hasn't long to live"],
+    ["Chip", "So you went to headquarters to see if it would be okay"],
+    ["Janet", "Then you're not a detective! Why, you... you wolf!"],
+    ["Chip", "Correction, baby! I'm a private detective!"],
+    ["Janet", "There! Roy always wears a blue bachelor's button!"],
+    ["Chip", "Okay! Now let's get a box of those cigars"],
+    ["Chip", "This is really... cough, cough... earning a living the hard way"],
+    ["Janet", "We'd better hurry! Dr. Farwood's office hours"],
+    ["Janet", "This release will absolve you of responsibility"],
+    ["Dr. Alan Farwood", "You know I'd do anything to help your Aunt Hilda, Janet!"],
+    ["Chip", "You'd better brief me a little more about Aunt Hilda, Doc!"],
+    ["Dr. Farwood", "Well, she's very old and very ill"],
+    ["Janet", "That's why she insists on seeing Roy! He is her favorite!"],
+    ["Dr. Farwood", "I'll go up and prepare Mrs. Marcy!"],
+    ["Janet", "You won't fail me, will you, 'Roy'?"],
+    ["Chip", "Don't worry, beautiful! I'm a bright enough boy"],
+    ["Hammond, the butler", "Mr. Roy?"],
+    ["Janet", "That's what I said, Hammond! Please get his room ready"],
+    ["Aunt Hilda", "I wish I could see as well as I can smell, Roy! ... Janet, after dinner, call my lawyer, Mr. Drake, and tell him not to come tomorrow!"],
+    ["Dr. Farwood", "I'll be getting along now, Mrs. Marcy!"],
+    ["Janet", "Yes, Auntie! You arrived just in time, Roy!"],
+    ["Janet", "You gave a perfect performance, Chip!"],
+    ["Chip, thinking", "And neither have you, if I'm any judge!"],
+    ["Chip", "Boy, there's enough alcohol here to keep me in anti-freeze"],
+    ["Chip", "What a beautiful night for a murder!"],
+    ["Chip", "A working man deserves a good night's sleep"],
+    ["Chip", "Nice meeting you, chum! Pardon my bare knuckles!"],
+    ["a voice from below, who turns out to be Hammond", "Psst... ease him over the rail"],
+    ["Chip", "Uh-uh!"],
+    ["Chip", "There you are! I'll join you below!"],
+    ["the helper below", "Hey!! Ooff!!"],
+    ["Chip", "Well, if it isn't Hammond, our stiff-necked butler!"],
+]
+
+# What the teller says in print, shortened. All of it may be in the story.
+printed = """
+A private eye takes his clients as they are and where he finds them. It pays to be on the scene of a crime, like an ambulance chaser. A hot August afternoon last year. That visit led to an assignment that almost cost him his life: "The Case of the Substitute Nephew."
+Ashford's angry voice followed him through the outer office. It was not the first time he boiled over at one of Chip's gags. Then Chip collided with something breathtaking in the shape of a blonde.
+The Marcy mansion was in the suburbs, and during the drive Chip questioned Janet. Aunt Hilda is very rich; Janet and Roy are her only heirs. The old lady threatened to cut Roy off and give his share to charity unless he came to see her. Chip wonders whether Janet is afraid to lose something too. Posing as Roy was all Janet's idea; the doctor only played along at her request. This blonde baby would bear watching, and he never had a shapelier client.
+Hammond was not overjoyed at his arrival. Janet hurried Chip up the stairs to Aunt Hilda, who is nearly blind and took him for Roy without question. She insisted on being brought down for dinner. Chip sensed something wrong: danger currents in the air.
+Chip gets used to his new identity. It looks like the softest job he ever had, but he keeps a crazy hunch. His room is straight out of a Hollywood fantasy, from liquor cabinet to smoking balcony. Why was Roy chump enough to pass up this kind of life?
+"""
+
+# What happens and may not go wrong. Wrong is when the story says something else.
+happens = [
+    "Chip sits across the desk from Ashford, who has a newspaper with a headline about a private eye who cracked a murder case.",
+    "Chip tosses Ashford a toy badge: a tin shield that says Junior G-Man.",
+    "Janet, blonde, in a green suit and hat, takes hold of Chip's arm in the outer office, and he walks off with her.",
+    "At a table with roses Janet jumps up, angry, and Chip shows her his card.",
+    "At a florist's Janet pins a flower on Chip.",
+    "The cigar makes Chip cough.",
+    "It is Janet who writes or signs at the doctor's desk. Chip sits beside her and the doctor stands behind them.",
+    "The three of them drive in a red open car. At the house it is the doctor who goes in first.",
+    "Hammond, bald and stiff in a purple suit, takes Chip's hat and is not glad to see him.",
+    "At dinner: Aunt Hilda, the doctor, Chip with a cigar, and Janet in a red evening dress. Hammond stands behind them.",
+    "At the stairs Janet smiles at Chip. A portrait of a woman in red hangs there.",
+    "In his room Chip finds a cabinet full of bottles.",
+    "At night a man in a hat climbs over the balcony rail and comes in through the glass doors.",
+    "The man strikes the bed with his gun, twice. He does not fire.",
+    "Chip is not in the bed. He comes from behind the curtain and puts a hand on the man's shoulder.",
+    "Chip knocks the man out with his fist. His hat and his gun fly away.",
+    "Chip carries the unconscious man over his own shoulder to the balcony rail.",
+    "Chip drops him on the helper below, and both go down.",
+    "The helper is Hammond. He is on his hands and knees and the man in the green suit lies beside him. Chip points the gun at them.",
+]
+
+# How a script shows whom it means. The name is part of who says it above.
+[people]
+Chip = 'chip|gardner|detective'
+Ashford = 'ashford|lieutenant'
+Janet = 'janet|miss marcy|blonde|young woman|green'
+policeman = 'police|officer|cop'
+Farwood = 'farwood|doctor|\bdr\b|\bdoc\b'
+Hilda = 'hilda|mrs\.? marcy|aunt|(old|elderly) (woman|lady)'
+Hammond = 'hammond|butler|voice|unknown|off-panel'
+helper = 'hammond|butler|voice|unknown|off-panel|helper|man'

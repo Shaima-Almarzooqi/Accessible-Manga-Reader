@@ -1,0 +1,143 @@
+title = "Crime Does Not Pay 88 (1950)"
+source = "https://archive.org/details/CrimeDoesNotPay088"
+pages = [
+    "https://archive.org/download/CrimeDoesNotPay088/page/n5_w1400.jpg",
+    "https://archive.org/download/CrimeDoesNotPay088/page/n8_w1400.jpg",
+]
+note = "Both pages are from one story; page 2 comes a few pages after page 1."
+
+# Given to the model only in runs marked "cast".
+cast = """
+Cast of this story, to recognise people by; use a name only once the pages have given it, before that a short description:
+- Janet: young blonde woman, wide green hat and green suit.
+- Mr. Gardner: private detective, dark hair; blue suit and hat, later a white shirt.
+- Dr. Alan Farwood: thin man with a moustache and bow tie, brown suit, later a hat; Janet calls him Alan.
+- Hammond: bald man in a dark suit with a bow tie.
+- Ryker: nervous man with dark hair and a moustache, long dark coat and tie; he stammers.
+"""
+
+# How a label shows who it means, by name or by looks.
+[people]
+janet = 'janet|woman|blonde|lady|girl'
+gardner = 'gardner|detective|blue suit|white shirt|bound|prisoner|captive|narrator'
+farwood = 'farwood|doctor|\bdoc\b|\bdr\b|orange|silhouet|^(dr. )?alan$'
+hammond = 'hammond|bald|purple'
+ryker = 'ryker|red tie|green (coat|suit|jacket)|dark coat'
+
+# A name on the page that a careless reader gives to the wrong person.
+[misnamed]
+gardner = "alan"
+
+# Left out: "Let's go inside and make with the talk!" on page 2. The tail ends
+# halfway between two men.
+[[lines]]
+who = "janet"
+text = "And that's the story... Aunt Hilda knows she hasn't long to live, and it's her dearest wish to see my cousin Roy before she dies and he's in South America and won't come home!"
+
+[[lines]]
+who = "gardner"
+text = "So you went to headquarters to see if it would be okay for someone to impersonate Roy? Well, I don't think they would commit themselves, but if your aunt's doctor gives the okay to this, I'll pose as Roy!"
+
+[[lines]]
+who = "janet"
+text = "Then you're not a detective! Why, you you, wolf!"
+
+[[lines]]
+who = "gardner"
+text = "Correction, baby! I'm a private detective! For twenty-five bucks a day I'm anybody's servant, am I hired?"
+
+[[lines]]
+who = "janet"
+text = "There! Roy always wears a blue bachelor's button! Now, don't forget to laugh a lot and say by Jupiter in every sentence!"
+
+[[lines]]
+who = "gardner"
+text = "Okay! Now let's get a box of those cigars you say Roy always smokes!"
+
+[[lines]]
+who = "gardner"
+text = "This is really cough cough earning a living the hard way cough cough by Jupiter!"
+
+[[lines]]
+who = "janet"
+text = "We'd better hurry! Dr. Farwood's office hours are from one to four!"
+
+[[lines]]
+who = "janet"
+text = "This release will absolve you of responsibility if the impersonation fails, Mr. Gardner! I'm glad you've decided I'm right about this, Alan!"
+
+[[lines]]
+who = "farwood"
+text = "You know I'd do anything to help your Aunt Hilda, Janet! Perhaps I'd better come along with you and Mr. Gardner!"
+
+[[lines]]
+who = "gardner"
+text = "You'd better brief me a little more, about Aunt Hilda, Doc!"
+
+[[lines]]
+who = "farwood"
+text = "Well, she's very old and very ill and feels a bit neglected by those closest to her!"
+
+[[lines]]
+who = "janet"
+text = "That's why she insists on seeing Roy! He is her favorite!"
+
+[[lines]]
+who = "farwood"
+text = "I'll go up and prepare Mrs. Marcy! Give me five minutes and then come up!"
+
+[[lines]]
+who = "janet"
+text = "You won't fail me, will you, Roy?"
+
+[[lines]]
+who = "gardner"
+text = "Don't worry, beautiful! I'm a bright enough boy in some ways!"
+
+[[lines]]
+who = "farwood"
+text = "Not so fast! I'm taking over here!"
+
+[[lines]]
+who = "gardner"
+text = "Doc Farwood! So you prescribed this!"
+
+[[lines]]
+who = "farwood"
+text = "Get his gun, Ryker! Then you and Hammond bring him along to the car!"
+
+[[lines]]
+who = "farwood"
+text = "It's lucky I spotted Ryker hanging around the Marcy place when I left after dinner! You fools could have ruined everything with that stupid assault! I told you both to sit tight until you heard from me... Keep this fellow in the elevator until the coast is clear!"
+
+[[lines]]
+who = "farwood"
+text = "While you're wrapping him up with that adhesive tape, suppose you tell me what you thought you'd gain by taking matters into your own hands!"
+
+[[lines]]
+who = "ryker"
+text = "Why I er er I"
+
+[[lines]]
+who = "hammond"
+text = "Stop stuttering like a village idiot, Ryker! I'll handle this! Surely you realize, Doctor, that the appearance of Roy Marcy stood to ruin all our plans! Everything hinged on that information you had from South America, claiming Marcy was dead!"
+
+[[lines]]
+who = "hammond"
+text = "What about those letters we had Ryker write? If the old woman ever learned they weren't from her boy"
+
+[[lines]]
+who = "farwood"
+text = "You're holding something back, you two! What is it? Speak out!"
+
+[[lines]]
+who = "ryker"
+text = "We ah er better give the doc er the straight goods, Hammond!"
+
+[[lines]]
+who = "hammond"
+text = "Maybe you're right! Well, a few months ago, Ryker posed as Roy Marcy and took out a $50,000 life insurance policy, with me as beneficiary! We figured that when news of Roy's death reached here, I could collect!"
+
+[[lines]]
+who = "farwood"
+text = "So that's it! For a measly $50,000, you'd throw away half a million! You think I didn't know what I was doing? Those forged letters had a purpose to keep the old lady from changing her will and leaving Roy's share to charity! But this stupid attempt to collect insurance bah! You'd never get away with it!"

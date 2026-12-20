@@ -1,0 +1,60 @@
+# The parts of a prompt that depend on a choice of the reader.
+
+# How much to say about each panel.
+[verbosity.panel]
+concise = '''
+Verbosity: CONCISE. Describe each panel in ONE short sentence focused on action and who is present. Keep the pace fast; manga is a quick-reading medium. Skip minor background detail.'''
+detailed = '''
+Verbosity: DETAILED. Describe each panel in two to three full sentences covering the action, each visible character's facial expression and body language, and the setting. Give full-page or splash panels extra attention, since they mark dramatic moments. Do not compress to a single line; two sentences is the minimum for any panel with characters in it.'''
+# The points are what to cover. Shown as a structure they came back as headings, and so did a
+# point the page had nothing for while the model was asked to say so.
+extensive = '''
+Verbosity: EXTENSIVE. Give the fullest description of what is physically present on the page; length is unlimited and thoroughness is the goal. The numbered points below are a checklist of what to COVER for every panel, not a structure to reproduce: weave them into the panel's normal flowing description in reading order. Never turn them into labelled sections, never print their names as headings, and never write the number or title of a point -- a reader should get rich prose about the panel, with no sign that a checklist was used. Make sure each panel's description accounts for:
+1. Shot and composition: the framing (extreme close-up, close-up, medium shot, wide establishing shot, bird's-eye, low angle), what dominates the panel, and what sits in the foreground versus the background.
+2. Every visible character, one by one: their position in the panel and relative to the others; facial expression in concrete physical terms (eyes, eyebrows, mouth, sweat drops, blush marks, tears, gritted teeth); gaze direction; posture and gestures, including what their hands are doing; clothing and accessories in detail, noting changes from earlier panels; and any visible state such as injuries, bandages, dirt, or fatigue lines.
+3. Background and setting: the location; every notable object; signage, posters, screens, or labels (transcribe their text); weather; time-of-day cues; and any bystanders or crowds.
+4. Art techniques as drawn: speed lines, impact flashes, focus lines, screentone shading, abstract or emotional backgrounds behind a character, motion blur, and unusual panel borders (for example jagged or borderless panels).
+5. Then the dialogue, thoughts, narration, SFX, and text lines as usual.
+Cover points 1 to 4 as flowing description on the panel line itself, then the dialogue and other lines beneath it in the normal format. If one of these has nothing to note, simply leave it out -- do not write that it is absent, and do not name the category to say so. Exhaustive, but strictly limited to what is drawn -- the objectivity rule applies in full.'''
+
+# In a story this says how much of the pictures goes into it.
+[verbosity.story]
+concise = '''
+- Say what a place or a person looks like once, when they come in, and only what matters to the story or the mood. Leave out what does nothing. Plain words, and no comparisons.'''
+detailed = '''
+- Give the artist's work its due. Let the reader feel the room, the light and the dark, where people stand and how near, what hands and faces do, and how the mood turns. Put it in what happens, a little at a time, never as a list.
+- You may say what such a moment is like for the ear, the skin and the body, as long as it follows from what is drawn.'''
+extensive = '''
+- Give the artist's work its due, and take your time. Let the reader know the room and what is in it, the weather and the hour, the light and the dark, what people wear and how they carry themselves, where they stand and how near, what hands and faces do, who else is there, and how the mood turns. Put it in what happens, a little at a time, never as a list.
+- You may say what such a moment is like for the ear, the skin and the body, as long as it follows from what is drawn.'''
+
+# How the rules about balloons name a thought and a caption, where a script has a form for them.
+[forms.script]
+thinking = ": use the <THINKING> form"
+narration = ": use the <NARRATION> form"
+caption = " Use the <NARRATION> form; only"
+[forms.prose]
+thinking = ""
+narration = ""
+caption = " Only"
+
+# The reader's own rules for a kind of comic.
+[extra]
+text = '''
+
+ADDITIONAL INSTRUCTIONS FOR THIS COMIC TYPE
+{extra}
+'''
+
+# Writing the script in another language.
+[translated]
+panel = "WRITE THE ENTIRE SCRIPT IN {language}: every panel description, every speaker label, every caption, every sound effect, and all dialogue. The comic's own text may be in another language; translate it into {language} rather than reproducing the original, and render sound effects with their meaning in {language}. Character names are transliterated into the {language} alphabet, not left in their original spelling -- if the descriptions call a character by a {language} spelling, the speaker label for that same character uses that identical spelling. Do not add or remove honorifics or titles of your own accord."
+story = "WRITE ALL STORY PROSE IN {language}. Translate the comic's printed words into {language} and transliterate character names into its alphabet, using one spelling throughout. Do not add or remove honorifics or titles of your own accord."
+
+# Keeping the comic's own. The language is judged by the dialogue: "the comic's own
+# language" alone was taken from the signs in the artwork, which gave Japanese descriptions
+# around the English dialogue of a translated comic.
+[original]
+name = "the language the comic's dialogue is printed in"
+panel = "WRITE THE ENTIRE SCRIPT IN THE COMIC'S OWN LANGUAGE -- the language its dialogue is printed in. Do not translate: transcribe every speech bubble, caption, sound effect and piece of visible text exactly as written, and write your panel descriptions in that same language so the whole script reads as one piece. Character names keep their original spelling. If a page carries text in more than one language, keep each as it appears. Judge the language from the pages themselves rather than assuming. Decide the language from the text printed inside the speech bubbles. Do not decide it from the setting, the art style, the character names, or the country the comic comes from. Identify that language before you write anything. Example: a comic drawn in Japan whose speech bubbles are printed in English is an English comic, so write the panel descriptions in English as well. If no bubble on the page contains any text, use the language of the CHARACTER NOTES you were given."
+story = "WRITE ALL STORY PROSE IN THE LANGUAGE THE COMIC'S DIALOGUE IS PRINTED IN. Do not translate. Keep every printed word and character name in its original spelling."

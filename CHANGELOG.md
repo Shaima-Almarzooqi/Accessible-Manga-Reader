@@ -2,6 +2,77 @@
 
 Notable changes to Accessible Manga Reader are listed below, newest first.
 
+## Unreleased
+
+### Added
+
+- `amr "The Comic.cbz" "The Comic.txt"` in a command prompt turns a comic into a text, web page, e-book, Word file, PDF
+  or MP3 without opening the app.
+- CBR and EPUB files can be imported, and other RAR and 7z archives.
+- Pages can be left out of a book, such as adverts or what the writer says about the story at the end.
+- A text is checked when it is there: the model lays it beside all the pictures and corrects it. Settings turns that
+  off.
+- Settings says what each model is good for, and can check that a model is able to see.
+- Faster answers for more money with Gemini, OpenAI and Claude Opus 5.5, and slower ones for less with Gemini. The
+  instructions that go with every request are paid once with Claude and OpenAI, and the log says how many tokens a run
+  took.
+- Fireworks and Together as endpoint presets, and API keys from environment variables such as `GEMINI_API_KEY`.
+- The app can be translated: a folder in `locale/` per language.
+
+### Changed
+
+- A story reads like a novel: picture and words in one telling, without page or panel lines.
+- A model gets every picture of a page cut out beside the page, and sharper pages. Import a book again to gain from it.
+- New readers start with Gemini 4 Hydrogen, or Sonnet 5.5 at Claude. A model you chose that has a newer one for the same
+  price or less is replaced by that.
+- API keys move to the Windows Credential Manager. Older versions do not find them there.
+
+### Fixed
+
+**Updates**
+
+- The app opens again after an update, the zip version too, and an update is only installed when it is the file that was
+  published.
+
+**Reading by a model**
+
+- A strip to scroll through goes in pieces, so a model sees more than a thread.
+- Pages are saved as soon as they come back, and keep their old text until a new one is there.
+- Long pages are no longer cut off, what a model thinks never ends up in the text, and what people say is always on a
+  line of its own.
+- Every service is asked again when it is overloaded, and a key without credit makes way for the next.
+- Claude reads books with a character bank.
+- Photographed, transparent and 16-bit pages come out right.
+- The model lists of Together and Fireworks show only what can be used there.
+
+**Character bank**
+
+- Names in every script are recognised, nobody is listed twice, and "the man" and "the old man" are two people.
+- Renaming a series keeps its pictures and books. A picture you remove is gone from disk.
+
+**Reader and library**
+
+- The reader opens where it was closed and stays at the same line when pages were read again.
+- Returning to a large library no longer makes the screen reader stand still.
+- A web page and the answers to your questions are read in the voice of their own language.
+- Closing the reader or the app no longer breaks off work without asking.
+- A book that cannot be read is left alone instead of saved as an empty one.
+
+**Sound**
+
+- A recording is kept when it breaks off, or when the older file is open in a player.
+- Kokoro no longer says "en" and "fr" around foreign words, and no longer offers Japanese, which it could not read.
+
+**Settings and log**
+
+- The log keeps every API key out.
+- A mistake in the app is told and logged, instead of a button that seems to do nothing.
+
+### Development
+
+- `python check.py` runs every check, also on GitHub. The packaged app tests itself: `--self-test=report.json`.
+- The code is in small modules, with models, prompts and sentences as data. `quality/` measures how well a model reads.
+
 ## 1.1.0
 
 ### Added

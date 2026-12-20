@@ -1,110 +1,67 @@
-"""Internal HTML view window.
+"""A window with a document as a web page.
 
-Displays the book's HTML document in an embedded web view. Screen
-readers treat the content as a web document, so browse mode heading
-navigation works: H for the next heading, 2 for the next page, 3 for
-the next panel.
-
-If no web view backend is available on the system, show_html_view
-returns False and the caller falls back to the default browser.
+There a screen reader has its keys for the web: H for the next heading, 2 for the next page,
+3 for the next panel. Windows always has a web view: the one of Edge, or else its own old one.
 """
 
 import wx
+import wx.html2
 
-from . import appicon
-from . import keys as keyhelp
+from core.texts import tr
 
-try:
-    import wx.html2
-except ImportError:
-    wx.html2 = None
+from . import appicon, keys
+from .fields import button
+from .file_types import ask_where
+from .messages import complain, tell
 
 
-def make_web_view(parent, accessible_name):
-    """Create the web view used for every HTML display in the app.
-
-    Returns None if this system has no web view backend, so callers can
-    fall back to the browser or a text control.
-    """
-    if wx.html2 is None:
-        return None
-    try:
-        # Default arguments on purpose: passing an explicit backend
-        # together with a custom name= was found to leave the control
-        # blank on the Windows backend.
-        view = wx.html2.WebView.New(parent)
-    except Exception:
-        return None
-    view.SetName(accessible_name)
+def web_view(parent: wx.Window, name: str) -> wx.html2.WebView:
+    """The name is set afterwards: given while making it, the page stayed blank on Windows."""
+    view = wx.html2.WebView.New(parent)
+    view.SetName(name)
     return view
 
 
-def show_html_view(parent, title, html, default_filename):
-    """Open the internal HTML view. Returns True on success, False if
-    no web view backend is available on this system."""
-    if wx.html2 is None:
-        return False
-    try:
-        frame = HtmlViewFrame(parent, title, html, default_filename)
-    except Exception:
-        return False
-    frame.Show()
-    return True
+def show_html_view(parent: wx.Window | None, title: str, html: str, file_name: str) -> None:
+    HtmlViewFrame(parent, title, html, file_name).Show()
 
 
 class HtmlViewFrame(wx.Frame):
-    def __init__(self, parent, title, html, default_filename):
+    """file_name is what is proposed when the reader saves the page."""
+
+    def __init__(self, parent: wx.Window | None, title: str, html: str, file_name: str) -> None:
         super().__init__(parent, title=title, size=(900, 700))
         self.html = html
-        self.default_filename = default_filename
-
+        self.file_name = file_name
         panel = wx.Panel(self)
-        sizer = wx.BoxSizer(wx.VERTICAL)
-
-        self.view = make_web_view(panel, title)
-        if self.view is None:
-            raise RuntimeError("no web view backend")
-        sizer.Add(self.view, 1, wx.EXPAND)
-
+        view = web_view(panel, title)
         buttons = wx.BoxSizer(wx.HORIZONTAL)
-        save_button = wx.Button(panel, label="&Save as HTML...")
-        save_button.Bind(wx.EVT_BUTTON, self.on_save)
-        buttons.Add(save_button, 0, wx.RIGHT, 6)
-        close_button = wx.Button(panel, label="&Close")
-        close_button.Bind(wx.EVT_BUTTON, lambda event: self.Close())
-        buttons.Add(close_button, 0)
+        buttons.Add(button(panel, tr("document-save-as-html"), self.save), 0, wx.RIGHT, 6)
+        buttons.Add(button(panel, tr("common-close-button"), self.Close), 0)
+        sizer = wx.BoxSizer(wx.VERTICAL)
+        sizer.Add(view, 1, wx.EXPAND)
         sizer.Add(buttons, 0, wx.ALL, 6)
-
         panel.SetSizer(sizer)
         self.Bind(wx.EVT_CHAR_HOOK, self._on_char_hook)
-        self.view.SetPage(html, "")
-        self.view.SetFocus()
+        view.SetPage(html, "")
+        view.SetFocus()
         appicon.apply_to(self)
 
-    def _on_char_hook(self, event):
+    def _on_char_hook(self, event: wx.KeyEvent) -> None:
         if event.GetKeyCode() == wx.WXK_ESCAPE:
             self.Close()
-            return
-        # Tab moves between the web view and the buttons; arrow keys stay
-        # with whichever control has focus. Inside the web view the
-        # arrows scroll and navigate the content as normal; on the
-        # buttons they do nothing (Tab moves instead).
-        if keyhelp.consume_arrow_navigation(event, wx.Window.FindFocus()):
-            return
-        event.Skip()
+        elif not keys.consume_arrow_navigation(event, wx.Window.FindFocus()):
+            event.Skip()
 
-    def on_save(self, event):
-        dialog = wx.FileDialog(
-            self, "Save as HTML file", defaultFile=self.default_filename,
-            wildcard="HTML files (*.html)|*.html",
-            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)
-        if dialog.ShowModal() == wx.ID_OK:
-            try:
-                with open(dialog.GetPath(), "w", encoding="utf-8") as f:
-                    f.write(self.html)
-                wx.MessageBox("Saved successfully.", "Save as HTML",
-                              wx.OK | wx.ICON_INFORMATION, self)
-            except OSError as error:
-                wx.MessageBox("Saving failed: %s" % error, "Save as HTML",
-                              wx.OK | wx.ICON_ERROR, self)
-        dialog.Destroy()
+    def save(self) -> None:
+        title = tr("document-save-as-html-title")
+        question = tr("document-save-as-html-file")
+        target = ask_where(self, question, self.file_name, tr("common-html-files"))
+        if not target:
+            return
+        try:
+            target.write_text(self.html, encoding="utf-8")
+        except OSError as error:
+            complain(self, tr("document-saving-failed", error=error), title)
+        else:
+            tell(self, tr("document-saved-successfully"), title)

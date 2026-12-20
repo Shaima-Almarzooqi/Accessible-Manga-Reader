@@ -1,0 +1,3 @@
+# Where this app lives on GitHub. A build says here where it was made, so a fork does not
+# replace itself with the original.
+Shaima-Almarzooqi/Accessible-Manga-Reader

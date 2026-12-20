@@ -1,6 +1,17 @@
+# Exactly which version of each, and of what they need themselves.
+-c constraints.txt
+
 wxpython>=4.2
 requests>=2.31
-pillow>=10.0
+pillow>=10.1
+
+# The sentences in locale/, in the format of Project Fluent. This one is ready in
+# 0.01 s; Mozilla's own for Python takes 0.5 s, which would triple the start.
+rustfluent>=1.0
+
+# API keys in the Windows Credential Manager. Small, and what the larger
+# keyring package uses; that one would double the time the app takes to load.
+pywin32-ctypes>=0.2.3
 
 # PDF import. pypdfium2 ships wheels for every Windows architecture,
 # including ARM64, so PDF import works on all builds.

@@ -1,0 +1,79 @@
+# The text that goes beside the page images, one part per paragraph.
+
+# What the result is called in the parts below.
+[result]
+panel = "script"
+story = "story"
+
+[parts]
+title = "Book: {title}"
+instructions = """
+READER'S INSTRUCTIONS for this book. Follow them. They override your own judgement about how to write the {result}:
+{instructions}"""
+pages = """
+You are given {count} page image(s), in order: pages {numbers}. Produce EXACTLY {count} page section(s), one for each image, each opening with its own "=== PAGE n ===" line using exactly these page numbers: {numbers}. Never describe two images under a single page header, and never renumber from 1 -- even when consecutive pages continue the same scene, each image is a separate page and gets its own header."""
+notes = """
+CHARACTER NOTES so far:
+{notes}"""
+no_notes = "CHARACTER NOTES so far: (none yet -- this is the start of the book; introduce characters as they appear)"
+now = "Produce the {result} now."
+
+# The end of the page before.
+[previous]
+# Without it a model that gets a page in the middle of a scene does not know who is there: it gave
+# the lines of somebody outside the picture to "Off-panel voice", or to who was in it.
+panel = """
+THE END OF THE PAGE BEFORE, as it was written. It shows who is there and who was talking: whoever speaks from outside a picture is often one of them. Do not repeat or rewrite any of it:
+{ending}"""
+story = """
+PREVIOUS ENDING FOR CONTINUITY ONLY. Continue naturally from its final moment, but do not repeat, summarize, correct, or rewrite any of it:
+{ending}"""
+
+# Between the images. Without the two lines around them, a model describes the
+# reference pictures as if they were pages.
+[images]
+page = "Page {number}:"
+# The pages small, and then what is on them. Without "no extra pages" a model may count them.
+pictures = "Page {number} once more, cut into its pictures. Look here for who speaks, what people do and what they hold. These are no extra pages and stand in no order: the page above shows the order."
+strip = "Page {number}, in {count} pieces from top to bottom, each with a bit of the one before:"
+references = "REFERENCE PICTURES. The next {count} images are pictures of individual characters, not pages. Do not describe them. Use them to recognise who is who on the pages that follow."
+person = "This is {name}:"
+person_described = "This is {name} ({description}):"
+end_of_references = "END OF REFERENCE PICTURES. The images after this are the pages to describe."
+
+# With a question of the reader about some pages.
+[question]
+notes = """
+CHARACTER NOTES (who is who):
+{notes}"""
+scripts = """
+THE EXISTING SCRIPT FOR THESE PAGES (for context; the images are the authority):
+
+{scripts}"""
+script = """
+Page {number} script:
+{script}"""
+earlier = """
+The reader previously asked: {question}
+You answered: {answer}"""
+one_page = "THE READER'S QUESTION about the attached page ({numbers}): {question}"
+pages = "THE READER'S QUESTION about the attached pages ({numbers}): {question}"
+
+# With check.txt, after all the pages.
+[checking]
+text = """\
+THE TEXT:
+
+{text}"""
+
+# When Settings tests whether a model can see. The picture is a number.
+[seeing]
+role = "You read pictures."
+question = "Which number is in this picture? Answer with the number only. If you cannot see a picture, answer: no picture."
+
+# When asking where the characters are, with pictures.txt.
+[looking]
+role = "You look at comic pages and answer with JSON only."
+notes = """
+CHARACTER NOTES:
+{notes}"""

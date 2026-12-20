@@ -1,0 +1,78 @@
+# What is on pages 4 to 8 of "Balloon Dream" by Mitsuki Kuchitaka, a manga in Japanese from the
+# OpenMantra set (github.com/mantra-inc/open-mantra-dataset), written down by looking at them.
+# The English is the translation of that set, made smoother; a story may use other words.
+title = "Balloon Dream"
+source = "https://github.com/mantra-inc/open-mantra-dataset"
+pages = [
+    "https://raw.githubusercontent.com/mantra-inc/open-mantra-dataset/main/images/balloon_dream/ja/003.jpg",
+    "https://raw.githubusercontent.com/mantra-inc/open-mantra-dataset/main/images/balloon_dream/ja/004.jpg",
+    "https://raw.githubusercontent.com/mantra-inc/open-mantra-dataset/main/images/balloon_dream/ja/005.jpg",
+    "https://raw.githubusercontent.com/mantra-inc/open-mantra-dataset/main/images/balloon_dream/ja/006.jpg",
+    "https://raw.githubusercontent.com/mantra-inc/open-mantra-dataset/main/images/balloon_dream/ja/007.jpg",
+]
+comic_type = "manga"
+teller = "somebody outside the story, in the third person and the past tense, close to the boy Jin, with dry humour"
+
+said = [
+    ["the teacher, a woman", "Jin Aikawa. You have the ability to aim for a first-class university."],
+    ["the teacher", "So why do you go for a recommendation to a third-rate one?"],
+    ["the teacher", "You really have no dreams."],
+    ["Jin Aikawa, a boy at high school", "Dreams...? Nonsense."],
+    ["Jin", "If there is an easy and safe way, you should choose that."],
+    ["Jin", "Am I wrong?"],
+    ["the teacher", "Good, Aikawa..."],
+    ["the teacher", "A student as charmless as you is easy to ask all kinds of things of."],
+    ["the teacher", "During the summer holidays you will help out my astronomy club."],
+    ["Jin", "Wait... why should I help a club I have nothing to do with?"],
+    ["the teacher", "Just listen."],
+    ["the teacher", "I know you like to tap a stone bridge before you cross it (to be very careful)."],
+    ["the teacher", "But who does not enter the tiger's den does not catch its cub. I want to teach you that."],
+    ["the teacher", "So I leave the astronomy club to you while I am at the hot springs."],
+    ["Jin", "You just want to go on a trip!!"],
+    ["Jin", "Damn it..."],
+    ["Jin, in himself", "Why do I have to do this..."],
+    ["the teacher, as Jin remembers her", "If you don't help, you get no recommendation."],
+    ["Jin, in himself", "That is blackmail, that bully of a teacher!!"],
+    ["Jin", "...Astronomy club. So this is it."],
+    ["Jin", "Excuse me."],
+    ["Jin", "Hm?"],
+    ["Jin", "Whoaaaa!?"],
+    ["Jin", "Wh-what is this!?"],
+    ["Jin", "...Balloons?"],
+    ["a girl, who turns out to be Mizuki", "S-sorry, it is a mess here right now."],
+    ["the girl", "Oh, are you the one who comes to help?"],
+    ["the girl", "Welcome! To the astronomy club, full of balloons and full of dreams!"],
+    ["the girl", "I am the president, Mizuki Sonoyama!"],
+    ["Mizuki", "I heard about you from the teacher. You are Aikawa, aren't you? Thank you for your help."],
+    ["Jin", "N-no, thank you!?"],
+    ["Jin, in himself", "What is it with this girl... Are there no other members!?"],
+    ["Mizuki", "I would like to get to the point at once..."],
+    ["Jin, in himself", "I want to go home..."],
+    ["Mizuki", "Ta-daa!!"],
+    ["Mizuki", "With balloons we are going to send a camera up into space!!"],
+    ["Jin", "With balloons... a camera?"],
+]
+
+printed = """
+A caption: "Ten years later. Summer." The sign at a door says "Astronomy club". The sounds of stamping feet, a door that slides open, and balloons that tumble out.
+"""
+
+happens = [
+    "A school building in summer.",
+    "In a room full of books and files the teacher, with long dark hair and a high collar, sits on a chair. Jin stands before her.",
+    "Jin stands with his arms crossed, cool, in a short-sleeved shirt.",
+    "The teacher smiles while she tells him what he has to do.",
+    "Jin protests and reaches out to her. She closes her eyes and does not listen.",
+    "Jin stamps through an empty school corridor, furious, with his teeth clenched.",
+    "He remembers the teacher with a sweet smile.",
+    "Jin opens the door of the astronomy club.",
+    "A mass of balloons falls out over him and buries him.",
+    "He sits on the floor between the balloons.",
+    "A girl in a sailor uniform kneels on the floor among the balloons. She has very long black hair in two tails and smiles, blushing.",
+    "Jin stares at her.",
+    "She stands up, folds her hands and introduces herself.",
+    "She bows to him, down on the floor or very deep.",
+    "Jin, uneasy, smiles weakly and sweats.",
+    "Mizuki holds up a balloon in one hand and a small simple camera in the other, beaming.",
+    "Jin looks at the balloon and the camera and does not believe it.",
+]

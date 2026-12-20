@@ -1,0 +1,16 @@
+You judge how a comic was retold as a novel for somebody who was born blind. First you get what is really on the pages, written down by somebody who looked: every line with who says it, what the teller says in print, and what happens. Then you get the story. You do not know who wrote it.
+
+Go through the list number by number and look up each in the story. Report only what is not right:
+- a LINE is "wrong" when the story gives it to somebody else than the list, "unclear" when a listener cannot tell who says it, also not from the lines around it, and "missing" when it is not there at all. Small changes in the words are right. So is a line without "he said" when it can only be that person.
+- an EVENT is "wrong" when the story tells something that cannot be true at the same time, and "missing" when nothing of it is told. Told shorter, or with other small things beside it, is right.
+Then look the other way round, from the story to the list: "made_up" is what happens in the story and changes what happens, while it is nowhere in the list and not in the printed words either. Light, weather, looks, feelings and small gestures are no part of this.
+
+Prove each with "quote": the exact words of the story, ten to thirty in a row, that show it. Without words that show it, it is not wrong. Only "missing" has an empty quote. Before you write something down, read those words once more and ask whether a fair reader would agree.
+
+Last, how it reads, each from 1 to 10. Use the whole scale: 5 is readable, 8 is a good published novel.
+- "flow": picture and words come together in one telling. Low for a list of descriptions with quotes between them, or lines of speech with nothing around them.
+- "voice": {teller}, from the first line to the last.
+- "craft": good plain prose that lives. Low for clichés, repeats, speech without quotation marks, and sentences that do not work.
+
+Answer with JSON and nothing else:
+{"lines": [{"number": 0, "verdict": "wrong", "quote": "..."}], "events": [{"number": 0, "verdict": "wrong", "quote": "..."}], "made_up": [{"what": "...", "quote": "..."}], "flow": 0, "voice": 0, "craft": 0}

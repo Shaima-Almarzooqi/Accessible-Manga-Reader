@@ -1,176 +1,114 @@
-"""A detailed log, for when something goes wrong and nobody can see it.
+"""A log of what the app does, for when something goes wrong. Off until the reader turns it on.
 
-The app tells a reader what failed in a sentence, which is right for
-reading but useless for working out why. Until now the answer has been
-to write a throwaway script and reproduce the problem, which only
-works for problems that can be reproduced on the developer's own
-machine.
-
-So: an off-by-default log that records what each part of the app did,
-in enough detail to diagnose a failure from the file alone. It is off
-by default because it writes to disk on every request and most readers
-will never need it.
-
-Two rules shape everything here.
-
-API keys are never written. Not the key, not a prefix of it, not
-enough to reconstruct one. A log is a file a reader may well send to
-somebody else for help, and a key that leaks that way is a key that
-has to be replaced. Keys are referred to by their position in the
-list, which is what the rest of the app already reports.
-
-Nothing here may break what it is watching. Every call is wrapped so
-that a full disk, a locked file or a bad value makes the log stop
-rather than the export, the processing run or the reader.
+It is there to be sent to somebody who can help, so a key is never in it: none that the app
+uses, and nothing that looks like one.
 """
 
-import os
+import contextlib
+import logging
 import re
-import threading
 import time
-import traceback
+from collections.abc import Mapping
+from pathlib import Path
+from typing import Any
 
 from . import config
 
 MAX_FILES = 5
 MAX_BYTES = 2 * 1024 * 1024
 
-_lock = threading.Lock()
-_enabled = False
-_path = None
-
-# Anything that looks like a credential, whatever field it arrived in.
-# Keys are matched by shape rather than by name, because a value only
-# has to be written once to be worth replacing.
-# Named fields first, so a whole "x-goog-api-key: AIza..." goes in one
-# piece. Running the key-shaped patterns first would leave the field
-# name behind for the next pattern to chew on, which produced output
-# like "[key removed] removed]".
-_SECRETS = [
-    re.compile(r"(?i)\b(api[_-]?key|authorization|x-goog-api-key|"
-               r"x-api-key)\s*[:=]\s*(bearer\s+)?\S+"),
-    re.compile(r"(?i)\bbearer\s+[0-9A-Za-z_\-.]{10,}"),
-    re.compile(r"sk-ant-[0-9A-Za-z_\-]{10,}"),         # Anthropic
-    re.compile(r"sk-or-[0-9A-Za-z_\-]{10,}"),          # OpenRouter
-    re.compile(r"AIza[0-9A-Za-z_\-]{10,}"),            # Google
-    re.compile(r"sk-[0-9A-Za-z_\-]{10,}"),             # OpenAI
-]
-_REPEATED = re.compile(r"(\[key removed\][\s\]]*)+")
-
-MARKER = "[key removed]"
+_REMOVED = "[key removed]"
+_LIKE_A_KEY = re.compile(
+    r"""
+      \b (api[_-]?key | x-goog-api-key | x-api-key | authorization) \s*[:=]\s* (bearer\s+)? \S+
+    | \b bearer \s+ [\w.-]{10,}
+    | (sk- | AIza | fw_ | tgp_) [\w-]{10,}
+    """,
+    re.VERBOSE | re.IGNORECASE,
+)
+_keys: set[str] = set()
 
 
-def redact(text):
-    """Remove anything that looks like a key from a line of log text.
-
-    Matched by shape as well as by field name: a key only has to be
-    written once to be worth replacing, and a log is a file a reader
-    may well send to somebody else for help.
-    """
-    out = str(text)
-    for pattern in _SECRETS:
-        out = pattern.sub(MARKER, out)
-    return _REPEATED.sub(MARKER, out)
+def hide(key: str) -> None:
+    """Keep this key out of the log, whatever it looks like. Not a word such as "none", which a
+    server on this computer is happy with, and which would go out of every line."""
+    if len(key) > 7:
+        _keys.add(key)
 
 
-def logs_dir():
-    """Where the log files live, created on first use."""
-    path = os.path.join(config.data_dir(), "logs")
-    os.makedirs(path, exist_ok=True)
+def redact(text: str) -> str:
+    for key in tuple(_keys):  # another thread can add one meanwhile
+        text = text.replace(key, _REMOVED)
+    return _LIKE_A_KEY.sub(_REMOVED, text)
+
+
+class _Lines(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        return redact(super().format(record))
+
+
+class _LogFile(logging.FileHandler):
+    """Stops when it is full. What goes wrong in writing it, logging keeps to itself."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if self.stream and self.stream.tell() < MAX_BYTES:
+            super().emit(record)
+
+
+_log = logging.getLogger("accessible-manga-reader")
+_log.setLevel(logging.INFO)
+_log.propagate = False
+_log.disabled = True
+
+
+def logs_dir() -> Path:
+    path = config.data_dir() / "logs"
+    path.mkdir(exist_ok=True)
     return path
 
 
-def is_on():
-    return _enabled
-
-
-def start(settings):
-    """Turn the log on or off to match the setting.
-
-    Called when the app starts and whenever Settings is saved, so a
-    reader who turns it on does not have to restart to get a log.
-    """
-    global _enabled, _path
-    wanted = bool((settings or {}).get("detailed_log", False))
-    with _lock:
-        if wanted and not _enabled:
-            try:
-                _path = os.path.join(
-                    logs_dir(),
-                    time.strftime("log-%Y-%m-%d-%H%M%S.txt"))
-                _enabled = True
-            except Exception:
-                _enabled = False
-                _path = None
-                return
-        elif not wanted:
-            _enabled = False
-            _path = None
-            return
-    write("log", "started",
-          version=getattr(config, "APP_VERSION", "?"),
-          provider=(settings or {}).get("provider", "?"))
-    _tidy()
-
-
-def current_path():
-    """The file being written, or None when the log is off."""
-    return _path
-
-
-def _tidy():
-    """Keep the folder small: oldest files go first."""
-    try:
-        folder = logs_dir()
-        files = sorted(
-            (os.path.join(folder, name) for name in os.listdir(folder)
-             if name.startswith("log-") and name.endswith(".txt")),
-            key=os.path.getmtime)
-        for stale in files[:-MAX_FILES]:
-            os.remove(stale)
-    except Exception:
-        pass
-
-
-def write(area, event, **fields):
-    """Record one thing that happened.
-
-    `area` is the part of the app -- processing, audio, export,
-    bank -- so a reader looking for one failure can find it. Fields
-    are written as name=value, redacted.
-    """
-    if not _enabled or not _path:
+def start(settings: Mapping[str, Any]) -> None:
+    """On or off, as the settings say. Also after a change of those, so nobody has to open the
+    app again to get a log of what goes wrong now."""
+    files = [handler for handler in _log.handlers if isinstance(handler, _LogFile)]
+    if not settings["detailed_log"]:
+        _log.disabled = True
+        for file in files:
+            _log.removeHandler(file)
+            with contextlib.suppress(OSError):  # the disk can be full
+                file.close()
         return
-    try:
-        parts = []
-        for name in sorted(fields):
-            value = fields[name]
-            if isinstance(value, float):
-                value = round(value, 2)
-            parts.append("%s=%s" % (name, redact(value)))
-        line = "%s  %-10s %-26s %s\n" % (
-            time.strftime("%H:%M:%S"), area, event, " ".join(parts))
-        with _lock:
-            if os.path.exists(_path) and os.path.getsize(_path) > MAX_BYTES:
-                return
-            with open(_path, "a", encoding="utf-8") as handle:
-                handle.write(line)
-    except Exception:
-        # A log that breaks the thing it is watching is worse than no
-        # log at all.
-        pass
+    if not files:
+        try:
+            _open()
+        except OSError:
+            return  # no log is better than no app
+    _log.disabled = False
+    write("log", "started", version=config.APP_VERSION, provider=settings["provider"])
 
 
-def failure(area, event, error, **fields):
-    """Record an exception with its traceback."""
-    if not _enabled:
-        return
-    write(area, event, error=type(error).__name__,
-          detail=str(error)[:300], **fields)
-    try:
-        with _lock:
-            with open(_path, "a", encoding="utf-8") as handle:
-                handle.write(redact(traceback.format_exc()))
-                handle.write("\n")
-    except Exception:
-        pass
+def _open() -> None:
+    folder = logs_dir()
+    file = _LogFile(folder / time.strftime("log-%Y-%m-%d-%H%M%S.txt"), encoding="utf-8")
+    file.setFormatter(_Lines("%(asctime)s  %(message)s", "%H:%M:%S"))
+    _log.addHandler(file)
+    for old in sorted(folder.glob("log-*.txt"))[:-MAX_FILES]:
+        old.unlink()
+
+
+def write(area: str, event: str, **fields: object) -> None:
+    """One thing that happened. area is the part of the app, such as processing or audio."""
+    _log.info("%s", _line(area, event, fields))
+
+
+def failure(area: str, event: str, error: BaseException, **fields: object) -> None:
+    """One thing that went wrong, with the place in the code."""
+    _log.error("%s", _line(area, event, fields), exc_info=error)
+
+
+def _line(area: str, event: str, fields: dict[str, object]) -> str:
+    said = (
+        f"{name}={round(value, 2) if isinstance(value, float) else value}"
+        for name, value in sorted(fields.items())
+    )
+    return f"{area:<10} {event:<26} {' '.join(said)}"

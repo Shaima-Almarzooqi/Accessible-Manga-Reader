@@ -1,0 +1,188 @@
+# The models Settings suggests per service, until the reader refreshes the list
+# from the service itself, which is always the source of truth.
+#
+# default:      what a new reader starts with.
+# known_for:    why to choose a model, said beside its name in Settings: start, best, accurate,
+#               value, cheap, free, credit, open or open-fast. From quality/README.md.
+# retired:      old name = what a saved choice becomes: a model that is gone, or that has a newer
+#               one which costs no more. Without this a book stops one day with a message about
+#               a model nobody chose.
+# families:     how the names begin of the models that read pages, for a service that
+#               lists a lot more. Leave it out to take all that the service lists.
+# unfit:        words in the names of family members that cannot. Only what is certain:
+#               a model left out wrongly is one a reader cannot find.
+# pictures:     the models that take some 30 images in a request, for a service where not all do.
+# editors:      checks a story of its own beside all the pages, see prompts/check-story.txt.
+# panel_editors: the same for a script by panel, see prompts/check-panel.txt.
+# paced:        the models that can be faster or cheaper, as their service says: see paces in
+#               services.toml.
+# thinking:     how hard a model should think, where that is known: its name = low, medium
+#               or high. Any other model does what it does by itself. A service may ignore
+#               a word it does not know, so look at what it spends.
+
+[gemini]
+default = "gemini-4-hydrogen"
+known_for = { "gemini-4-hydrogen" = "start", "gemini-4-neon" = "credit", "gemini-4-carbon" = "credit", "gemini-3.5-flash-lite" = "cheap" }
+suggested = [
+    "gemini-4-hydrogen",
+    "gemini-helium",
+    "gemini-4-neon",
+    "gemini-4-carbon",
+    "gemini-3.5-flash-lite",
+]
+families = ["gemini"]
+unfit = ["embedding", "tts", "image-generation", "audio", "moderation"]
+editors = ["gemini-4-hydrogen"]
+paced = [
+    "gemini-4-hydrogen",
+    "gemini-helium",
+    "gemini-4-neon",
+    "gemini-4-carbon",
+    "gemini-3.5-flash-lite",
+]
+
+[gemini.thinking]
+"gemini-4-carbon" = "medium"
+"gemini-4-hydrogen" = "medium"
+"gemini-4-neon" = "low"
+"gemini-helium" = "low"
+
+[gemini.retired]
+"gemini-2.5-flash" = "gemini-4-hydrogen"
+"gemini-3-flash-preview" = "gemini-4-hydrogen"
+"gemini-3.5-flash" = "gemini-4-hydrogen"
+"gemini-3.6-flash" = "gemini-4-hydrogen"
+"gemini-3.7-flash" = "gemini-4-hydrogen"
+"gemini-3.8-flash" = "gemini-4-hydrogen"
+"gemini-2.5-flash-lite" = "gemini-3.5-flash-lite"
+# Google shuts this one down.
+"gemini-3.1-flash-lite" = "gemini-3.5-flash-lite"
+
+[anthropic]
+# Without Fable: too slow and too dear for this.
+default = "claude-sonnet-5-5"
+known_for = { "claude-opus-5-5" = "best", "claude-sonnet-5-5" = "accurate", "claude-haiku-5-5" = "cheap" }
+suggested = ["claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"]
+families = ["claude"]
+editors = ["claude-opus-5-5", "claude-sonnet-5-5"]
+paced = ["claude-opus-5-5"]
+
+[anthropic.retired]
+"claude-haiku-4-5-20251001" = "claude-haiku-5-5"
+"claude-sonnet-4-6" = "claude-sonnet-5-5"
+"claude-sonnet-5" = "claude-sonnet-5-5"
+"claude-opus-4-8" = "claude-opus-5-5"
+"claude-opus-5" = "claude-opus-5-5"
+"claude-fable-5" = "claude-opus-5-5"
+"claude-fable-5-1" = "claude-opus-5-5"
+
+[openai]
+# Without Astra: too dear for this.
+default = "gpt-6.1-terra"
+known_for = { "gpt-6.1-terra" = "value", "gpt-6.2-sol" = "credit", "gpt-6-luna" = "cheap" }
+suggested = ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna"]
+paced = ["gpt-6.1-terra", "gpt-6.2-sol", "gpt-6-luna"]
+families = ["gpt", "o1", "o3", "o4", "chatgpt"]
+unfit = [
+    "embedding",
+    "whisper",
+    "tts",
+    "dall-e",
+    "audio",
+    "realtime",
+    "moderation",
+    "image",
+    "transcribe",
+    "davinci",
+    "babbage",
+    "codex",
+    "search",
+]
+
+# Without gpt-5.4-mini: what comes after it costs more.
+[openai.retired]
+"gpt-4o" = "gpt-6.1-terra"
+"gpt-4.1" = "gpt-6.1-terra"
+"gpt-5" = "gpt-6.1-terra"
+"gpt-5.1" = "gpt-6.1-terra"
+"gpt-5.5" = "gpt-6.2-sol"
+"gpt-5.6" = "gpt-6.2-sol"
+"gpt-5.6-terra" = "gpt-6.1-terra"
+"gpt-5.6-luna" = "gpt-6-luna"
+"gpt-6.1-sol" = "gpt-6.2-sol"
+"gpt-6-astra" = "gpt-6.2-sol"
+
+[openrouter]
+# Not a free one to begin with: those that can see are often full.
+default = "google/gemini-4-hydrogen"
+known_for = { "google/gemini-4-hydrogen" = "credit", "openai/gpt-6.1-terra" = "value", "openai/gpt-6.2-sol" = "credit", "google/gemma-4-31b-it:free" = "free" }
+pictures = ["google/gemini-4-hydrogen", "openai/gpt-6.1-terra", "openai/gpt-6.2-sol"]
+editors = ["google/gemini-4-hydrogen"]
+thinking = { "google/gemini-4-hydrogen" = "medium" }
+suggested = [
+    "google/gemini-4-hydrogen",
+    "openai/gpt-6.1-terra",
+    "openai/gpt-6.2-sol",
+    "google/gemma-4-31b-it:free",
+    "google/gemma-4-26b-a4b-it:free",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter/free",
+]
+
+[custom]
+default = ""
+suggested = []
+# At Together and at Fireworks. Others can take less.
+pictures = [
+    "accounts/fireworks/models/kimi-k3p1-pro",
+    "accounts/fireworks/models/qwen4-max",
+    "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1214-spot",
+    "elorian-labs/glimpse-1.0",
+    "meta-models/Muse-Glimmer-30B",
+    "meta-models/Muse-Spark-Open-816B-A42B",
+    "MiniMaxAI/MiniMax-M3.1-Flash",
+    "moonshotai/Kimi-K3",
+    "moonshotai/Kimi-K3.1-Pro",
+    "nvidia/NVIDIA-Nemotron-3.5-Super-VL",
+    "stepfun-ai/Step-5",
+    "thinkingmachines/Inkling-2-Small",
+    "zai-org/GLM-5.3-Flash",
+]
+editors = [
+    "accounts/fireworks/models/kimi-k3p1-pro",
+    "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+    "moonshotai/Kimi-K3.1-Pro",
+]
+panel_editors = [
+    "accounts/fireworks/models/kimi-k3p1-pro",
+    "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+    "moonshotai/Kimi-K3.1-Pro",
+]
+
+[custom.known_for]
+"accounts/fireworks/models/kimi-k3p1-pro" = "open"
+"accounts/fireworks/routers/kimi-k3p1-pro-ultrafast" = "open-fast"
+"moonshotai/Kimi-K3.1-Pro" = "open"
+
+# By itself GLM-5.3-Flash thinks until its tokens are gone and writes nothing.
+[custom.thinking]
+"accounts/fireworks/models/kimi-k3p1-pro" = "low"
+"accounts/fireworks/models/qwen4-max" = "low"
+"accounts/fireworks/routers/kimi-k3p1-pro-ultrafast" = "low"
+"zai-org/GLM-5.3-Flash" = "high"
+"meta-models/Muse-Spark-Open-816B-A42B" = "low"
+"deepseek-ai/DeepSeek-V4.1-Flash-1214" = "low"
+"moonshotai/Kimi-K3.1-Pro" = "low"
+"elorian-labs/glimpse-1.0" = "low"
+
+# The voice model for saving a book as audio.
+[speech]
+default = "gemini-3.8-flash-tts"
+suggested = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"]
+
+[speech.retired]
+"gemini-3.1-flash-tts-preview" = "gemini-3.8-flash-tts"
+"gemini-2.5-flash-preview-tts" = "gemini-3.8-flash-tts"
+"gemini-2.5-pro-preview-tts" = "gemini-3.8-flash-tts"

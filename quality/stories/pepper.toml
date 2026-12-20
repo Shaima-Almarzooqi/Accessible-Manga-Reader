@@ -1,0 +1,84 @@
+# What is on pages 3 to 7 of Pepper & Carrot, episode 6, by David Revoy (2015, CC BY 4.0),
+# written down by looking at them.
+title = "The Potion Contest"
+source = "https://www.peppercarrot.com/en/webcomic/ep06_The-Potion-Contest.html"
+pages = [
+    "https://www.peppercarrot.com/0_sources/ep06_The-Potion-Contest/low-res/en_Pepper-and-Carrot_by-David-Revoy_E06P03.jpg",
+    "https://www.peppercarrot.com/0_sources/ep06_The-Potion-Contest/low-res/en_Pepper-and-Carrot_by-David-Revoy_E06P04.jpg",
+    "https://www.peppercarrot.com/0_sources/ep06_The-Potion-Contest/low-res/en_Pepper-and-Carrot_by-David-Revoy_E06P05.jpg",
+    "https://www.peppercarrot.com/0_sources/ep06_The-Potion-Contest/low-res/en_Pepper-and-Carrot_by-David-Revoy_E06P06.jpg",
+    "https://www.peppercarrot.com/0_sources/ep06_The-Potion-Contest/low-res/en_Pepper-and-Carrot_by-David-Revoy_E06P07.jpg",
+]
+comic_type = "western"
+teller = "somebody outside the story, in the third person and the past tense, light and playful, close to the one the scene is about"
+
+said = [
+    ["the girl on the flying bed, who turns out to be Pepper", "WHAT?!!"],
+    ["the Mayor of Komona", "As Mayor of Komona, I declare the potion contest... Open!"],
+    ["the Mayor", "Our town is delighted to welcome no fewer than four witches"],
+    ["the Mayor", "Please give a huge round of applause:"],
+    ["the Mayor", "All the way from the great Technologist's Union... Coriander!"],
+    ["the Mayor", "...not to forget our local girl, Komona's very own witch Saffron!"],
+    ["the Mayor", "...Our third participant comes to us from the lands of the setting moons, Shichimi!"],
+    ["the Mayor", "...and finally, our last participant, from the forest of Squirrel's End, Pepper!"],
+    ["the Mayor", "Let the games begin! The vote will be by applaud-o-meter"],
+    ["the Mayor", "First up, Coriander's demonstration"],
+    ["Coriander", "Ladies & Gentlemen... fear death no more, thanks to my..."],
+    ["Coriander", "...Potion of ZOMBIFICATION!"],
+    ["the Mayor", "Fantastic! Coriander defies death itself with this mi-ra-cu-lous potion!"],
+    ["Saffron", "...but please, save your applause, people of Komona!"],
+    ["Saffron", "Because here is MY Potion!"],
+    ["Saffron", "The real potion you've all been waiting for... make them jealous!"],
+    ["Saffron", "...all this is possible with the simple application of a single drop of my..."],
+    ["Saffron", "...Potion of POSHNESS!"],
+    ["the Mayor", "Fantastic! Incredible! This potion could make all of Komona rich!"],
+    ["the Mayor", "Your applause can't be wrong. Coriander has already been eliminated."],
+    ["the Mayor", "That last demonstration would now seem difficult to beat for Shichimi!"],
+    ["Shichimi", "I... I did not know we had to give a demonstration."],
+    ["the Mayor", "...come on Shichimi, everyone's waiting for you."],
+    ["Shichimi", "NO! I cannot, it is too dangerous. SORRY!"],
+    ["the Mayor", "It seems, Ladies & Gentlemen, that Shichimi forfeits..."],
+    ["Saffron", "Give me that!"],
+    ["Saffron", "...and stop pretending to be shy, you're spoiling the show."],
+    ["Saffron", "Everyone already knows that I've won the contest"],
+    ["Shichimi", "CAREFUL!!! It's a potion for GIANT MONSTERS!"],
+    ["Pepper", "...huh, cool! So it's my turn now?"],
+    ["Pepper", "...my potion will at least be worth a few laughs because..."],
+    ["the Mayor", "Run, idiot! The competition is over! ...save yourself!"],
+]
+
+printed = """
+The sounds: clapping, the buzz when the bird grows, the cry of the giant bird, and the crash of its foot. The banner says "Komona Potion Contest".
+"""
+
+happens = [
+    "The girl looks at the bottle she holds and is so shocked that everything freezes.",
+    "She shouts from a tiny bed that hangs under a broom, high above the roofs of the town, beside a giant tree. Three moons are in the sky.",
+    "Then it is day. The town floats above the clouds.",
+    "On a stage the Mayor, a stout man with a moustache and a hat, speaks to a crowd. He holds a scroll. Four witches stand beside him, and a sack of gold coins.",
+    "Coriander, with dark skin, round bunches of hair and a tall hat, holds a red or orange potion and has a dark bird, a hen or a rooster, with her.",
+    "Saffron, with orange hair and a wide hat, holds a golden potion, sure of herself. A white cat is with her.",
+    "Shichimi, with short pale hair and something like horns, holds a green potion and carries a fox.",
+    "Pepper stands with her arms crossed and frowns. Her cat Carrot lifts her potion and is glad.",
+    "The Mayor reads from his scroll that the vote is by applause. It is paper, not a horn and not a machine.",
+    "Coriander holds a small dead bird on her hand and pours her potion over it.",
+    "The bird gets up, with a staring eye, and flaps and dances as a zombie. The crowd claps.",
+    "Saffron drops her potion on the zombie bird.",
+    "The bird becomes posh: a wig of white curls, dark glasses, gold chains and pearls, and a handbag.",
+    "The crowd claps louder. Coriander is angry, and Saffron grins.",
+    "Shichimi holds her potion against her and does not want to show it. The label has a small lizard, an arrow and a huge monster.",
+    "Saffron snatches the potion from Shichimi.",
+    "Saffron pours Shichimi's green potion on the bird, and Shichimi looks on in horror.",
+    "The bird grows into a giant, in a green light with sparks.",
+    "The giant bird towers over the houses, which crack. The people look up at it.",
+    "Its foot with red nails smashes down on the square, and the people run.",
+    "Pepper stays cheerful and thinks it is her turn. The Mayor, in a panic, shouts at her to run.",
+]
+
+# How a script shows whom it means. The name is part of who says it above.
+[people]
+Pepper = 'pepper|girl|witch'
+Mayor = 'mayor|announcer|host'
+Coriander = 'coriander'
+Saffron = 'saffron'
+Shichimi = 'shichimi'

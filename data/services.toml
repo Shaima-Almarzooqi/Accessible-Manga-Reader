@@ -1,0 +1,97 @@
+# The AI services the app can use, in the order Settings shows them.
+#
+# name:          what messages call it.
+# label:         how Settings lists it: a sentence in locale/.
+# key_variable:  the environment variable read when no key is saved.
+# protocol:      how to talk to it: gemini, anthropic or openai, which most others copied.
+# address:       where its API starts.
+# pictures:      whether a page goes there with its pictures cut out, some 30 images in a request.
+#                Where that differs per model, models.toml names those that take it.
+# paces:         faster answers for more money, or cheaper ones that take longer: what a request
+#                has to say for that. For the models that models.toml names; another can refuse it.
+#
+# A service that speaks one of these protocols needs an entry here and one in models.toml.
+
+[gemini]
+name = "Gemini"
+label = "service-label-gemini"
+key_variable = "GEMINI_API_KEY"
+protocol = "gemini"
+address = "https://generativelanguage.googleapis.com/v1beta"
+pictures = true
+paces.faster = { service_tier = "priority" }
+paces.cheaper = { service_tier = "flex" }
+
+[openrouter]
+name = "OpenRouter"
+label = "service-label-openrouter"
+key_variable = "OPENROUTER_API_KEY"
+protocol = "openai"
+address = "https://openrouter.ai/api/v1"
+
+[anthropic]
+name = "Claude"
+label = "service-label-anthropic"
+key_variable = "ANTHROPIC_API_KEY"
+protocol = "anthropic"
+address = "https://api.anthropic.com/v1"
+pictures = true
+paces.faster = { speed = "fast" }
+
+[openai]
+name = "OpenAI"
+label = "service-label-openai"
+key_variable = "OPENAI_API_KEY"
+protocol = "openai"
+address = "https://api.openai.com/v1"
+pictures = true
+# It also has a cheaper pace, but is doing away with that.
+paces.faster = { service_tier = "fast" }
+
+# Any other service that speaks OpenAI's protocol, at an address the reader gives.
+# Messages call it by the name of that address below, or by the address itself.
+[custom]
+name = ""
+label = "service-label-custom"
+key_variable = "CUSTOM_API_KEY"
+protocol = "openai"
+address = ""
+
+# Addresses offered next to that field. One with a key_variable of its own uses
+# that instead of CUSTOM_API_KEY; a server on this computer needs no key. models is what to
+# offer there before the reader asks for the whole list. listing is added to that question, for a
+# service that also lists what cannot be used.
+[[custom.addresses]]
+name = "Fireworks"
+url = "https://api.fireworks.ai/inference/v1"
+key_variable = "FIREWORKS_API_KEY"
+models = [
+    "accounts/fireworks/models/kimi-k3p1-pro",
+    "accounts/fireworks/routers/kimi-k3p1-pro-ultrafast",
+]
+
+[[custom.addresses]]
+name = "Groq"
+url = "https://api.groq.com/openai/v1"
+key_variable = "GROQ_API_KEY"
+
+[[custom.addresses]]
+name = "Mistral"
+url = "https://api.mistral.ai/v1"
+key_variable = "MISTRAL_API_KEY"
+
+[[custom.addresses]]
+name = "Together"
+# Without it the list has many more models, for who rents a computer there.
+listing = "serverless=true"
+url = "https://api.together.xyz/v1"
+key_variable = "TOGETHER_API_KEY"
+models = ["moonshotai/Kimi-K3.1-Pro"]
+
+[[custom.addresses]]
+name = "Local Ollama"
+url = "http://localhost:11434/v1"
+
+[[custom.addresses]]
+name = "Local LM Studio"
+url = "http://localhost:1234/v1"

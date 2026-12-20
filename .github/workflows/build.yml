@@ -26,80 +26,39 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pyinstaller
+          pip install -r requirements.txt pyinstaller
 
       - name: Run tests
-        run: python run_tests.py
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest
 
-      # Build the folder version used by both the ZIP and the installer.
-      # --noupx: never UPX-compress. UPX slows startup and is a strong
-      #          antivirus red flag.
-      # --exclude-module tkinter: the app is wxPython only and never
-      #          imports tkinter; PyInstaller would otherwise bundle it as
-      #          dead weight. The interface is unaffected.
+      # The app looks there for updates, and sends readers with a problem there.
+      - name: Say which project this is built in
+        shell: pwsh
+        run: Set-Content data/project.txt "${{ github.repository }}"
+
+      # The folder version, which the ZIP and the installer are made of.
       - name: Build folder version
-        run: >
-          pyinstaller --onedir --windowed --clean --noupx
-          --exclude-module tkinter
-          --icon assets/AccessibleMangaReader.ico
-          --add-data "assets/AccessibleMangaReader.ico;assets"
-          --collect-all espeakng_loader
-          --collect-all kokoro_onnx
-          --collect-data language_tags
-          --distpath dist-folder --workpath build-folder
-          --name AccessibleMangaReader-${{ matrix.arch }}
-          main.py
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: pyinstaller app.spec --distpath dist-folder --workpath build-folder
 
-      # Exercise the packaged native ONNX and eSpeak components without
-      # downloading the 196 MB Kokoro model. Source imports do not catch a DLL
-      # or language data file omitted by PyInstaller.
-      - name: Test Kokoro runtime in packaged executable
+      # Tests on the source cannot show that PyInstaller left out a library or
+      # a data file; the packaged app looks for itself. See self_test.py.
+      - name: Let the packaged app test itself
         shell: pwsh
         run: |
-          $report = "packaged-kokoro-self-test-${{ matrix.arch }}.json"
-          $argument = "--kokoro-runtime-self-test=$report"
-          $process = Start-Process `
-            -FilePath "dist-folder/AccessibleMangaReader-${{ matrix.arch }}/AccessibleMangaReader-${{ matrix.arch }}.exe" `
-            -ArgumentList $argument -WindowStyle Hidden -Wait -PassThru
-          if (Test-Path $report) {
-            Get-Content $report
-          } else {
-            throw "The packaged app did not create its Kokoro test report."
-          }
+          $name = "AccessibleMangaReader-${{ matrix.arch }}"
+          $process = Start-Process -FilePath "dist-folder/$name/$name.exe" `
+            -ArgumentList "--self-test=self-test.json" -WindowStyle Hidden -Wait -PassThru
+          Get-Content self-test.json
           if ($process.ExitCode -ne 0) {
-            throw "Packaged Kokoro runtime failed with exit code $($process.ExitCode)."
+            throw "The packaged app failed its own test with exit code $($process.ExitCode)."
           }
-          $result = Get-Content $report -Raw | ConvertFrom-Json
-          if (-not $result.ok) {
-            throw "Packaged Kokoro runtime reported failure."
-          }
-          Remove-Item $report -Force
-
-      # This must run after PyInstaller. Source tests cannot catch a
-      # native PDFium component missing from the packaged executable.
-      - name: Test PDF export in packaged executable
-        shell: pwsh
-        run: |
-          $report = "packaged-pdf-self-test-${{ matrix.arch }}.json"
-          $argument = "--pdf-export-self-test=$report"
-          $process = Start-Process `
-            -FilePath "dist-folder/AccessibleMangaReader-${{ matrix.arch }}/AccessibleMangaReader-${{ matrix.arch }}.exe" `
-            -ArgumentList $argument -WindowStyle Hidden -Wait -PassThru
-          if (Test-Path $report) {
-            Get-Content $report
-          } else {
-            throw "The packaged app did not create its PDF test report."
-          }
-          if ($process.ExitCode -ne 0) {
-            throw "Packaged PDF export failed with exit code $($process.ExitCode)."
-          }
-          $result = Get-Content $report -Raw | ConvertFrom-Json
-          if (-not $result.ok) {
-            throw "Packaged PDF export reported failure."
-          }
-          Remove-Item $report -Force
-          Remove-Item "packaged-pdf-self-test-${{ matrix.arch }}.pdf" -Force
+          Remove-Item self-test.json -Force
+          & "dist-folder/$name/amr.exe" --help
+          if ($LASTEXITCODE -ne 0) { throw "amr.exe does not start." }
 
       # The folder version is kept and used on its own, often long
       # after any link to the project. The GPL asks that the licence
@@ -128,6 +87,7 @@ jobs:
           & $compiler `
             /DArchName=${{ matrix.arch }} `
             /DAppVersion=$appVersion `
+            /DProject=${{ github.repository }} `
             installer.iss
         shell: pwsh
 

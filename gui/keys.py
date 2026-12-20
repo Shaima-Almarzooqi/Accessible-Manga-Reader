@@ -14,24 +14,28 @@ Two rules, applied through EVT_CHAR_HOOK in every window:
 """
 
 import wx
-
-try:
-    import wx.html2
-except ImportError:
-    wx.html2 = None
+import wx.html2
 
 UP_KEYS = frozenset({wx.WXK_UP, wx.WXK_NUMPAD_UP})
 DOWN_KEYS = frozenset({wx.WXK_DOWN, wx.WXK_NUMPAD_DOWN})
-HORIZONTAL_KEYS = frozenset({
-    wx.WXK_LEFT, wx.WXK_RIGHT, wx.WXK_NUMPAD_LEFT, wx.WXK_NUMPAD_RIGHT})
+HORIZONTAL_KEYS = frozenset({wx.WXK_LEFT, wx.WXK_RIGHT, wx.WXK_NUMPAD_LEFT, wx.WXK_NUMPAD_RIGHT})
 ARROW_KEYS = UP_KEYS | DOWN_KEYS | HORIZONTAL_KEYS
 
 # Controls with a legitimate internal use for arrow keys: never swallow
 # arrows while one of these has focus.
 ARROW_USING_CONTROLS = (
-    wx.TextCtrl, wx.ComboBox, wx.Choice, wx.ListBox, wx.CheckListBox,
-    wx.Notebook, wx.SpinCtrl, wx.SpinCtrlDouble, wx.Slider, wx.RadioBox,
-) + ((wx.html2.WebView,) if wx.html2 is not None else ())
+    wx.TextCtrl,
+    wx.ComboBox,
+    wx.Choice,
+    wx.ListBox,
+    wx.CheckListBox,
+    wx.Notebook,
+    wx.SpinCtrl,
+    wx.SpinCtrlDouble,
+    wx.Slider,
+    wx.RadioBox,
+    wx.html2.WebView,
+)
 
 
 # Controls that Windows builds out of several native windows, so the
@@ -41,11 +45,11 @@ ARROW_USING_CONTROLS = (
 COMPOSITE_ARROW_CONTROLS = (wx.RadioBox,)
 
 
-ACTIVATE_KEYS = frozenset({wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER,
-                           wx.WXK_SPACE})
+ENTER_KEYS = frozenset({wx.WXK_RETURN, wx.WXK_NUMPAD_ENTER})
+ACTIVATE_KEYS = ENTER_KEYS | {wx.WXK_SPACE}
 
 
-def activate_focused_button(event, focus):
+def activate_focused_button(event: wx.KeyEvent, focus: wx.Window | None) -> bool:
     """Press the button the reader is actually on. True when handled.
 
     A dialog's Enter goes to its default button, which is right until
@@ -74,7 +78,7 @@ def activate_focused_button(event, focus):
     return True
 
 
-def _needs_arrows(focus):
+def _needs_arrows(focus: wx.Window | None) -> bool:
     """True when the focused window, or a composite control containing
     it, uses arrow keys itself."""
     if isinstance(focus, ARROW_USING_CONTROLS):
@@ -91,7 +95,7 @@ def _needs_arrows(focus):
     return False
 
 
-def consume_arrow_navigation(event, focus):
+def consume_arrow_navigation(event: wx.KeyEvent, focus: wx.Window | None) -> bool:
     """True when this arrow key press should be swallowed so that Tab
     remains the only way to move between controls."""
     if event.GetKeyCode() not in ARROW_KEYS:
@@ -104,12 +108,10 @@ def consume_arrow_navigation(event, focus):
         # key we cannot account for is the dangerous choice: it left the
         # choices in the Reprocess and Ask dialogs unreachable.
         return False
-    if _needs_arrows(focus):
-        return False
-    return True
+    return not _needs_arrows(focus)
 
 
-def consume_list_arrow(event, listbox):
+def consume_list_arrow(event: wx.KeyEvent, listbox: wx.ListBox) -> bool:
     """True when this arrow key press in `listbox` should be swallowed.
 
     Left and Right do nothing in a vertical list. Up on the first item
@@ -135,8 +137,4 @@ def consume_list_arrow(event, listbox):
     if not selections:
         return False
     index = selections[0]
-    if code in UP_KEYS and index <= 0:
-        return True
-    if code in DOWN_KEYS and index >= count - 1:
-        return True
-    return False
+    return index <= 0 if code in UP_KEYS else index >= count - 1
