@@ -37,9 +37,16 @@ def test_a_title_that_only_numbers_the_book_says_nothing(title: str) -> None:
     assert says_nothing_about_the_series(title)
 
 
-@pytest.mark.parametrize("title", ["Volcano", "Part of Your World", "Booked", "20 Days", "X"])
+@pytest.mark.parametrize(
+    "title", ["Volcano", "Part of Your World", "Booked", "20 Days", "X", "Conan", "Clover", "Cora"]
+)
 def test_a_title_that_begins_like_a_number_is_still_a_title(title: str) -> None:
     assert not says_nothing_about_the_series(title)
+
+
+def test_a_bare_c_is_a_chapter_marker_and_an_underscore_separates_it() -> None:
+    assert says_nothing_about_the_series("c1121")
+    assert series_name_from_title("harbour-lights_c1121") == "harbour-lights"
 
 
 def test_a_long_number_in_a_name_does_not_hang_the_app() -> None:
@@ -56,6 +63,23 @@ def test_a_long_number_in_a_name_does_not_hang_the_app() -> None:
         ("Ch001", r"C:\Comics\Riverside Diary v2\Ch001.cbz", "Riverside Diary"),
         ("Ch001", "/comics/Harbour Lights/Ch001.cbz", "Harbour Lights"),
         ("Batch 1", r"C:\Harbour Lights\1.jpg | C:\Elsewhere\2.jpg", "Harbour Lights"),
+        ("c1121", r"C:\Comics\Harbour Lights\c1121\001.jpg", "Harbour Lights"),
+        (
+            "c1121",
+            r"C:\Comics\Harbour Lights\c1121\001.jpg|C:\Elsewhere\002.jpg",
+            "Harbour Lights",
+        ),
+        ("Ch001", r"C:\Comics\Harbour Lights\Ch001\001.jpg", "Harbour Lights"),
+        ("Ch001", r"C:\Comics\Harbour Lights v2\Ch001\001.jpg", "Harbour Lights"),
+        ("Ch001", "/home/sam/Comics/Harbour Lights/Ch001/001.png", "Harbour Lights"),
+        ("Ch001", r"C:\Users\sam\Downloads\Manga\Ch001\001.jpg", ""),
+        (
+            "Ch001",
+            r"C:\Users\sam\Downloads\Manga\Harbour Lights\Ch001\001.jpg",
+            "Harbour Lights",
+        ),
+        ("Ch001", r"C:\Users\sam\Downloads\Ch001\001.jpg", ""),
+        ("Ch001", r"C:\Ch001\001.jpg", ""),
         ("Vol01", r"C:\Comics\Ch001\Vol01.cbz", ""),
         ("Vol01", r"C:\Vol01.cbz", ""),
         ("Ch002", "", ""),

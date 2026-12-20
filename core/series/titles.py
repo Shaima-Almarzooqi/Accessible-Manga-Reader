@@ -16,7 +16,8 @@ _BOOK_MARKER = re.compile(
     r"""(?ix)
     \s*(?:
         [\[(][^\])]*[\])]        # (2012), [Digital], (Batch 2)
-      | \b(?:v|vol|volume|ch|chapter|part|pt|book|episode|ep)\s*\.?\s*\d+
+      | (?<![A-Za-z0-9])(?:v|c|vol|volume|ch|chap|chapter|part|pt|book
+          |episode|ep)\s*\.?\s*\d+
       | \#\s*\d+
       | \bbatch\s*\d+
     )\s*$
@@ -29,13 +30,45 @@ _NOT_IN_A_FOLDER_NAME = re.compile(r"[^A-Za-z0-9]+")
 _ONLY_MARKERS = re.compile(
     r"""(?ix)
     (?:
-        v|vol|volume|ch|chapter|part|pt|book|episode|ep|raw|scan|digital|batch
+        v|c|vol|volume|ch|chap|chapter|part|pt|book|episode|ep|raw|scan|digital|batch
       | \#
       | \d
       | [\s\-–—_,:;.\[\](){}]
     )*
     """
 )
+
+# Folders that hold comics rather than name one. A chapter kept at
+# "Downloads/Manga/Ch001" has no series name to find, and offering "Manga"
+# would file unrelated series together.
+_CONTAINER_FOLDERS = frozenset(
+    [
+        "manga",
+        "manhwa",
+        "manhua",
+        "webtoon",
+        "webtoons",
+        "comic",
+        "comics",
+        "books",
+        "book",
+        "downloads",
+        "download",
+        "documents",
+        "desktop",
+        "library",
+        "reading",
+        "scans",
+        "scan",
+        "raw",
+        "raws",
+        "new",
+        "unsorted",
+        "temp",
+        "tmp",
+    ]
+)
+_LEVELS_TO_CLIMB = 3
 
 
 def series_name_from_title(title: str) -> str:
@@ -57,10 +90,34 @@ def says_nothing_about_the_series(title: str) -> bool:
 
 
 def series_name_from_source(source: str) -> str:
-    """The folder a book came from, which is mostly named after the series, or ""."""
+    """The first nearby folder that names the series, or ""."""
     first = source.split("|")[0].strip()  # of the several pictures of one book
-    name = series_name_from_title(PureWindowsPath(first).parent.name)
-    return "" if says_nothing_about_the_series(name) else name
+    if not first:
+        return ""
+    folder = PureWindowsPath(first).parent
+    immediate = series_name_from_title(folder.name)
+    if immediate and not says_nothing_about_the_series(immediate):
+        # Keep the established meaning of an ordinary parent folder. Climbing is
+        # for an image folder whose own name is only a chapter marker.
+        return immediate
+    for _level in range(_LEVELS_TO_CLIMB):
+        if not folder.name:
+            break
+        # A folder directly inside Users or home is an account, not a series.
+        if folder.parent.name.lower() in {"users", "home"}:
+            break
+        name = series_name_from_title(folder.name)
+        if (
+            name
+            and not says_nothing_about_the_series(name)
+            and name.strip().lower() not in _CONTAINER_FOLDERS
+        ):
+            return name
+        parent = folder.parent
+        if parent == folder:
+            break
+        folder = parent
+    return ""
 
 
 def suggested_series_name(book: "Book") -> str:
